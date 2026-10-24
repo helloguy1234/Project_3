@@ -1,0 +1,976 @@
+{
+  "complete": true,
+  "moves": [
+    {
+      "old": "src",
+      "new": "project/src",
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "ff6e5454754f858df479ed44fd91998a3dd442cd632ba85cf9029a81b8d1ed6c"
+        },
+        {
+          "path": "riscv_recovery/__init__.py",
+          "sha256": "f6a5228e90dc68c20fbc766a4a2066b366f809c8aabeb927690cacba805bd60c"
+        },
+        {
+          "path": "riscv_recovery/__pycache__/__init__.cpython-314.pyc",
+          "sha256": "b4279b006444ff0bb9d4bc635802a10da610e9d7eb54b809fba174fa8ef42aea"
+        },
+        {
+          "path": "riscv_recovery/__pycache__/finite_set.cpython-314.pyc",
+          "sha256": "bee3143db0a0d3efd806b523fe305a3c71108ef2ade8ceec8d9887f68dd151c3"
+        },
+        {
+          "path": "riscv_recovery/finite_set.py",
+          "sha256": "c93dc47725b731aeb77badabade60ab1b27c8c5bf2c2aecf20c3830d2b934e9b"
+        }
+      ]
+    },
+    {
+      "old": "benchmarks",
+      "new": "benchmark",
+      "files": [
+        {
+          "path": "__init__.py",
+          "sha256": "6def9991a95769b676058aa19969fc8593120f79a6af542fef1362ff8da70407"
+        },
+        {
+          "path": "__pycache__/__init__.cpython-314.pyc",
+          "sha256": "5cf046a2b678ac9f22ade935dfb75d00c4b42d955350b9ea55dceca6569c5716"
+        },
+        {
+          "path": "generators/rv32i_edgecases.py",
+          "sha256": "ac2619ca81f1c0117769fae87a6733d93a046976c28f2b8fa242c6b99fc76e25"
+        },
+        {
+          "path": "harness/__init__.py",
+          "sha256": "a7092476baf0cf0e05be0b3e4398b314dc3c2dfe654475025fc9a40bd61e7854"
+        },
+        {
+          "path": "harness/__pycache__/__init__.cpython-314.pyc",
+          "sha256": "06da7c884b07728f94dfc5956aa04b501cac7371eab0aa90d3ef8f5f20084975"
+        },
+        {
+          "path": "harness/__pycache__/cfr.cpython-314.pyc",
+          "sha256": "b3de550a550529f9102259cd394aad5d58640a45eb32e3863d8ec0192040bfaa"
+        },
+        {
+          "path": "harness/__pycache__/runner.cpython-314.pyc",
+          "sha256": "8832b3c1245e971b54bc05f8f21d0fab4304aaf18dcef87f5416447d29a274ba"
+        },
+        {
+          "path": "harness/__pycache__/verify_rv32i.cpython-314.pyc",
+          "sha256": "fb6d373e0e5c3c1403cbb47bbbcc31aff34fc309f2347a25ae235c143c4ddf57"
+        },
+        {
+          "path": "harness/cfr.py",
+          "sha256": "1c1f14c74fdb284866acd2fde86df45f8b11338594b3abf30beb98046ec9fdfa"
+        },
+        {
+          "path": "harness/runner.py",
+          "sha256": "ed59642a8a714e5790386b87bfee39dcc15c503a6e849efe5b95f9741c91f30d"
+        },
+        {
+          "path": "harness/verify_rv32i.py",
+          "sha256": "59b98ff71d6063db86b1cac36d7b49f1e62f207fbe5d677f98e8dffff0e80f43"
+        },
+        {
+          "path": "rv32i-edgecases/manifest.json",
+          "sha256": "0900afb8529faa3ea232c3182d21e2f0a0b4bd9cd5bf038f92761d8ad6bb86f2"
+        },
+        {
+          "path": "rv32i-edgecases/README.md",
+          "sha256": "a1d99372b05a37b90f9e3e4298fdaf971085961d3986a0a1fa445bce3156a39a"
+        },
+        {
+          "path": "rv32i-edgecases/T0_table-cfr.json",
+          "sha256": "b83ad7083808f0213ddb0cd4890478fec4167aba364f8b88c6ffe67c0cd92ca7"
+        },
+        {
+          "path": "rv32i-edgecases/T0_table.asm.txt",
+          "sha256": "067d7e0a73dd13e21df63024d4468ef3fccce028d884b16fbd1cf672b2744bd3"
+        },
+        {
+          "path": "rv32i-edgecases/T0_table.elf",
+          "sha256": "520fe424af5a466ce7746b567b1fb3445753ff3ac5483513b83f98e16387b19c"
+        },
+        {
+          "path": "rv32i-edgecases/T1_phi2-cfr.json",
+          "sha256": "3af530ef0148b9c539d2712bcff38e0aa4ec1a3bca5fad872aad52ee1ce8bb70"
+        },
+        {
+          "path": "rv32i-edgecases/T1_phi2.asm.txt",
+          "sha256": "2e1d13d17a20fc30589b4fc501ae7b8df98c6fa3357b7a0b46903c3f1758fb2c"
+        },
+        {
+          "path": "rv32i-edgecases/T1_phi2.elf",
+          "sha256": "df777de63a4c41447a71acad4c344a18d27eea0604e0048b034d947ac37a072c"
+        },
+        {
+          "path": "rv32i-edgecases/T2_phi3-cfr.json",
+          "sha256": "bd73e9f23ae0eaf94d7624e30ab60c2b07f2df5442944f0f441dbae3ea8c4851"
+        },
+        {
+          "path": "rv32i-edgecases/T2_phi3.asm.txt",
+          "sha256": "369d0e7b497e025d2cb0d7ae990e408c43874f4acfae5795497df2ce893115b0"
+        },
+        {
+          "path": "rv32i-edgecases/T2_phi3.elf",
+          "sha256": "f8727c4315e0cf8ce520fe7b4af6e7425177b45dcf3f8b942417a48b6dfc6968"
+        },
+        {
+          "path": "rv32i-edgecases/T3_nested-cfr.json",
+          "sha256": "dc5aba2ba13603cb9e40a8b7c02d8700c192168e8f0bb981dc0afff7703ed2e4"
+        },
+        {
+          "path": "rv32i-edgecases/T3_nested.asm.txt",
+          "sha256": "d0dc813b6b788cee215d4ac92a1cf6b4dcafa9771e6e44e3628701cd97616965"
+        },
+        {
+          "path": "rv32i-edgecases/T3_nested.elf",
+          "sha256": "2ec157e4b0abff4dc9ddd8a23d2606fac2de33d97a49dccd8170c461437380d5"
+        },
+        {
+          "path": "rv32i-edgecases/T4_phi3_affine-cfr.json",
+          "sha256": "f487b0dc21fd2d3ca41ba195896888c626be809fa5c6644c4b38ec703ae890d8"
+        },
+        {
+          "path": "rv32i-edgecases/T4_phi3_affine.asm.txt",
+          "sha256": "9044ebed4dae4ebd68c701709b0d1daef85165b2b1ae03fde46a2360038ebbfa"
+        },
+        {
+          "path": "rv32i-edgecases/T4_phi3_affine.elf",
+          "sha256": "e618882d397656bc007ee07a40fd0b9489582cb8bca4e693e9d87e54cd049e08"
+        },
+        {
+          "path": "rv32i-edgecases/T7_unknown.asm.txt",
+          "sha256": "144fef5fb6515e8f238a5ea4afecca90159ccea746b67c9dc91243e351d8b5a9"
+        },
+        {
+          "path": "rv32i-edgecases/T7_unknown.elf",
+          "sha256": "889752f7fd77bd524f793a62c292c1b8fc68e41f87c0e5285912ed286168d04c"
+        }
+      ]
+    },
+    {
+      "old": "tests",
+      "new": "benchmark/tests",
+      "files": [
+        {
+          "path": "__pycache__/test_benchmark_contract.cpython-314.pyc",
+          "sha256": "35a99e071f35910620cc89501907552d88637b208a1d6d36d382cd6651627571"
+        },
+        {
+          "path": "test_benchmark_contract.py",
+          "sha256": "1fc52c6f6556f635f320e858156ac462c989b4c708fd9792365cded80224edfd"
+        }
+      ]
+    },
+    {
+      "old": "tools/ghidra",
+      "new": "benchmark/ghidra_scripts",
+      "files": [
+        {
+          "path": "DumpRecovery.java",
+          "sha256": "6091983a239a6d82fc0daec15837ecf00e3a741d2cf183a37451b9f25cc6a5ce"
+        }
+      ]
+    },
+    {
+      "old": "config",
+      "new": "benchmark/configs",
+      "files": [
+        {
+          "path": "benchmark.example.json",
+          "sha256": "6486d4696ecb58a684477b182c8174287c4047e54aa77d5c3c38551aaf179875"
+        }
+      ]
+    },
+    {
+      "old": "integrations",
+      "new": "benchmark/integrations",
+      "files": [
+        {
+          "path": "neat/README.md",
+          "sha256": "d14be19c5a72cadff6bd7249ab71d9411001ea1515f3593106b54c391bd8ee79"
+        },
+        {
+          "path": "neat/upstream.json",
+          "sha256": "33fddbda542497f869270c9971d07812c9bbbd047f6f1f1feeb8f47281c5db68"
+        }
+      ]
+    },
+    {
+      "old": "results/reference",
+      "new": "benchmark/reference",
+      "files": [
+        {
+          "path": "ghidra-12.0.4/T0_table.elf.dump.txt",
+          "sha256": "6f41f718c0b6b4db18e67c41d22b897ca4ebeed7c7b483ca5144f03c5330408c"
+        },
+        {
+          "path": "ghidra-12.0.4/T0_table.elf.target.json",
+          "sha256": "a1fa1291a7a5897749bc7890137b266ec75db409191950892f5f32b8c4ed317f"
+        },
+        {
+          "path": "ghidra-12.0.4/T1_phi2.elf.dump.txt",
+          "sha256": "742d3c328c4367d8ee4213c9de5bc6ed004fd1f113d4c3f4d7752dd89cd73b19"
+        },
+        {
+          "path": "ghidra-12.0.4/T1_phi2.elf.target.json",
+          "sha256": "b9ff3d0c1cf0967f37c334bd30b256db64ceba2c2557cd298459a6ed34f46bf6"
+        },
+        {
+          "path": "ghidra-12.0.4/T2_phi3.elf.dump.txt",
+          "sha256": "78e466bc610fa197503227475aebd8dbe2c8ac800043290d640c03ffa791eb30"
+        },
+        {
+          "path": "ghidra-12.0.4/T2_phi3.elf.target.json",
+          "sha256": "e3ed0518320b37aac5151d6b4e4f59aa0d80a2c5760e8f3eacb99bfeab2c5107"
+        },
+        {
+          "path": "ghidra-12.0.4/T3_nested.elf.dump.txt",
+          "sha256": "7383f1cbb2d187b89aedb078b269c200b8d948474dcdcc62f5615fc711bcc439"
+        },
+        {
+          "path": "ghidra-12.0.4/T3_nested.elf.target.json",
+          "sha256": "253d7a77984cd0aaa1fcf5ba09535fc3ece9a744bd4e07e17e5cfc77e3697bc7"
+        },
+        {
+          "path": "ghidra-12.0.4/T4_phi3_affine.elf.dump.txt",
+          "sha256": "35c9241daf5759487ae8390e808f67b7fbfe7c6ba1d01c756c9da92d22d8f139"
+        },
+        {
+          "path": "ghidra-12.0.4/T4_phi3_affine.elf.target.json",
+          "sha256": "0f60c4edae804f1560f10bb9e58e17c22a4d2ddb37e4e1bffacdb21e04367a70"
+        },
+        {
+          "path": "ghidra-12.0.4/T7_unknown.elf.dump.txt",
+          "sha256": "f064ce666d0f7ec815017d7f38e3638a9c803b501088ea3808b7611b5b69958b"
+        },
+        {
+          "path": "ghidra-12.0.4/T7_unknown.elf.target.json",
+          "sha256": "52b251b862153aea62aeecf042e8602e254f59c5165b4526c44af892b5a7870e"
+        },
+        {
+          "path": "ghidra-12.1.4/T0_table.elf.dump.txt",
+          "sha256": "a64206a8ca38106217f579e8936e159a71f72cf28c022d1578c0a15fe6dc76c3"
+        },
+        {
+          "path": "ghidra-12.1.4/T0_table.elf.target.json",
+          "sha256": "a1fa1291a7a5897749bc7890137b266ec75db409191950892f5f32b8c4ed317f"
+        },
+        {
+          "path": "ghidra-12.1.4/T1_phi2.elf.dump.txt",
+          "sha256": "d6c5110605677ccad07eeffda5c298d60ae9e5e1953aeaab5d104c992455e2b2"
+        },
+        {
+          "path": "ghidra-12.1.4/T1_phi2.elf.target.json",
+          "sha256": "6a54c08c0344eca9bd2910886b1eaa4492a990575ef90429fa3fffcc00e8bb73"
+        },
+        {
+          "path": "ghidra-12.1.4/T2_phi3.elf.dump.txt",
+          "sha256": "3ed551d3c83c9bff0c2bf8ddbdc3679d8f184bbf6137428c5918ee9b072fa06e"
+        },
+        {
+          "path": "ghidra-12.1.4/T2_phi3.elf.target.json",
+          "sha256": "e3ed0518320b37aac5151d6b4e4f59aa0d80a2c5760e8f3eacb99bfeab2c5107"
+        },
+        {
+          "path": "ghidra-12.1.4/T3_nested.elf.dump.txt",
+          "sha256": "8d79382657c1031f24050516d8a94ce3270f78d86717f10f7bbec16950e1058c"
+        },
+        {
+          "path": "ghidra-12.1.4/T3_nested.elf.target.json",
+          "sha256": "d93d6badfe36bc5ca94245111da274a830f68c50ff4d4b4352c6b103b2880e5c"
+        },
+        {
+          "path": "ghidra-12.1.4/T4_phi3_affine.elf.dump.txt",
+          "sha256": "87c8508109a0cbaa05e7d4c90766e5d4595b7d9f19479f87b1ace0352622b2da"
+        },
+        {
+          "path": "ghidra-12.1.4/T4_phi3_affine.elf.target.json",
+          "sha256": "0f60c4edae804f1560f10bb9e58e17c22a4d2ddb37e4e1bffacdb21e04367a70"
+        },
+        {
+          "path": "ghidra-12.1.4/T7_unknown.elf.dump.txt",
+          "sha256": "36c43fd00acc18eed38cce02773fc676b371ebd2ee9a9356a6a8ef9eef530b62"
+        },
+        {
+          "path": "ghidra-12.1.4/T7_unknown.elf.target.json",
+          "sha256": "7a950ae3ad8ab1ec7f2f144bf81adfb004f1c3483cf0196a032c9c1d815c38c5"
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "977cc007c3a945d3c13fb57870732960e2a59fced89de1302c57c963de3be701"
+        },
+        {
+          "path": "README.md",
+          "sha256": "b06fad73fd9ed0b9509473f8b9a818602b6eee9dce062f3e9ba864f60d2f60ce"
+        }
+      ]
+    },
+    {
+      "old": "results/validation",
+      "new": "research/validation",
+      "files": [
+        {
+          "path": "neat-cfr-validation.json",
+          "sha256": "70219b21896f1010fdea5d0a047b8b2ab6f93ff71d9d3fed2e1d80e6d40c123a"
+        },
+        {
+          "path": "README.md",
+          "sha256": "cdf27391369759b76e9960406a8c37d4a8dd7b85887f01c4fc9ec4ad28acc093"
+        },
+        {
+          "path": "reorganization.json",
+          "sha256": "eaa0323df9c4992162cc843f19ab89668062649b632067145fe4836de7b0e750"
+        }
+      ]
+    },
+    {
+      "old": "analysis",
+      "new": "research/analysis",
+      "files": [
+        {
+          "path": "evidence/artifact_manifest.json",
+          "sha256": "3cc1bb85cbbb302918c3f6bf9d355773aed9eefc5531d671c0ca3279ed5d1d94"
+        },
+        {
+          "path": "evidence/baseline_results.json",
+          "sha256": "79062c5d5d92b36bffff9d867cc8544d6db1905db91de5c06f9edbffe9c6cd4a"
+        },
+        {
+          "path": "evidence/document_validation.json",
+          "sha256": "3049c3e744c7229ae82788064d2f16494ca7d122233dd42015ecb7a90f424e0d"
+        },
+        {
+          "path": "evidence/evaluator_results.json",
+          "sha256": "9af9eb587f902cf01a49ca18a0f63699cd3a188335ccdc6f82c43afbe75e7cf5"
+        },
+        {
+          "path": "evidence/evaluator_results_12.1.4.json",
+          "sha256": "c4e4bc12b809d9a94dbca97c1197ed46e7ba4b65563b800e77f2e909c447d802"
+        },
+        {
+          "path": "evidence/final_validation.json",
+          "sha256": "62a10eb93f8cde044c400f82e7f4a345122a25dd15da06548ef3f99aa93f5885"
+        },
+        {
+          "path": "evidence/ghidra_verification.md",
+          "sha256": "e96987dc5382c4d5c5692b4c3e7286e2811d44d5ff3205b4747de26ca4333457"
+        },
+        {
+          "path": "evidence/input_1.txt",
+          "sha256": "80f17117014d8546c345576befc278fafef67b2491bf07f6e5e808a2707a88ba"
+        },
+        {
+          "path": "evidence/input_2.txt",
+          "sha256": "bd59d1290829c4632eaaa845dcf8f69eb644a1866e81129c84caf5f7a40beab2"
+        },
+        {
+          "path": "evidence/input_3.txt",
+          "sha256": "9f5091aea8bb706b19b01d811985f0adddea8d489b70a7c59a74c74f1f76ed71"
+        },
+        {
+          "path": "evidence/input_4.txt",
+          "sha256": "02123cf528a26855e4aff38458aca18da212db322ed633d7d11c3b405bcefeb8"
+        },
+        {
+          "path": "evidence/inputs.json",
+          "sha256": "9b774bd24f8c768ae87eb1fec640e60593b5d41466b49acccab4c9e1911aee9c"
+        },
+        {
+          "path": "evidence/legacy_verification.md",
+          "sha256": "8693ddf0ccf787809cda315e41a43bfa005b6fe7e0e4e221c9471e165b377250"
+        },
+        {
+          "path": "evidence/microbench_review.md",
+          "sha256": "bede5c24790a6552084be7ef6303d6fee1f5208f411ddff61fcccdfb25a752f6"
+        },
+        {
+          "path": "evidence/microbench_verification.json",
+          "sha256": "0d4bd302e088a5ee04fca867858b612a585fa45320760f79e1658796f3631037"
+        },
+        {
+          "path": "evidence/prior_art_verification.md",
+          "sha256": "0bdb2f5db1ac514ca5691052b42d6ff24967f2978bf7796025dc5557b9a7478a"
+        },
+        {
+          "path": "evidence/README.md",
+          "sha256": "5b1226b5b84e3efbb6b9b73a554f485c45132d9760dff5fce88558664be38650"
+        }
+      ]
+    },
+    {
+      "old": "docs",
+      "new": "research/docs",
+      "files": [
+        {
+          "path": "DoAn_Report/Bia.tex",
+          "sha256": "faac43e0846879fe8689edecfeb46d6e565d21a1cbc69f15682b4606563ec27e"
+        },
+        {
+          "path": "DoAn_Report/Bia_lot.tex",
+          "sha256": "c5edc0d132225f93c377e52b3f0253147adf782ea735e446c5d7e38e57b55353"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn-blx.bib",
+          "sha256": "ec123d5767e8188f4b78c13cc30b26cce38e3e37d3d78e79e14bdc2094765398"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.aux",
+          "sha256": "3ff2effdfa0db10740cb2f73e29fe3663c267722a218e01cc80ddd768d6110e8"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.bbl",
+          "sha256": "1b7c5bf53db4ff88c8e2c75f2d5d5e75269ca4fdc9f8b90216a3216f76da12df"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.bcf",
+          "sha256": "5a5a382a032fc27614a1b5a1364ad3c9b6d5576dced16d29aa47ef20dd8b1b78"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.blg",
+          "sha256": "926e1e7f66514001ffa917aafd01cb1e061f00740e8cb788749d03f7f5f3d763"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.fdb_latexmk",
+          "sha256": "9e028a12d925e73e084bc3bbbd938041faee371a592c4aa00d2c7f8d498ef543"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.fls",
+          "sha256": "0140ef140485272841b6b109c50ce56a271ce68e7b30eaee0b6ef07f9c7dc24c"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.lof",
+          "sha256": "356f56ec7097187ef2a7ea3dcf5fa03210d56c60baa6be7673bdcb8a03e73a70"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.log",
+          "sha256": "ad4032a9fc3f5b4ea9e1f1bdde11a50ce1adbf335f8d79429083ef4216de1e2f"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.lot",
+          "sha256": "cfec95ccaca2855ae6fedd54b78c6879dbcb8ed11739543553b62accb9faa49e"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.out",
+          "sha256": "5fb9d827d647dc274dd991527cdbe95b2ad95159dbe31c543c2c8af8c2278a57"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.pdf",
+          "sha256": "c982f8dd9bad12386e0f6045aa57d6c80573af34267a232feee2e8e0c7324390"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.run.xml",
+          "sha256": "4576ae6b639eb0429fd49c44371d50242e4d709b6ce6c7efe2711be7885086f0"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.synctex.gz",
+          "sha256": "fa18ed568c4a3e09e11831d9863d651961a2d8340f5a0c803bf673f5fe06e511"
+        },
+        {
+          "path": "DoAn_Report/build/DoAn.toc",
+          "sha256": "110308cba598095a8997bbdd32362eec731e8975d997e6d1b19b2857feda4b68"
+        },
+        {
+          "path": "DoAn_Report/Chuong/0_2_Loi_cam_on.tex",
+          "sha256": "76b749d40e2b070ffba51353a4fc3fcea4e750082f15024d46929525900f607e"
+        },
+        {
+          "path": "DoAn_Report/Chuong/0_3_Tom_tat_noi_dung.tex",
+          "sha256": "3b596c879659392f5db681b02f2b7df33c9578d275c82356c874098c6efd87c7"
+        },
+        {
+          "path": "DoAn_Report/Chuong/0_4_Tom_tat_noi_dung_English.tex",
+          "sha256": "091ee20bf3c041d5a1094428647f245925c822b4e6113c7fce96a519a64c14da"
+        },
+        {
+          "path": "DoAn_Report/Chuong/0_5_Danh_muc_viet_tat.tex",
+          "sha256": "172e7aea68be3b8ef9ee7c8726c6fb73178e13344b573ff191780dff31f6f36c"
+        },
+        {
+          "path": "DoAn_Report/Chuong/0_6_Thuat_ngu.tex",
+          "sha256": "6f89822a2ae1397d68d3133ef5635a180efed002bc3de6f10e84ed7e97ddd7d8"
+        },
+        {
+          "path": "DoAn_Report/Chuong/1_Gioi_thieu.tex",
+          "sha256": "9e1f0f5e3c3b0bf7995b29f3c7e1ef3839343cb81d4ca7eac75a3a1d51c0a12e"
+        },
+        {
+          "path": "DoAn_Report/Chuong/2_Khao_sat.tex",
+          "sha256": "b4ea1a1233141988c729f953b8ca91c1f2719b631d76937c152d655e8fa071dc"
+        },
+        {
+          "path": "DoAn_Report/Chuong/3_Cong_nghe.tex",
+          "sha256": "7e9b2c557c8289f28b72793dda5c0f15b16bfc1813ebd93c7c23e42daf0e53b1"
+        },
+        {
+          "path": "DoAn_Report/Chuong/4_Ket_qua_thuc_nghiem.tex",
+          "sha256": "14cfb626ad4c59c466afcca6d9d0fb9d252a2f4d82469308506aacc7a3e56ea5"
+        },
+        {
+          "path": "DoAn_Report/Chuong/5_Giai_phap_dong_gop.tex",
+          "sha256": "7855834ea17f2e914903ec94cc0f6ad2046640144097929362c4ec794f69d749"
+        },
+        {
+          "path": "DoAn_Report/Chuong/6_Ket_luan.tex",
+          "sha256": "e3b9a51666d6fcbb374ccd0fe43a8cbb6e80c3e83fce6ca029f69e9950ec3116"
+        },
+        {
+          "path": "DoAn_Report/Chuong/7_Luu_y_tai_lieu_tham_khao.tex",
+          "sha256": "863fedec2670d3aadd6517426d33481ee14d4d318c1b35dbec1382f14f8c1567"
+        },
+        {
+          "path": "DoAn_Report/Chuong/build/1_Gioi_thieu-blx.bib",
+          "sha256": "ec123d5767e8188f4b78c13cc30b26cce38e3e37d3d78e79e14bdc2094765398"
+        },
+        {
+          "path": "DoAn_Report/Chuong/build/1_Gioi_thieu.aux",
+          "sha256": "dec4fff0068324210fc4b9b0253bef6d967c6c3c83eca480d30341f44131b0f4"
+        },
+        {
+          "path": "DoAn_Report/Chuong/build/1_Gioi_thieu.bcf",
+          "sha256": "14695dbbbbb313ef40dadefcff44402892f01daba59723e52cc6362a582ef336"
+        },
+        {
+          "path": "DoAn_Report/Chuong/build/1_Gioi_thieu.fdb_latexmk",
+          "sha256": "e2da546d6a0dd3147586f7d6e2d6a9d71f0dcfc0772ad3632387a29d4887e736"
+        },
+        {
+          "path": "DoAn_Report/Chuong/build/1_Gioi_thieu.fls",
+          "sha256": "da2c7b115596a45103758a3fbb05e2f002e37b88978c8131c7c8c7901ccc13f2"
+        },
+        {
+          "path": "DoAn_Report/Chuong/build/1_Gioi_thieu.log",
+          "sha256": "48487e6fdb4b7eb5d220f8ab5f38a9480084d7384b721753b603498c8778fd70"
+        },
+        {
+          "path": "DoAn_Report/Chuong/build/1_Gioi_thieu.out",
+          "sha256": "3f72440276d2fdca155c9fe422a786e66d6c2a268af5e51c2654325f41351109"
+        },
+        {
+          "path": "DoAn_Report/Chuong/build/1_Gioi_thieu.pdf",
+          "sha256": "3c9ec5fce4c7c1d222b01620a24aedb7f80000e6919b0654ecd65aa1a8db982e"
+        },
+        {
+          "path": "DoAn_Report/Chuong/build/1_Gioi_thieu.run.xml",
+          "sha256": "997fcfc36059e6a8b9f390295e3d4b58e04c123dc3ae3a4c3e4274d0f5dad2d0"
+        },
+        {
+          "path": "DoAn_Report/Chuong/build/1_Gioi_thieu.synctex.gz",
+          "sha256": "835fda6a5424fe93cb17ceda0974007b2524fa59be744cbf4964a45dfa670b53"
+        },
+        {
+          "path": "DoAn_Report/Chuong/Phu_luc_A.tex",
+          "sha256": "754c96d4fd6993252b80670f6602f1afcfa0e995db17b7af31eff6039d338706"
+        },
+        {
+          "path": "DoAn_Report/Chuong/Phu_luc_B.tex",
+          "sha256": "149fe0f010a831f3b35462ec0610dc369d90431e852f176a3768b9ded8b52e7d"
+        },
+        {
+          "path": "DoAn_Report/Chuong_1.aux",
+          "sha256": "442daf8953b40b961c64a21cc103ab8c58a392d9cea9b2cdf9aecd9e06aa295b"
+        },
+        {
+          "path": "DoAn_Report/Chuong_1.bbl",
+          "sha256": "a30c1de6bbad01935ddfb115165745a464c1e7987fd6ba43ddcf7f89fd6cb507"
+        },
+        {
+          "path": "DoAn_Report/Chuong_1.bcf",
+          "sha256": "199781f0400d186478cd4e743cbc075b7c0226c1f1251e693b902323754176e7"
+        },
+        {
+          "path": "DoAn_Report/Chuong_1.blg",
+          "sha256": "d4c0287c818304f9160350cc8f5bf02c6832e4e863ec45dd7cff14695e707abf"
+        },
+        {
+          "path": "DoAn_Report/Chuong_1.fdb_latexmk",
+          "sha256": "fb62289e8dbda733c71832df86ccd173c5f4f0fa4ae74eca5202e57c1b3440e0"
+        },
+        {
+          "path": "DoAn_Report/Chuong_1.fls",
+          "sha256": "d3a89f7bce6aa9e2a3aba56f8a68e9412f73572a2f599a13017ad46a25e7d862"
+        },
+        {
+          "path": "DoAn_Report/Chuong_1.log",
+          "sha256": "089730664d48f05ca404ed4ab94e402d9e8157f3c902475d48c5b0a41d6f1992"
+        },
+        {
+          "path": "DoAn_Report/Chuong_1.out",
+          "sha256": "501641ade2a2492e7a1108821080f15257b9697d0d8500ceb7ce8f806825150a"
+        },
+        {
+          "path": "DoAn_Report/Chuong_1.pdf",
+          "sha256": "18dd906711a4a89e304d428b2250302a731ccd98330ed5880241ad499298ce46"
+        },
+        {
+          "path": "DoAn_Report/Chuong_1.run.xml",
+          "sha256": "40859b25beac0bdfd4d63beeea0d662216032d32ab6822f441fa93f69cb0cf5e"
+        },
+        {
+          "path": "DoAn_Report/Chuong_1.tex",
+          "sha256": "af6256cd892fde05628d9c4359b59c87156c8307649950783590cc577d3cf5bf"
+        },
+        {
+          "path": "DoAn_Report/Danh_sach_tai_lieu_tham_khao.bib",
+          "sha256": "8f2fab9723a711b05de5aa4a140389bbb1af5574aeb5465ab204efcfb565b7da"
+        },
+        {
+          "path": "DoAn_Report/DoAn.aux",
+          "sha256": "3ff2effdfa0db10740cb2f73e29fe3663c267722a218e01cc80ddd768d6110e8"
+        },
+        {
+          "path": "DoAn_Report/DoAn.bbl",
+          "sha256": "1b7c5bf53db4ff88c8e2c75f2d5d5e75269ca4fdc9f8b90216a3216f76da12df"
+        },
+        {
+          "path": "DoAn_Report/DoAn.bcf",
+          "sha256": "5a5a382a032fc27614a1b5a1364ad3c9b6d5576dced16d29aa47ef20dd8b1b78"
+        },
+        {
+          "path": "DoAn_Report/DoAn.blg",
+          "sha256": "c9c1811f0c6721270a1c04a7f50731a2f5fe76f62adb516cc17f93cb059622a5"
+        },
+        {
+          "path": "DoAn_Report/DoAn.fdb_latexmk",
+          "sha256": "19aceb5c65e22837fcfdd72dc1187a1886ae657e9ea66e6edf1894f2a74a2201"
+        },
+        {
+          "path": "DoAn_Report/DoAn.fls",
+          "sha256": "bae088dfd43f0fe6381565c78c0491e956b50d785736c4595cedc96cc74c2887"
+        },
+        {
+          "path": "DoAn_Report/DoAn.lof",
+          "sha256": "356f56ec7097187ef2a7ea3dcf5fa03210d56c60baa6be7673bdcb8a03e73a70"
+        },
+        {
+          "path": "DoAn_Report/DoAn.log",
+          "sha256": "4f6908be4ac58cc03f46cd14d976f7fd460ce420e484bbe3233a729efe54ef46"
+        },
+        {
+          "path": "DoAn_Report/DoAn.lot",
+          "sha256": "cfec95ccaca2855ae6fedd54b78c6879dbcb8ed11739543553b62accb9faa49e"
+        },
+        {
+          "path": "DoAn_Report/DoAn.out",
+          "sha256": "5fb9d827d647dc274dd991527cdbe95b2ad95159dbe31c543c2c8af8c2278a57"
+        },
+        {
+          "path": "DoAn_Report/DoAn.pdf",
+          "sha256": "7ccb36805f7bcf56f1873b1fc797399b9a42b980e03401a7e0bed538273e8e2c"
+        },
+        {
+          "path": "DoAn_Report/DoAn.run.xml",
+          "sha256": "4576ae6b639eb0429fd49c44371d50242e4d709b6ce6c7efe2711be7885086f0"
+        },
+        {
+          "path": "DoAn_Report/DoAn.tex",
+          "sha256": "3656da5b7985932486d6c66d16058cbeebc001fc08cc11065f151a97c02de6f7"
+        },
+        {
+          "path": "DoAn_Report/DoAn.toc",
+          "sha256": "110308cba598095a8997bbdd32362eec731e8975d997e6d1b19b2857feda4b68"
+        },
+        {
+          "path": "DoAn_Report/Hinhve/Bia.PNG",
+          "sha256": "720163275e9c5c1600da37cb0d081df8ce4e753e3f4f1d516df4e84152d146c6"
+        },
+        {
+          "path": "DoAn_Report/Hinhve/GayBia.png",
+          "sha256": "c70791633794aa46e7b82cf1f4528d5d81e67d4cee15b7315f3a458905acc96e"
+        },
+        {
+          "path": "DoAn_Report/Hinhve/IoT.png",
+          "sha256": "7b7a920281576099a44fdcda6d00310a3cf21384e4710788ffa0ef19b794acf4"
+        },
+        {
+          "path": "DoAn_Report/Hinhve/Picture1.png",
+          "sha256": "d42d65ec9c75e23de7b4a1eb080c29cff0d8edd1c4c99f5a24e7d97d16c25de5"
+        },
+        {
+          "path": "DoAn_Report/Hinhve/Picture2.png",
+          "sha256": "f1496fee9ad4841521b0055d58781a73a06b18a2feba5ec2af5224b549ae5aa7"
+        },
+        {
+          "path": "DoAn_Report/Hinhve/Picture3.png",
+          "sha256": "5017a988d407732895810d4ddff176ccd4217536f71358e4e9be5a1872061d81"
+        },
+        {
+          "path": "DoAn_Report/lstlisting.tex",
+          "sha256": "33c20d14fabde07b29fdbc710beefa106c27e16ae78ccdd13332680c761bfbf7"
+        },
+        {
+          "path": "DoAn_Report/README.md",
+          "sha256": "77f2d9d01c8d314292d33321413b8b849c9328f30c22bafb02f56062117b4764"
+        },
+        {
+          "path": "DoAn_Report/Tu_viet_tat.tex",
+          "sha256": "1beab44f5c6506d5561865b2050652b0b0a1c43845ad0028113f96a78843971b"
+        },
+        {
+          "path": "inputs/.~lock.Nghien_cuu_edge_case_Ghidra_JumpTable_Analysis.docx#",
+          "sha256": "d4dd89f013268a2465f000a7f38d431577dea095de057bc32481047e31a478ab"
+        },
+        {
+          "path": "inputs/B\u00e1o c\u00e1o kh\u1ea3o s\u00e1t RISC-V-disassembler.docx",
+          "sha256": "12c3294fc1bf39eef51219ea3dcdf46e2497ecd3fb099f7a4c4965ccc8112b76"
+        },
+        {
+          "path": "inputs/B\u00e1o c\u00e1o t\u1ed5ng h\u1ee3p kh\u1ea3o s\u00e1t v\u00e0 \u0111\u1ecbnh h\u01b0\u1edbng \u0111\u1ec1 t\u00e0i RISC-V - b\u1ea3n di\u1ec5n gi\u1ea3i d\u1ec5 hi\u1ec3u.docx",
+          "sha256": "1cb0fc39db0e83c51f58f3af699592cf094042f2b4b4a47fcb02eb69b617fe00"
+        },
+        {
+          "path": "inputs/B\u00e1o c\u00e1o t\u1ed5ng h\u1ee3p kh\u1ea3o s\u00e1t v\u00e0 \u0111\u1ecbnh h\u01b0\u1edbng \u0111\u1ec1 t\u00e0i RISC-V.docx",
+          "sha256": "7e92e186dfb0bc61c440ce0dcaad1e665df030c0fafc1c8230ee48c1c8827aaf"
+        },
+        {
+          "path": "inputs/c\u00e1c k\u1ef9 thu\u1eadt ph\u00e2n t\u00edch hi\u1ec7n \u0111\u1ea1i hay g\u1eb7p.txt",
+          "sha256": "322a27d374443a74caccc48179885697e807ecada008251e62364e4a2747d222"
+        },
+        {
+          "path": "inputs/ghidra_vsa_context_handoff.md",
+          "sha256": "d11f8e3e50e7ec50b91e4790ba47e4cb582e31af001d5f02dc992d66083cfb63"
+        },
+        {
+          "path": "inputs/Nghien_cuu_edge_case_Ghidra_JumpTable_Analysis.docx",
+          "sha256": "000f818e19772825a4e66d89818f195d24680b4f4d8a72483439f17691790e77"
+        },
+        {
+          "path": "inputs/t\u00ecm hi\u1ec3u v\u1ec1 \u0111\u1ec1 t\u00e0i v\u00e0 ghidra.txt",
+          "sha256": "e9a5057690ac075de8a3fd64e2f70c0c2b9f4a4fae561786683111367dc1bda6"
+        },
+        {
+          "path": "REPRODUCING_TESTS.md",
+          "sha256": "dcd548f9e35a5fd16e8e713ce2a4f8a619be14bbb6565cd3ec63f1b7006853c7"
+        },
+        {
+          "path": "template/Bia.tex",
+          "sha256": "974492eb0407a9a3cdca2f1132d34484e9ca2b256cf9f4cd2c4813225e0ef6ec"
+        },
+        {
+          "path": "template/Bia_lot.tex",
+          "sha256": "5f3f68e2bffed7d53e16b625ccbbd448b5dcf1ccad2aa987479ce054a038f6b5"
+        },
+        {
+          "path": "template/Chuong/0_2_Loi_cam_on.tex",
+          "sha256": "76b749d40e2b070ffba51353a4fc3fcea4e750082f15024d46929525900f607e"
+        },
+        {
+          "path": "template/Chuong/0_3_Tom_tat_noi_dung.tex",
+          "sha256": "3b596c879659392f5db681b02f2b7df33c9578d275c82356c874098c6efd87c7"
+        },
+        {
+          "path": "template/Chuong/0_4_Tom_tat_noi_dung_English.tex",
+          "sha256": "091ee20bf3c041d5a1094428647f245925c822b4e6113c7fce96a519a64c14da"
+        },
+        {
+          "path": "template/Chuong/0_5_Danh_muc_viet_tat.tex",
+          "sha256": "172e7aea68be3b8ef9ee7c8726c6fb73178e13344b573ff191780dff31f6f36c"
+        },
+        {
+          "path": "template/Chuong/0_6_Thuat_ngu.tex",
+          "sha256": "6f89822a2ae1397d68d3133ef5635a180efed002bc3de6f10e84ed7e97ddd7d8"
+        },
+        {
+          "path": "template/Chuong/1_Gioi_thieu.tex",
+          "sha256": "4449f41d031b647ee160af295bba0483df84b8da181f04525189424edf6fdcde"
+        },
+        {
+          "path": "template/Chuong/2_Khao_sat.tex",
+          "sha256": "b4ea1a1233141988c729f953b8ca91c1f2719b631d76937c152d655e8fa071dc"
+        },
+        {
+          "path": "template/Chuong/3_Cong_nghe.tex",
+          "sha256": "7e9b2c557c8289f28b72793dda5c0f15b16bfc1813ebd93c7c23e42daf0e53b1"
+        },
+        {
+          "path": "template/Chuong/4_Ket_qua_thuc_nghiem.tex",
+          "sha256": "6e2e50f40d049ef863142fa4295bf1da9a352ffcb8f062cfd29ebf1802ba5d17"
+        },
+        {
+          "path": "template/Chuong/5_Giai_phap_dong_gop.tex",
+          "sha256": "7855834ea17f2e914903ec94cc0f6ad2046640144097929362c4ec794f69d749"
+        },
+        {
+          "path": "template/Chuong/6_Ket_luan.tex",
+          "sha256": "e3b9a51666d6fcbb374ccd0fe43a8cbb6e80c3e83fce6ca029f69e9950ec3116"
+        },
+        {
+          "path": "template/Chuong/7_Luu_y_tai_lieu_tham_khao.tex",
+          "sha256": "863fedec2670d3aadd6517426d33481ee14d4d318c1b35dbec1382f14f8c1567"
+        },
+        {
+          "path": "template/Chuong/Phu_luc_A.tex",
+          "sha256": "b6fb9538166fa879b525535a89cf91db5c719917c5b7f3353fba78da2a0265aa"
+        },
+        {
+          "path": "template/Chuong/Phu_luc_B.tex",
+          "sha256": "149fe0f010a831f3b35462ec0610dc369d90431e852f176a3768b9ded8b52e7d"
+        },
+        {
+          "path": "template/Danh_sach_tai_lieu_tham_khao.bib",
+          "sha256": "fa7888d9d48f9d5987d3b25695fa56b3f3d55d3656b78194eacdafb72b17b49c"
+        },
+        {
+          "path": "template/DoAn.tex",
+          "sha256": "3db59beca82ec748e96838949ed8c99cc5315914e6eb45b17b0dc0ae8dd1621e"
+        },
+        {
+          "path": "template/Hinhve/Bia.PNG",
+          "sha256": "720163275e9c5c1600da37cb0d081df8ce4e753e3f4f1d516df4e84152d146c6"
+        },
+        {
+          "path": "template/Hinhve/GayBia.png",
+          "sha256": "c70791633794aa46e7b82cf1f4528d5d81e67d4cee15b7315f3a458905acc96e"
+        },
+        {
+          "path": "template/Hinhve/IoT.png",
+          "sha256": "7b7a920281576099a44fdcda6d00310a3cf21384e4710788ffa0ef19b794acf4"
+        },
+        {
+          "path": "template/Hinhve/Picture1.png",
+          "sha256": "d42d65ec9c75e23de7b4a1eb080c29cff0d8edd1c4c99f5a24e7d97d16c25de5"
+        },
+        {
+          "path": "template/Hinhve/Picture2.png",
+          "sha256": "f1496fee9ad4841521b0055d58781a73a06b18a2feba5ec2af5224b549ae5aa7"
+        },
+        {
+          "path": "template/Hinhve/Picture3.png",
+          "sha256": "5017a988d407732895810d4ddff176ccd4217536f71358e4e9be5a1872061d81"
+        },
+        {
+          "path": "template/Tu_viet_tat.tex",
+          "sha256": "1beab44f5c6506d5561865b2050652b0b0a1c43845ad0028113f96a78843971b"
+        },
+        {
+          "path": "workspace-migration.json",
+          "sha256": "1abe3e2166094f376ca5ab86f5d134a690fbbafea5eab4d83cffa42e823cadbe"
+        },
+        {
+          "path": "WORKSPACE.md",
+          "sha256": "b40720bd5f367aec05baad6042bfe48f712a12d0ce5612b481fa084958eed142"
+        }
+      ],
+      "retained_original_files": [
+        "REPRODUCING_TESTS.md",
+        "workspace-migration.json",
+        "WORKSPACE.md",
+        "DoAn_Report/Chuong_1.pdf",
+        "DoAn_Report/Chuong_1.run.xml",
+        "DoAn_Report/Chuong_1.tex",
+        "DoAn_Report/Danh_sach_tai_lieu_tham_khao.bib",
+        "DoAn_Report/DoAn.aux",
+        "DoAn_Report/DoAn.bbl",
+        "DoAn_Report/DoAn.bcf",
+        "DoAn_Report/DoAn.blg",
+        "DoAn_Report/DoAn.fdb_latexmk",
+        "DoAn_Report/DoAn.fls",
+        "DoAn_Report/DoAn.lof",
+        "DoAn_Report/DoAn.log",
+        "DoAn_Report/DoAn.lot",
+        "DoAn_Report/DoAn.out",
+        "DoAn_Report/DoAn.pdf",
+        "DoAn_Report/DoAn.run.xml",
+        "DoAn_Report/DoAn.tex",
+        "DoAn_Report/DoAn.toc",
+        "DoAn_Report/lstlisting.tex",
+        "DoAn_Report/README.md",
+        "DoAn_Report/Tu_viet_tat.tex",
+        "inputs/.~lock.Nghien_cuu_edge_case_Ghidra_JumpTable_Analysis.docx#",
+        "inputs/B\u00e1o c\u00e1o kh\u1ea3o s\u00e1t RISC-V-disassembler.docx",
+        "inputs/B\u00e1o c\u00e1o t\u1ed5ng h\u1ee3p kh\u1ea3o s\u00e1t v\u00e0 \u0111\u1ecbnh h\u01b0\u1edbng \u0111\u1ec1 t\u00e0i RISC-V - b\u1ea3n di\u1ec5n gi\u1ea3i d\u1ec5 hi\u1ec3u.docx",
+        "inputs/B\u00e1o c\u00e1o t\u1ed5ng h\u1ee3p kh\u1ea3o s\u00e1t v\u00e0 \u0111\u1ecbnh h\u01b0\u1edbng \u0111\u1ec1 t\u00e0i RISC-V.docx",
+        "inputs/c\u00e1c k\u1ef9 thu\u1eadt ph\u00e2n t\u00edch hi\u1ec7n \u0111\u1ea1i hay g\u1eb7p.txt",
+        "inputs/ghidra_vsa_context_handoff.md",
+        "inputs/Nghien_cuu_edge_case_Ghidra_JumpTable_Analysis.docx",
+        "inputs/t\u00ecm hi\u1ec3u v\u1ec1 \u0111\u1ec1 t\u00e0i v\u00e0 ghidra.txt",
+        "template/Bia.tex",
+        "template/Bia_lot.tex",
+        "template/Danh_sach_tai_lieu_tham_khao.bib",
+        "template/DoAn.tex",
+        "template/Tu_viet_tat.tex",
+        "template/Chuong/0_2_Loi_cam_on.tex",
+        "template/Chuong/0_3_Tom_tat_noi_dung.tex",
+        "template/Chuong/0_4_Tom_tat_noi_dung_English.tex",
+        "template/Chuong/0_5_Danh_muc_viet_tat.tex",
+        "template/Chuong/0_6_Thuat_ngu.tex",
+        "template/Chuong/1_Gioi_thieu.tex",
+        "template/Chuong/2_Khao_sat.tex",
+        "template/Chuong/3_Cong_nghe.tex",
+        "template/Chuong/4_Ket_qua_thuc_nghiem.tex",
+        "template/Chuong/5_Giai_phap_dong_gop.tex",
+        "template/Chuong/6_Ket_luan.tex",
+        "template/Chuong/7_Luu_y_tai_lieu_tham_khao.tex",
+        "template/Chuong/Phu_luc_A.tex",
+        "template/Chuong/Phu_luc_B.tex",
+        "template/Hinhve/Bia.PNG",
+        "template/Hinhve/GayBia.png",
+        "template/Hinhve/IoT.png",
+        "template/Hinhve/Picture1.png",
+        "template/Hinhve/Picture2.png",
+        "template/Hinhve/Picture3.png"
+      ]
+    },
+    {
+      "old": "tools/legacy",
+      "new": "workspace/legacy-tools",
+      "files": [
+        {
+          "path": "AuditProbe.java",
+          "sha256": "861d01a11de6e31eece1afc4559f4af3ca86e6ae399f4d01b8323b90be109c8c"
+        },
+        {
+          "path": "README.md",
+          "sha256": "b5907b18705c25f957c4074840000e39b01554be31562308b770e6f701d40658"
+        },
+        {
+          "path": "Run-Audit.ps1",
+          "sha256": "246ced4d890969705f74006de1362f39c47a9e139ef88cbf72efc0ebd4846d3d"
+        },
+        {
+          "path": "RunLegacyTests.java",
+          "sha256": "86623b9f72ac2508d7738efab483eb7b6c5c4b81aecf01a241a48069eca63417"
+        },
+        {
+          "path": "SampleAudit.java",
+          "sha256": "ead09165ee98eaa9f458d7705b141ee2736771ecf651cc3e0145b38cab3c8100"
+        }
+      ]
+    },
+    {
+      "old": "maintenance/reorganize_workspace.py",
+      "new": "workspace/legacy/reorganize_workspace.py",
+      "files": [
+        {
+          "path": ".",
+          "sha256": "bf4eb97892e1f01b762911af94c6b262cc010e53f2b689d9e0f0d954c2d60bf1"
+        }
+      ]
+    },
+    {
+      "old": "maintenance/verify_workspace.py",
+      "new": "workspace/maintenance/verify_workspace.py",
+      "files": [
+        {
+          "path": ".",
+          "sha256": "8c9bc864d74a75776bddcd35173c718aeae9e01e443aa25d8553444037379ab7"
+        }
+      ]
+    },
+    {
+      "old": "scripts/package_benchmark.py",
+      "new": "workspace/maintenance/package_benchmark.py",
+      "files": [
+        {
+          "path": ".",
+          "sha256": "8a673773859133b085a916e7a616effe3312061ac382b06402b7c4e16ff745ab"
+        }
+      ]
+    }
+  ]
+}

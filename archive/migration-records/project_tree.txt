@@ -1,0 +1,98 @@
+Workspace navigation, generated 2026-10-18 (relevant files, depth <= 3).
+Large generated/external/history trees are summarized.
+.
+project/
+  README.md
+  src/
+    README.md
+    riscv_recovery/
+  tests/
+    __init__.py
+    test_finite_set.py
+benchmark/
+  README.md
+  __init__.py
+  cli.py
+  configs/
+    benchmark.example.json
+    defaults.json
+    profiles/
+  core/
+    __init__.py
+    compiler.py
+    config.py
+    evaluator.py
+    ghidra.py
+    models.py
+    paths.py
+    process.py
+    reports.py
+    runner.py
+    storage.py
+    testcase.py
+  exports/
+  generators/
+    rv32i_edgecases.py
+  ghidra_scripts/
+    DumpRecovery.java
+  harness/
+    __init__.py
+    cfr.py
+    runner.py
+    verify_rv32i.py
+  integrations/
+    neat/
+  reference/
+  requirements-ui.txt
+  runs/
+  rv32i-edgecases/
+  testcases/
+    T0_table/
+    T1_phi2/
+    T2_phi3/
+    T3_nested/
+    T4_phi3_affine/
+    T7_unknown/
+  tests/
+    __init__.py
+    test_benchmark_contract.py
+    test_manager.py
+    test_ui.py
+  ui/
+    __init__.py
+    app.py
+    dependencies.py
+research/
+  README.md
+  analysis/
+  docs/
+  validation/
+workspace/
+  README.md
+  legacy/
+    reorganize_workspace.py
+  legacy-tools/
+  maintenance/
+    package_benchmark.py
+    verify_workspace.py
+  ownership-migration.json
+scripts/
+  benchmark.py
+  package_benchmark.py
+src/
+  riscv_recovery/
+    __init__.py
+benchmarks/
+  __init__.py
+  harness/
+tests/
+  __init__.py
+  test_benchmark_contract.py
+.local/ (external dependencies; retained)
+archive/, runs/, output/ (historical; retained)
+docs/ (retained originals due to open PDF; full copy in research/docs)
+AGENTS.md
+README.md
+migration-plan.md
+CHAT_CONTEXT.md
+TASK_REORGANIZE_BENCHMARK_V1_1.md
