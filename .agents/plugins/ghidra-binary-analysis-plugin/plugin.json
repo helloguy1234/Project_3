@@ -1,0 +1,4 @@
+{
+  "name": "ghidra-binary-analysis-plugin",
+  "description": "Skills for Ghidra reverse engineering, headless analysis scripts, decompiler workflows, binary disassembly patterns, and RISC-V (RV32I) low-level control-flow analysis."
+}
