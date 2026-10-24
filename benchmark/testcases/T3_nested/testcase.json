@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "T3_nested",
+  "name": "T3_nested",
+  "description": "all listed targets reachable",
+  "kind": "fixture",
+  "fixture_id": "T3_nested",
+  "binary_sha256": "2ec157e4b0abff4dc9ddd8a23d2606fac2de33d97a49dccd8170c461437380d5",
+  "source": "T3_nested.asm.txt",
+  "site": "0x1002c",
+  "ground_truth": {
+    "kind": "FINITE",
+    "type": "addresses",
+    "targets": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "provenance": "Pinned ELF bytes and independent fixture oracle; see benchmark/rv32i-edgecases/README.md"
+  },
+  "compilers": [
+    "fixture"
+  ],
+  "optimizations": [
+    "O0"
+  ],
+  "tags": [
+    "rv32i",
+    "controlled",
+    "pinned-fixture"
+  ],
+  "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+}

@@ -1,0 +1,15 @@
+{
+  "program": "T1_phi2.elf",
+  "question": "What are the file offsets for the instructions that are the targets of the 'jalr zero,t0,0' instruction at file offset '0x1018' ?",
+  "groundtruth": [
+    "0x1060",
+    "0x1080"
+  ],
+  "evaluation": "set",
+  "architecture": "RV32I",
+  "format": "ELF32 little-endian",
+  "binary_sha256": "df777de63a4c41447a71acad4c344a18d27eea0604e0048b034d947ac37a072c",
+  "generator": "Deterministic RV32I encoder; no compiler",
+  "local_case": "T1_phi2",
+  "upstream_format_commit": "f169137e24c8c76595c59458e4ddcff985c2767a"
+}

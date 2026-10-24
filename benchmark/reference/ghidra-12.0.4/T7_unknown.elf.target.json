@@ -1,0 +1,41 @@
+{
+  "program": "T7_unknown.elf",
+  "site": "ram:00010004",
+  "highOpcode": "CALLIND",
+  "root": 0,
+  "nodes": [
+    {
+      "id": 0,
+      "size": 4,
+      "storage": "(unique, 0x4d00, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x10004, 9, 1)",
+      "inputs": [
+        1
+      ]
+    },
+    {
+      "id": 1,
+      "size": 4,
+      "storage": "(unique, 0x10000005, 4)",
+      "opcode": "INT_AND",
+      "at": "(ram, 0x10004, 2, 0)",
+      "inputs": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": 2,
+      "size": 4,
+      "storage": "(register, 0x2028, 4)",
+      "opcode": "INPUT"
+    },
+    {
+      "id": 3,
+      "size": 4,
+      "storage": "(const, 0xfffffffe, 4)",
+      "constant": "4294967294"
+    }
+  ]
+}

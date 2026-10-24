@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/Program-Understanding/SUNBench25",
+  "commit": "f169137e24c8c76595c59458e4ddcff985c2767a",
+  "files": {
+    "README.md": "5557c261c1ab1f038d5a186343940a0fc31b453125ef531ae2fe00a7454de8f3",
+    "analysis/README": "5253218044d3145bc9702ad6216c651b3cdefb12daa2bc503fab39e2905491a6",
+    "analysis/analyze": "9f6f0adea8407089f9ff76063781267f24ed1e5a69c812a13cd2740bfe1ec2ad",
+    "analysis/validate_cfr_files": "9d36c35dabe12e4853e6ff96e54bc59c19ce6d6a9225ba42ccbdfab8f0d04867",
+    "analysis/tools/ghidra-xrefs/questions.json": "6c3f22c93daf9b3830c704c44562ddbe204d0222109e77206929b115d5c3e077",
+    "analysis/tools/ghidra-xrefs/Dockerfile": "1e23bb4c9b423ad280c3972aad58c9a840f2e005c057eb27120a8122e06b9436",
+    "analysis/tools/ghidra-xrefs/ReportXrefs.java": "069655d4297f051538f7d0eb832949106b194ecb08613bb7710bc34cf1045962"
+  },
+  "stock_ghidra_version": "11.2",
+  "integration_level": "CFR interchange validated; Docker evaluation is a separate optional run."
+}

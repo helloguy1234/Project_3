@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "versions": {
+    "12.0.4": {
+      "directory": "results/reference/ghidra-12.0.4",
+      "revision": "e40ed13014025f82488b1f8f7bca566894ac376b",
+      "files": {
+        "T0_table.elf.dump.txt": "6f41f718c0b6b4db18e67c41d22b897ca4ebeed7c7b483ca5144f03c5330408c",
+        "T0_table.elf.target.json": "a1fa1291a7a5897749bc7890137b266ec75db409191950892f5f32b8c4ed317f",
+        "T1_phi2.elf.dump.txt": "742d3c328c4367d8ee4213c9de5bc6ed004fd1f113d4c3f4d7752dd89cd73b19",
+        "T1_phi2.elf.target.json": "b9ff3d0c1cf0967f37c334bd30b256db64ceba2c2557cd298459a6ed34f46bf6",
+        "T2_phi3.elf.dump.txt": "78e466bc610fa197503227475aebd8dbe2c8ac800043290d640c03ffa791eb30",
+        "T2_phi3.elf.target.json": "e3ed0518320b37aac5151d6b4e4f59aa0d80a2c5760e8f3eacb99bfeab2c5107",
+        "T3_nested.elf.dump.txt": "7383f1cbb2d187b89aedb078b269c200b8d948474dcdcc62f5615fc711bcc439",
+        "T3_nested.elf.target.json": "253d7a77984cd0aaa1fcf5ba09535fc3ece9a744bd4e07e17e5cfc77e3697bc7",
+        "T4_phi3_affine.elf.dump.txt": "35c9241daf5759487ae8390e808f67b7fbfe7c6ba1d01c756c9da92d22d8f139",
+        "T4_phi3_affine.elf.target.json": "0f60c4edae804f1560f10bb9e58e17c22a4d2ddb37e4e1bffacdb21e04367a70",
+        "T7_unknown.elf.dump.txt": "f064ce666d0f7ec815017d7f38e3638a9c803b501088ea3808b7611b5b69958b",
+        "T7_unknown.elf.target.json": "52b251b862153aea62aeecf042e8602e254f59c5165b4526c44af892b5a7870e"
+      }
+    },
+    "12.1.4": {
+      "directory": "results/reference/ghidra-12.1.4",
+      "revision": "8b6bbb857accdfa20dc5b2f5dea471178c2e9fbc",
+      "files": {
+        "T0_table.elf.dump.txt": "a64206a8ca38106217f579e8936e159a71f72cf28c022d1578c0a15fe6dc76c3",
+        "T0_table.elf.target.json": "a1fa1291a7a5897749bc7890137b266ec75db409191950892f5f32b8c4ed317f",
+        "T1_phi2.elf.dump.txt": "d6c5110605677ccad07eeffda5c298d60ae9e5e1953aeaab5d104c992455e2b2",
+        "T1_phi2.elf.target.json": "6a54c08c0344eca9bd2910886b1eaa4492a990575ef90429fa3fffcc00e8bb73",
+        "T2_phi3.elf.dump.txt": "3ed551d3c83c9bff0c2bf8ddbdc3679d8f184bbf6137428c5918ee9b072fa06e",
+        "T2_phi3.elf.target.json": "e3ed0518320b37aac5151d6b4e4f59aa0d80a2c5760e8f3eacb99bfeab2c5107",
+        "T3_nested.elf.dump.txt": "8d79382657c1031f24050516d8a94ce3270f78d86717f10f7bbec16950e1058c",
+        "T3_nested.elf.target.json": "d93d6badfe36bc5ca94245111da274a830f68c50ff4d4b4352c6b103b2880e5c",
+        "T4_phi3_affine.elf.dump.txt": "87c8508109a0cbaa05e7d4c90766e5d4595b7d9f19479f87b1ace0352622b2da",
+        "T4_phi3_affine.elf.target.json": "0f60c4edae804f1560f10bb9e58e17c22a4d2ddb37e4e1bffacdb21e04367a70",
+        "T7_unknown.elf.dump.txt": "36c43fd00acc18eed38cce02773fc676b371ebd2ee9a9356a6a8ef9eef530b62",
+        "T7_unknown.elf.target.json": "7a950ae3ad8ab1ec7f2f144bf81adfb004f1c3483cf0196a032c9c1d815c38c5"
+      }
+    }
+  }
+}

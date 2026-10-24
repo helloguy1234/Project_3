@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "T4_phi3_affine",
+  "name": "T4_phi3_affine",
+  "description": "all listed targets reachable",
+  "kind": "fixture",
+  "fixture_id": "T4_phi3_affine",
+  "binary_sha256": "e618882d397656bc007ee07a40fd0b9489582cb8bca4e693e9d87e54cd049e08",
+  "source": "T4_phi3_affine.asm.txt",
+  "site": "0x10030",
+  "ground_truth": {
+    "kind": "FINITE",
+    "type": "addresses",
+    "targets": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "provenance": "Pinned ELF bytes and independent fixture oracle; see benchmark/rv32i-edgecases/README.md"
+  },
+  "compilers": [
+    "fixture"
+  ],
+  "optimizations": [
+    "O0"
+  ],
+  "tags": [
+    "rv32i",
+    "controlled",
+    "pinned-fixture"
+  ],
+  "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+}

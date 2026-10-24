@@ -1,0 +1,14 @@
+{
+  "program": "T0_table.elf",
+  "site": "ram:00010020",
+  "highOpcode": "BRANCHIND",
+  "root": 0,
+  "nodes": [
+    {
+      "id": 0,
+      "size": 4,
+      "storage": "(register, 0x2028, 4)",
+      "opcode": "INPUT"
+    }
+  ]
+}

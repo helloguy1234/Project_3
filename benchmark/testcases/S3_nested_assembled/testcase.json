@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "S3_nested_assembled",
+  "name": "Assembler/toolchain smoke for controlled nested merge",
+  "kind": "source",
+  "source": "source.S",
+  "description": "Assembly-source variant of the controlled nested-merge experiment. Separate binary/testcase identity; not evidence of compiler-generated C pattern prevalence.",
+  "site_type": "label",
+  "site": "jump_site",
+  "ground_truth": {
+    "kind": "FINITE",
+    "type": "labels",
+    "targets": ["target_0", "target_1", "target_2"],
+    "provenance": "Three independent a0/a1 branches assign the listed code labels. Validate emitted ELF with the independent RV32I byte oracle; this does not modify T3_nested."
+  },
+  "compilers": ["gcc", "clang"],
+  "optimizations": ["O0", "O2"],
+  "tags": ["rv32i", "controlled", "toolchain-smoke", "assembly-source"],
+  "notes": "Assembler path through the compiler driver. -O flags do not turn this assembly into a C optimizer benchmark. Clang may need --ld-path pointing to the RISC-V GNU linker."
+}

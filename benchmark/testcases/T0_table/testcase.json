@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "T0_table",
+  "name": "T0_table",
+  "description": "all listed targets reachable",
+  "kind": "fixture",
+  "fixture_id": "T0_table",
+  "binary_sha256": "520fe424af5a466ce7746b567b1fb3445753ff3ac5483513b83f98e16387b19c",
+  "source": "T0_table.asm.txt",
+  "site": "0x10020",
+  "ground_truth": {
+    "kind": "FINITE",
+    "type": "addresses",
+    "targets": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "provenance": "Pinned ELF bytes and independent fixture oracle; see benchmark/rv32i-edgecases/README.md"
+  },
+  "compilers": [
+    "fixture"
+  ],
+  "optimizations": [
+    "O0"
+  ],
+  "tags": [
+    "rv32i",
+    "controlled",
+    "pinned-fixture"
+  ],
+  "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+}

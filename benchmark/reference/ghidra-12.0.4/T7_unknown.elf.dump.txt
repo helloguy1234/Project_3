@@ -1,0 +1,24 @@
+PROGRAM T7_unknown.elf LANGUAGE RISCV:LE:32:default
+INS ram:00010000 mv t0,a0 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010000 (register, 0x2014, 4) COPY (register, 0x2028, 4)
+INS ram:00010004 jr t0 FLOW=COMPUTED_JUMP DESTS=[]
+RAW ram:00010004 (unique, 0x4b00, 4) INT_NEGATE (const, 0x1, 4)
+RAW ram:00010004 (unique, 0x4d00, 4) INT_AND (register, 0x2014, 4) , (unique, 0x4b00, 4)
+RAW ram:00010004  ---  BRANCHIND (unique, 0x4d00, 4)
+FUNCTION entry [[ram:00010000, ram:00010007]]
+DECOMPILE true ERROR 
+
+void entry(uint param_1)
+
+{
+                    /* WARNING: Could not recover jumptable at 0x00010004. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (*(code *)(param_1 & 0xfffffffe))();
+  return;
+}
+
+
+HIGH (ram, 0x10004, 2, 0) (unique, 0x10000005, 4) INT_AND (register, 0x2028, 4) , (const, 0xfffffffe, 4)
+HIGH (ram, 0x10004, 3, 2)  ---  CALLIND (unique, 0x4d00, 4)
+HIGH (ram, 0x10004, 4, 3)  ---  RETURN (const, 0x1, 4)
+HIGH (ram, 0x10004, 9, 1) (unique, 0x4d00, 4) CAST (unique, 0x10000005, 4)

@@ -1,0 +1,12 @@
+{
+  "ghidra_home": null,
+  "ghidra_version": "12.1.4",
+  "ghidra_homes": {},
+  "tools": {"gcc": null, "clang": null, "objdump": null, "readelf": null},
+  "toolchain": {"backend": "native", "distribution": null},
+  "runs_dir": "benchmark/runs",
+  "timeout": 600,
+  "compiler": "fixture",
+  "optimization": "O0",
+  "extra_flags": []
+}

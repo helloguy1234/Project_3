@@ -1,0 +1,9 @@
+{
+  "toolchain": {"backend": "wsl", "distribution": null},
+  "tools": {
+    "gcc": "riscv64-unknown-elf-gcc",
+    "clang": "clang",
+    "objdump": "riscv64-unknown-elf-objdump",
+    "readelf": "readelf"
+  }
+}

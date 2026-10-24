@@ -1,0 +1,16 @@
+{
+  "program": "T0_table.elf",
+  "question": "What are the file offsets for the instructions that are the targets of the 'jalr zero,t0,0' instruction at file offset '0x1020' ?",
+  "groundtruth": [
+    "0x1060",
+    "0x1080",
+    "0x10a0"
+  ],
+  "evaluation": "set",
+  "architecture": "RV32I",
+  "format": "ELF32 little-endian",
+  "binary_sha256": "520fe424af5a466ce7746b567b1fb3445753ff3ac5483513b83f98e16387b19c",
+  "generator": "Deterministic RV32I encoder; no compiler",
+  "local_case": "T0_table",
+  "upstream_format_commit": "f169137e24c8c76595c59458e4ddcff985c2767a"
+}

@@ -1,0 +1,75 @@
+[
+  {
+    "name": "T0_table",
+    "file": "T0_table.elf",
+    "site": "0x10020",
+    "ground_truth": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "sha256": "520fe424af5a466ce7746b567b1fb3445753ff3ac5483513b83f98e16387b19c",
+    "note": "all listed targets reachable",
+    "ground_truth_kind": "FINITE"
+  },
+  {
+    "name": "T1_phi2",
+    "file": "T1_phi2.elf",
+    "site": "0x10018",
+    "ground_truth": [
+      "0x10060",
+      "0x10080"
+    ],
+    "sha256": "df777de63a4c41447a71acad4c344a18d27eea0604e0048b034d947ac37a072c",
+    "note": "all listed targets reachable",
+    "ground_truth_kind": "FINITE"
+  },
+  {
+    "name": "T2_phi3",
+    "file": "T2_phi3.elf",
+    "site": "0x10028",
+    "ground_truth": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "sha256": "f8727c4315e0cf8ce520fe7b4af6e7425177b45dcf3f8b942417a48b6dfc6968",
+    "note": "all listed targets reachable",
+    "ground_truth_kind": "FINITE"
+  },
+  {
+    "name": "T3_nested",
+    "file": "T3_nested.elf",
+    "site": "0x1002c",
+    "ground_truth": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "sha256": "2ec157e4b0abff4dc9ddd8a23d2606fac2de33d97a49dccd8170c461437380d5",
+    "note": "all listed targets reachable",
+    "ground_truth_kind": "FINITE"
+  },
+  {
+    "name": "T4_phi3_affine",
+    "file": "T4_phi3_affine.elf",
+    "site": "0x10030",
+    "ground_truth": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "sha256": "e618882d397656bc007ee07a40fd0b9489582cb8bca4e693e9d87e54cd049e08",
+    "note": "all listed targets reachable",
+    "ground_truth_kind": "FINITE"
+  },
+  {
+    "name": "T7_unknown",
+    "file": "T7_unknown.elf",
+    "site": "0x10004",
+    "ground_truth": [],
+    "sha256": "889752f7fd77bd524f793a62c292c1b8fc68e41f87c0e5285912ed286168d04c",
+    "note": "unknown target",
+    "ground_truth_kind": "UNKNOWN"
+  }
+]
