@@ -1,0 +1,44 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương 5 đi sâu phân tích các giải pháp kỹ thuật cốt lõi và những đóng góp nổi bật của đồ án đối với bài toán phục hồi dòng điều khiển gián tiếp trên kiến trúc RISC-V. Không lặp lại các đặc tả triển khai chi tiết ở Chương 4, chương này tập trung làm rõ luận điểm khoa học, tính mới trong kỹ thuật xử lý và giá trị thực tiễn của bốn đóng góp chính: năng lực phục hồi qua các cấu trúc hội tụ dữ liệu phức tạp, cơ chế từ chối minh bạch, giải pháp liên kết giữa lệnh nhảy thô và biểu diễn High P-code, cùng bộ vi kiểm chuẩn RV32I kèm phương pháp xác minh ground truth độc lập.
+
+\section{Phục hồi qua hội tụ dữ liệu phức tạp}
+\label{section:5.1}
+
+Mục này phân tích đóng góp kỹ thuật trong việc giải quyết các cấu trúc điều khiển rẽ nhánh và hội tụ lồng nhau mà các mô hình khớp mẫu định sẵn như \texttt{JumpBasic} hiện tại của Ghidra gặp hạn chế.
+
+% TODO: [Chương 5] Biên soạn chi tiết:
+% - Phân tích nguyên nhân sâu xa: sự kết hợp giữa biến đổi số học và hội tụ SSA lồng nhau làm phá vỡ mẫu biểu thức tính chỉ mục thông thường.
+% - Cơ chế giải quyết: việc duy trì tập giá trị hữu hạn và thực hiện phép hợp tại nút MULTIEQUAL cho phép bộ đánh giá bao quát đầy đủ các nhánh khả dĩ mà không cần giả định trước hình dạng cấu trúc của bảng nhảy.
+% - Ý nghĩa kỹ thuật: chứng minh tính khả thi của việc tái sử dụng biểu diễn SSA của decompiler để giải quyết các ca nhảy gián tiếp phi truyền thống.
+
+\section{Chính sách từ chối minh bạch}
+\label{section:5.2}
+
+Mục này luận giải về giá trị của chính sách từ chối có giải trình (Transparent Rejection Policy) thay vì cắt xén tập giá trị hay âm thầm bỏ qua khi vượt quá giới hạn phân tích.
+
+% TODO: [Chương 5] Biên soạn chi tiết:
+% - Phân tích nguy cơ kỹ thuật của việc cắt xén tập giá trị (truncation): dẫn đến CFG khuyết cạnh mà người dùng không được cảnh báo.
+% - Đóng góp thiết kế: hệ thống mã trạng thái từ chối rõ ràng giúp phân biệt minh bạch giữa việc không tìm thấy đích do giới hạn tài nguyên, do chu trình hay do phụ thuộc dữ liệu ngoài hàm.
+% - Ý nghĩa đối với độ tin cậy của quy trình dịch ngược mã nhị phân an toàn.
+
+\section{Liên kết biểu diễn raw BRANCHIND và High P-code}
+\label{section:5.3}
+
+Mục này trình bày giải pháp cầu nối giữa lệnh máy ở mức thấp (\texttt{raw BRANCHIND}) với cấu trúc biến trừu tượng trên High P-code trong kiến trúc của Ghidra.
+
+% TODO: [Chương 5] Biên soạn chi tiết:
+% - Vấn đề kỹ thuật: sự phân tách giữa biểu diễn lệnh máy mức thấp và đồ thị SSA mức cao, đặc biệt khi decompiler hạ cấp lệnh nhảy gián tiếp thành lời gọi gián tiếp.
+% - Đóng góp giải pháp: quy trình ánh xạ hai chiều cho phép định vị chính xác Varnode đích trên High P-code từ địa chỉ lệnh jalr thô và ghi nhận kết quả ngược lại cơ sở dữ liệu phân tích.
+
+\section{Bộ vi kiểm chuẩn RV32I và ground truth độc lập}
+\label{section:5.4}
+
+Mục này khẳng định đóng góp của bộ vi kiểm chuẩn RV32I được xây dựng trong đồ án và phương pháp xác lập tập đích chuẩn độc lập với các công cụ dịch ngược hiện hành.
+
+% TODO: [Chương 5] Biên soạn chi tiết:
+% - Khoảng trống trước đó: sự thiếu vắng các bộ kiểm chuẩn tối thiểu có ground truth chặt chẽ cho dòng điều khiển gián tiếp trên kiến trúc RV32I ELF32.
+% - Đóng góp giải pháp: thiết kế 6 ca kiểm thử có kiểm soát, tài liệu hóa toàn diện logic rẽ nhánh và phương pháp kiểm chứng ground truth trực tiếp từ byte mã máy, cung cấp tài nguyên tái lập cho cộng đồng nghiên cứu.
+
+\end{document}

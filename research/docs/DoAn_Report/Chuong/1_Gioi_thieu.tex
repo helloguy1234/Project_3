@@ -1,0 +1,66 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương 1 mở đầu cho đồ án tốt nghiệp với định hướng nghiên cứu ``Khảo sát và cải thiện phục hồi đích nhảy gián tiếp cục bộ trên RISC-V bằng phân tích tập giá trị hữu hạn''. Nội dung chương xác lập cơ sở khoa học và tính cấp thiết của bài toán khôi phục dòng điều khiển gián tiếp, tổng quan các hướng tiếp cận liên quan và khoảng trống kỹ thuật, từ đó xác định mục tiêu, phạm vi nghiên cứu, định hướng giải pháp cùng bố cục tổng thể của đồ án.
+
+\section{Đặt vấn đề}
+\label{section:1.1}
+
+Kỹ nghệ dịch ngược (reverse engineering) và phân tích mã nhị phân (binary analysis) giữ vai trò quan trọng trong việc đánh giá an toàn phần mềm, phân tích mã độc và thẩm định an ninh các hệ thống nhúng khi mã nguồn gốc không khả dụng. Đối với các hệ thống xây dựng trên kiến trúc tập lệnh mở RISC-V, đặc biệt là tập lệnh cơ bản RV32I \cite{riscv_spec_2024}, các chương trình thực thi thường được đóng gói theo định dạng tệp chuẩn ELF (Executable and Linkable Format).
+
+Trong quy trình phân tích nhị phân, đồ thị dòng điều khiển (Control Flow Graph -- CFG) là cấu trúc mô hình hóa nền tảng, biểu diễn các khối lệnh cơ bản và các đường chuyển giao quyền điều khiển khả thi trong quá trình thực thi của chương trình. Nhiều kỹ thuật phân tích tiếp theo, như phân tích luồng dữ liệu, trừu tượng hóa và công đoạn tái tạo mã giả của bộ giải dịch ngược (decompiler), sử dụng CFG làm cơ sở để suy diễn hành vi. Khi đồ thị dòng điều khiển thiếu cạnh, các phân tích dựa trên đồ thị này có thể bỏ sót các đường thực thi hoặc diễn giải sai cấu trúc điều khiển.
+
+Dòng điều khiển gián tiếp nói chung bao gồm lời gọi hàm gián tiếp qua con trỏ hàm hoặc bảng phương thức ảo, lệnh quay về từ hàm, và lệnh nhảy gián tiếp trong nội bộ thủ tục. Trong khi các lệnh nhảy trực tiếp xác định địa chỉ đích ngay trong trường tức thời của chỉ lệnh, các lệnh điều khiển gián tiếp xác định địa chỉ đích tại thời điểm thực thi thông qua giá trị chứa trong thanh ghi hoặc ô nhớ. Trong mã máy RV32I, lệnh nhảy gián tiếp cục bộ thường được hiện thực bằng chỉ lệnh \texttt{jalr} với toán hạng đích \texttt{rd = x0} (địa chỉ liên kết bị bỏ qua do \texttt{x0} cố định bằng 0), đóng vai trò hiện thực hóa các cấu trúc rẽ nhánh phức tạp như câu lệnh \texttt{switch-case} hay các bảng nhảy điều phối trạng thái.
+
+Trong các khung phân tích nhị phân hiện đại như Ghidra \cite{ghidra_nsa}, lệnh nhảy gián tiếp nội bộ được biểu diễn bằng toán tử trung gian \texttt{BRANCHIND} (Branch Indirect) trong hệ thống P-code. Để bổ sung cạnh điều khiển chính xác vào CFG, bộ phân tích cần suy diễn được tập hợp các địa chỉ đích mà thanh ghi tại vị trí nhảy có thể nhận. Khác với lệnh rẽ nhánh trực tiếp, giá trị đích này phụ thuộc vào chuỗi các phép tính toán và các điểm phân nhánh trước đó trong chương trình. Việc khôi phục tập đích nhảy đòi hỏi phải phân tích được biểu thức tính toán giá trị đích từ ngữ nghĩa của các chỉ lệnh liên quan.
+
+Khi bộ phân tích không xác định được đầy đủ các địa chỉ đích hợp lệ tại vị trí nhảy gián tiếp, đồ thị CFG sẽ bị khuyết các cạnh chuyển điều khiển tương ứng. Thiếu sót này làm cho các khối lệnh tại các đích nhảy chưa được phát hiện trở nên mất liên kết trong đồ thị luồng điều khiển, cản trở việc xác định đầy đủ các đường thực thi của chương trình. Đồng thời, bộ decompiler khi thiếu thông tin cạnh sẽ gặp khó khăn trong việc khôi phục cấu trúc rẽ nhánh mức cao, thậm chí có thể phải hạ cấp nhánh nhảy gián tiếp thành dạng lời gọi hàm không đúng bản chất. Do đó, bài toán phục hồi chính xác và đầy đủ các địa chỉ đích của nhánh nhảy gián tiếp cục bộ trên RISC-V là một vấn đề kỹ thuật có ý nghĩa thực tiễn rõ rệt đối với chất lượng của phân tích mã nhị phân.
+
+\section{Mục tiêu và phạm vi đề tài}
+\label{section:1.2}
+
+Bài toán phục hồi bảng nhảy từ mã máy đã được khảo sát qua nhiều nghiên cứu trong lĩnh vực kỹ nghệ dịch ngược. Cifuentes và Van Emmerik \cite{cifuentes2001recovery} đã sớm đề xuất kỹ thuật lát cắt chương trình ngược kết hợp lan truyền bản sao để tái tạo biểu thức tính toán đích từ mã nhị phân. Gần đây, nghiên cứu SJA của Nguyen và các cộng sự \cite{sja2024issta} đã ứng dụng lý thuyết giải thích trừu tượng nhằm nâng cao tính chính xác và khả năng mở rộng của phân tích bảng nhảy. Trong phân tích điểm trỏ mức nhị phân, Kim và các cộng sự \cite{bpa2021ndss} đề xuất giải pháp Block-based Points-to Analysis (BPA) dựa trên mô hình bộ nhớ khối \cite{leroy2008compcert}, chứng minh rằng việc loại bỏ theo dõi các giá trị bù trừ số học (numeric offset) là giải pháp cốt lõi để loại bỏ hiện tượng bùng nổ khoảng giá trị của phân tích tập giá trị truyền thống. Bên cạnh đó, các bộ kiểm chuẩn như NEAT \cite{neat_sas_2026} cũng phản ánh nỗ lực xây dựng các tập dữ liệu có tập đích chuẩn gắn liền với mã thực thi để đánh giá năng lực khôi phục dòng điều khiển.
+
+Trong thực tiễn kỹ thuật, nền tảng phân tích mã nguồn mở Ghidra \cite{ghidra_nsa} cung cấp biểu diễn trung gian P-code và dạng gán tĩnh đơn High P-code, đồng thời tích hợp các mô hình phân tích bảng nhảy chuyên dụng như \texttt{JumpBasic} và \texttt{JumpBasic2}. Cùng với đó, dự án RISC-V-disassembler tiền đề cũng đã xây dựng các mô-đun nạp tệp ELF32, giải mã cú pháp RV32I và cơ chế dựng CFG cơ bản, tạo cơ sở ban đầu để đối chứng và kế thừa hạ tầng thử nghiệm.
+
+Mặc dù các công cụ hiện có xử lý tốt nhiều dạng bảng nhảy thông thường dựa trên mẫu chỉ mục đều đặn, các phân tích thực tế cho thấy các cơ chế dựa trên việc khớp mẫu cấu trúc cố định hoặc xấp xỉ khoảng giá trị vẫn có thể bỏ sót đích nhảy khi gặp các cấu trúc hội tụ dòng dữ liệu phức tạp, chẳng hạn như các cấu trúc rẽ nhánh lồng nhau có kèm biến đổi số học. Trong khi đó, các công cụ phân tích tĩnh tổng quát thường đòi hỏi chi phí tính toán lớn và khó tích hợp trực tiếp vào quy trình dịch ngược cục bộ. Khoảng trống kỹ thuật này đặt ra nhu cầu về một cơ chế phân tích dữ liệu cục bộ linh hoạt, có khả năng xử lý các điểm hội tụ điều khiển mà không phụ thuộc cứng vào hình dạng bảng nhảy.
+
+Xuất phát từ khoảng trống kỹ thuật trên, đồ án xác định bốn mục tiêu nghiên cứu cụ thể bao gồm:
+\begin{enumerate}
+    \item Khảo sát có hệ thống hành vi phục hồi nhánh nhảy gián tiếp của Ghidra trên mã máy RV32I nhằm làm rõ các cấu trúc điều khiển dẫn đến bỏ sót đích;
+    \item Xây dựng bộ vi kiểm chuẩn RV32I có tập đích chuẩn được kiểm chứng độc lập trực tiếp từ mã máy nhị phân;
+    \item Nghiên cứu và hiện thực bộ đánh giá tập giá trị hữu hạn trên đồ thị quan hệ định nghĩa -- sử dụng của High P-code nhằm khôi phục các đích nhảy bị bỏ sót tại các điểm hội tụ điều khiển;
+    \item Thiết kế giải pháp ghi nhận kết quả phục hồi trở lại cơ sở dữ liệu phân tích của Ghidra để hỗ trợ cập nhật CFG và cải thiện kết quả dịch ngược.
+\end{enumerate}
+
+Về phạm vi kỹ thuật, đồ án giới hạn đối tượng phân tích là tệp thực thi ELF32 little-endian thuộc tập lệnh cơ bản RV32I của kiến trúc RISC-V. Phân tích được thực hiện cục bộ trong phạm vi nội bộ từng thủ tục. Vị trí khảo sát là các lệnh nhảy gián tiếp thô (\texttt{raw BRANCHIND}), đồng thời xem xét các trường hợp vị trí này bị decompiler hạ cấp thành lời gọi gián tiếp do phân tích mặc định chưa thành công. Đồ án chưa mở rộng sang bài toán phân tích liên thủ tục, lời gọi hàm gián tiếp tổng quát qua con trỏ hàm, lệnh quay về từ hàm, phân tích vùng nhớ động phức tạp, bảng nhảy trên bộ nhớ khả biến bị ghi đè khi chạy, hoặc mã tự sửa đổi.
+
+\section{Định hướng giải pháp}
+\label{section:1.3}
+
+Để giải quyết bài toán đặt ra, đồ án lựa chọn hướng tiếp cận phân tích ngược dòng dữ liệu trên đồ thị phụ thuộc định nghĩa -- sử dụng (def-use) của High P-code trong Ghidra. High P-code có ưu thế là các biến và thanh ghi đã được chuẩn hóa về dạng gán tĩnh đơn (SSA), trong đó các điểm hội tụ dòng điều khiển được biểu diễn tập trung thông qua toán tử \texttt{MULTIEQUAL}.
+
+Nguyên lý cốt lõi của giải pháp là kế thừa mô hình bộ nhớ khối (Block Memory Model) của CompCert \cite{leroy2008compcert} và nguyên lý phân tích điểm trỏ theo khối của BPA \cite{bpa2021ndss}: thay vì cố gắng theo dõi chi tiết các phép bù trừ số học phức tạp (vốn dễ dẫn đến việc mở rộng vô hạn khoảng giá trị trong Value-Set Analysis truyền thống), giải pháp xem các khối bộ nhớ tĩnh chứa bảng nhảy hoặc mã lệnh như các khối chứa tập hợp các con trỏ mã hữu hạn. Khi dòng điều khiển từ nhiều nhánh thực thi hội tụ tại điểm rẽ nhánh, bộ phân tích thu thập và duy trì tập hợp hữu hạn các giá trị đích hợp lệ đến từ các đường thực thi tiền nhiệm qua toán tử $\phi$ (\texttt{MULTIEQUAL}), phản ánh đầy đủ các trạng thái khả dĩ của thanh ghi điều khiển tại vị trí nhảy gián tiếp.
+
+Cách tiếp cận này phù hợp với các trường hợp dữ liệu rẽ nhánh và hội tụ phức tạp trong các máy trạng thái và bộ phân tích cú pháp thực tế, giúp triệt tiêu sự phụ thuộc vào các mẫu cấu trúc bảng nhảy tuyến tính định sẵn của Ghidra. Đồng thời, giải pháp kết hợp các ràng buộc phân tích (ngưỡng kích thước tập $K \le 8$, ngân sách số bước duyệt, phát hiện chu trình) để kiểm soát chặt chẽ chi phí tính toán và áp dụng chính sách từ chối minh bạch kèm lý do kỹ thuật khi vượt quá khả năng suy diễn an toàn, tránh việc đưa ra các giả định thiếu căn cứ vào mô hình dòng điều khiển.
+
+Về mặt kỹ thuật, đồ án kế thừa các kiến thức về cấu trúc ELF32, bộ giải mã cú pháp RV32I và phương pháp kiểm thử tự động từ dự án tiền đề, nhưng hướng tới việc phát triển bộ đánh giá trực tiếp trên cấu trúc dữ liệu bản địa của Ghidra. Đóng góp dự kiến của đồ án được định vị ở phương diện thực nghiệm và giải pháp kỹ thuật: làm rõ nguyên nhân bỏ sót đích trên Ghidra qua bộ vi kiểm chuẩn có tập đích chuẩn độc lập, xây dựng mô hình đánh giá tập hữu hạn cục bộ trên High P-code, và đề xuất quy trình tích hợp kết quả trở lại công cụ dịch ngược. Các chi tiết về thuật toán, cơ chế kiểm soát, kết quả đánh giá thực nghiệm và giải pháp tích hợp sẽ được trình bày lần lượt trong các chương tiếp theo.
+
+\section{Bố cục đồ án}
+\label{section:1.4}
+
+Báo cáo đồ án tốt nghiệp được tổ chức thành sáu chương theo trình tự logic nghiên cứu kỹ thuật, từ khảo sát hiện trạng, xây dựng cơ sở lý thuyết, thiết kế hiện thực và thực nghiệm, phân tích các giải pháp nổi bật, đến tổng kết và đề xuất hướng phát triển:
+
+Chương 2 trình bày công tác khảo sát hiện trạng và phân tích bài toán, bao gồm tổng quan bài toán phục hồi đích nhảy gián tiếp, các công trình nghiên cứu liên quan, cơ chế phân tích bảng nhảy hiện tại của Ghidra và công cụ disassembler tiền đề, khảo sát thực nghiệm các trường hợp thất bại, từ đó xác định khoảng trống kỹ thuật và các yêu cầu đối với giải pháp.
+
+Chương 3 giới thiệu nền tảng lý thuyết và công nghệ sử dụng trong đồ án, bao gồm các khái niệm về phân tích mã nhị phân và CFG, dòng điều khiển gián tiếp và bảng nhảy, đặc tả tập lệnh RV32I cùng lệnh \texttt{jalr}, cấu trúc định dạng ELF32, hệ thống P-code, High P-code với SSA và toán tử \texttt{MULTIEQUAL}, cùng cơ sở toán học của mô hình bộ nhớ khối và phân tích tập giá trị hữu hạn.
+
+Chương 4 mô tả thiết kế, hiện thực và đánh giá hệ thống, bao gồm kiến trúc giải pháp, thuật toán truy ngược quan hệ định nghĩa -- sử dụng và bộ đánh giá tập giá trị hữu hạn trên High P-code, kỹ thuật xử lý hội tụ \texttt{MULTIEQUAL}, cơ chế kiểm soát chi phí và chính sách từ chối, thiết kế bộ vi kiểm chuẩn RV32I kèm ground truth độc lập, cùng kết quả thực nghiệm đối chứng chi tiết.
+
+Chương 5 phân tích sâu các giải pháp kỹ thuật và đóng góp nổi bật của đồ án, tập trung vào năng lực phục hồi qua các cấu trúc hội tụ dữ liệu phức tạp, chính sách từ chối minh bạch, phương án liên kết biểu diễn giữa lệnh nhảy thô và High P-code, cùng giá trị thực tiễn của bộ vi kiểm chuẩn RV32I độc lập.
+
+Chương 6 tổng kết các kết quả đạt được của đồ án, đối chiếu với các mục tiêu nghiên cứu đã xác định, thảo luận khách quan về các giới hạn kỹ thuật hiện tại, và đề xuất các định hướng nghiên cứu tiếp theo nhằm hoàn thiện và mở rộng giải pháp.
+
+Chương 1 đã phác thảo bối cảnh nghiên cứu, tính cấp thiết của bài toán, cùng mục tiêu và định hướng giải pháp tổng quan của đồ án. Những nội dung này tạo cơ sở định hướng để triển khai công tác khảo sát hiện trạng và phân tích bài toán một cách có hệ thống trong Chương 2.
+
+\end{document}

@@ -1,0 +1,1038 @@
+001 BÁO CÁO KHẢO SÁT MÃ NGUỒN GHIDRA
+002 Mapping pipeline Indirect Branch Recovery và lựa chọn phạm vi mở rộng khả thi cho RISC-V
+003 1. Mục tiêu của quá trình khảo sát
+004 Đề tài hiện được định hướng thành một RISC-V Indirect Control-Flow Recovery Extension for Ghidra, trong đó extension nhận một indirect-control-flow site mà Ghidra chưa phục hồi đầy đủ, thực hiện backward data-flow trong phạm vi hàm chứa site đó, suy ra các target khả dĩ và ghi các control-flow reference trở lại Ghidra. Phạm vi ban đầu không phân tích liên thủ tục và không đệ quy giải các indirect site khác.
+005 Mục tiêu của lần khảo sát này gồm ba câu hỏi:
+006 Ghidra thực sự xử lý một indirect branch của RISC-V theo pipeline nào?
+007 Trong source hiện tại, Ghidra dừng hoặc thất bại ở những vị trí nào?
+008 Trong số những khoảng trống đó, nhóm nào đủ nhỏ, rõ assumptions và khả thi để một cá nhân tự triển khai thành extension?
+009 Source Ghidra được khảo sát tại commit:
+010 918d44ebc2962a53d23eeee52b8f44c7816e7815
+011 Commit này được tạo ngày 08/10/2026 và merge nhánh Ghidra_12.2. Việc cố định commit là cần thiết để các kết luận sau có thể tái tạo được.
+012 2. Quá trình lần mã nguồn
+013 2.1. Bước 1 – Bắt đầu từ instruction RISC-V jalr
+014 File đầu tiên cần đọc là:
+015 Ghidra/Processors/RISCV/data/languages/riscv.rv32i.sinc
+016 Đây là nơi Ghidra mô tả semantics của instruction RISC-V bằng SLEIGH/P-code.
+017 Điểm quan trọng là không phải mọi jalr đều trở thành cùng một loại indirect control flow.
+018 Trong source hiện tại:
+019 jalr rd, rs1, imm
+020 tính:
+021 ea = (rs1 + imm) & ~1
+022 Sau đó Ghidra phân loại dựa trên thanh ghi đích rd.
+023 Khi rd là register dùng cho return address như ra hoặc t0, semantics là:
+024 call [ea]
+025 tức đi vào nhánh indirect call / CALLIND.
+026 Với các rd khác:
+027 goto [ea]
+028 tức trở thành indirect branch / BRANCHIND.
+029 Alias:
+030 jr rs1
+031 cũng là:
+032 goto [ea]
+033 Trong khi:
+034 ret
+035 được mô tả riêng bằng:
+036 return [ea]
+037 Toàn bộ phân loại này xuất hiện trực tiếp trong SLEIGH của RISC-V.
+038 Kết luận đầu tiên
+039 Phạm vi extension không nên gọi chung chung là:
+040 “giải mọi jalr”.
+041 Một jalr có thể đại diện cho:
+042 jalr
+ ├── indirect call  → CALLIND
+ ├── indirect jump  → BRANCHIND
+ └── return         → RETURN
+043 Jump-table recovery mà chúng ta đang khảo sát nằm chủ yếu ở nhánh BRANCHIND.
+044 Do đó, phiên bản đầu của đề tài nên giới hạn:
+045 Recovery of unresolved RISC-V BRANCHIND sites
+046 chứ chưa đụng tới general CALLIND.
+047 Điều này làm scope nhỏ đi đáng kể nhưng chính xác hơn về mặt kỹ thuật.
+048 3. Mapping pipeline xử lý BRANCHIND của Ghidra
+049 Sau SLEIGH, mình lần sang:
+050 Ghidra/Features/Decompiler/src/decompile/cpp/flow.cc
+051 Hàm quan trọng:
+052 FlowInfo::xrefControlFlow(...)
+053 Hàm này duyệt raw P-code và phân loại các operation điều khiển:
+054 CBRANCH
+BRANCH
+BRANCHIND
+RETURN
+CALL
+CALLIND
+CALLOTHER
+055 Điểm đáng chú ý:
+056 case CPUI_BRANCHIND:
+    tablelist.push_back(op);
+057 Ghidra không cố giải target ngay tại đây. Nó đưa BRANCHIND vào tablelist để phục hồi sau. Trong khi CALLIND đi qua setupCallindSpecs() và không sử dụng cùng pipeline jump-table này.
+058 Ta có tầng đầu tiên:
+059 RISC-V instruction
+        │
+        ▼
+   SLEIGH lifting
+        │
+        ▼
+      P-code
+        │
+        ├── CALLIND ─────────► indirect-call processing
+        │
+        ├── RETURN ──────────► return processing
+        │
+        └── BRANCHIND
+              │
+              ▼
+        tablelist.push_back()
+              │
+              ▼
+       trì hoãn recovery
+060 4. Sau đó Ghidra gọi jump-table recovery
+061 Sau khi đã có partial control flow, Ghidra đi vào:
+062 FlowInfo::recoverJumpTables(...)
+063 Hàm này lấy từng BRANCHIND trong tablelist và gọi:
+064 data.recoverJumpTable(partial, op, this, mode)
+065 Nếu recovery thất bại:
+066 jt == NULL
+067 Ghidra gọi:
+068 truncateIndirectJump(op, mode)
+069 Nếu kết quả mới chỉ partial và còn khả năng có thêm flow, Ghidra có thể lưu site lại để thử thêm lần nữa.
+070 Sơ đồ trở thành:
+071 BRANCHIND
+   │
+   ▼
+tablelist
+   │
+   ▼
+recoverJumpTables()
+   │
+   ▼
+recoverJumpTable()
+   │
+   ├── SUCCESS
+   │      │
+   │      ▼
+   │   recovered JumpTable
+   │
+   ├── PARTIAL
+   │      │
+   │      └── có thể retry
+   │
+   └── FAILURE
+          │
+          ▼
+   truncateIndirectJump()
+072 Đây cũng giải thích warning quen thuộc:
+073 WARNING: Treating indirect jump as call
+074 Nếu Ghidra không phục hồi được jump, nó có thể đổi cách biểu diễn của indirect branch để decompiler tiếp tục chạy thay vì dừng hoàn toàn. Source đánh dấu trường hợp này là bad jump table và phát warning "Treating indirect jump as call".
+075 5. recoverJumpTable() rẽ nhánh như thế nào?
+076 Tiếp theo mình lần sang:
+077 Ghidra/Features/Decompiler/src/decompile/cpp/funcdata_block.cc
+078 Hàm:
+079 Funcdata::recoverJumpTable(...)
+080 Pipeline chính có dạng:
+081 recoverJumpTable()
+      │
+      ├── recovery bị disable?
+      │       └── yes → FAIL
+      │
+      ▼
+earlyJumpTableFail()
+      │
+      ├── special failure?
+      │       └── yes → FAIL
+      │
+      ▼
+stageJumpTable()
+      │
+      ├── simplify partial function
+      │
+      ├── kiểm tra BRANCHIND còn tồn tại
+      │
+      ├── nhận diện return/thunk
+      │
+      └── recoverAddresses()
+      │
+      ▼
+SUCCESS / FAILURE
+082 Source định nghĩa các trạng thái:
+083 success
+fail_normal
+fail_thunk
+fail_return
+fail_callother
+084 Trong đó fail_callother có nghĩa địa chỉ nhảy được hình thành qua CALLOTHER.
+085 6. Failure point thứ nhất: CALLOTHER ảnh hưởng target
+086 earlyJumpTableFail() thực hiện backtracking sơ bộ từ input của BRANCHIND.
+087 Comment trong source nói rất rõ:
+088 Backtrack từ BRANCHIND để tìm những operation có thể ảnh hưởng tới destination; nếu một CALLOTHER không được inject/inline nằm trên data-flow path của destination thì jump-table analysis sẽ thất bại.
+089 Source cho phép một số loại đặc biệt:
+090 injected userop
+jumpassist
+segment
+091 nhưng nếu một CALLOTHER thông thường thực sự đóng góp vào target:
+092 return JumpTable::fail_callother;
+093 Đánh giá
+094 Đây là một failure point đã xác nhận trực tiếp từ source.
+095 Nhưng đây không phải nhóm mình đề xuất làm.
+096 Lý do: muốn giải tổng quát CALLOTHER có thể buộc ta phải hiểu semantics của user-defined operation, CSR, environment hoặc architecture-specific behavior.
+097 Nó làm scope mở rộng rất nhanh.
+098 7. stageJumpTable() – Ghidra tạo một bản partial function riêng
+099 Nếu không thất bại sớm, Ghidra chạy:
+100 Funcdata::stageJumpTable(...)
+101 Điểm đáng chú ý là Ghidra không đơn giản đọc raw instruction.
+102 Nó:
+103 original function
+      │
+      ▼
+truncatedFlow()
+      │
+      ▼
+partial Funcdata
+      │
+      ▼
+Action "jumptable"
+      │
+      ▼
+simplification / data-flow processing
+      │
+      ▼
+recoverAddresses()
+104 Source gọi riêng action:
+105 glb->allacts.setCurrent("jumptable");
+...
+perform(partial);
+106 để simplify partial function trước khi recovery.
+107 Điều này là bằng chứng quan trọng rằng:
+108 Ghidra đã có data-flow analysis và simplification khá sâu cho bài toán jump table.
+109 Vì vậy đề tài của chúng ta không thể tuyên bố:
+110 “Ghidra không có backward data-flow nên extension bổ sung backward data-flow.”
+111 Luận điểm đó không đúng.
+112 8. Trung tâm của pipeline: JumpTable::recoverAddresses()
+113 File quan trọng nhất:
+114 Ghidra/Features/Decompiler/src/decompile/cpp/jumptable.cc
+115 recoverAddresses() gọi:
+116 recoverModel(...)
+117 Nếu không một model nào nhận dạng được cấu trúc data-flow:
+118 if (jmodel == nullptr)
+119 Ghidra ném lỗi:
+120 Could not recover jumptable at ... Too many branches
+121 Đây là một phát hiện quan trọng:
+122 "Too many branches" không nhất thiết có nghĩa theo nghĩa đen là bảng có quá nhiều target.
+123 Nó có thể có nghĩa:
+124 Không có jump model hiện tại nào của Ghidra mô hình hóa được data-flow đó.
+125 Điều này phù hợp với tài liệu Advanced Ghidra chính thức. Tài liệu nói một nguyên nhân xuất hiện warning "too many branches" là thực tế có jump table nhưng decompiler không xác định được bounds của switch variable. Tài liệu còn hướng dẫn người dùng tự thêm target và chạy SwitchOverride.java.
+126 9. Các model Ghidra thử
+127 Từ JumpTable::recoverModel(), mình lần được thứ tự quan trọng sau:
+128                    BRANCHIND
+                       │
+                       ▼
+             architecture jumpassist?
+                       │
+             ┌─────────┴─────────┐
+             │                   │
+            yes                  no
+             │                   │
+             ▼                   ▼
+        JumpAssisted         JumpBasic
+                                 │
+                           recover được?
+                           /           \
+                         yes           no
+                          │             │
+                          ▼             ▼
+                       SUCCESS      JumpBasic2
+                                         │
+                                  recover được?
+                                  /           \
+                                yes           no
+                                 │             │
+                                 ▼             ▼
+                              SUCCESS       NO MODEL
+                                              │
+                                              ▼
+                                      "Too many branches"
+129 Source cho thấy sau JumpAssisted, Ghidra tạo JumpBasic; nếu thất bại thì tạo JumpBasic2 và reuse PathMeld của lần thử trước. Nếu tiếp tục thất bại thì model bị xóa.
+130 10. JumpBasic: Ghidra thực sự đang giải loại bài toán nào?
+131 Đây là điểm quan trọng nhất để tìm research gap.
+132 Header của JumpBasic mô tả assumptions khá rõ:
+133 - straight-line calculation từ switch variable tới BRANCHIND
+- switch variable bị bounded bởi một hay nhiều guards
+- unnormalized switch variable được phục hồi qua một số basic transforms
+134 Trong implementation, comment của recoverModel() cũng nhấn mạnh:
+135 straight line calculation
+switch variable
+small range
+guard instructions
+default location
+136 Nói dễ hiểu:
+137              guard
+          x < N ?
+          /     \
+       no        yes
+       │          │
+    default       ▼
+                 x
+                 │
+             transform
+                 │
+             table[x]
+                 │
+             target
+                 │
+                 ▼
+             BRANCHIND
+138 đây là kiểu Ghidra khá thích.
+139 11. Ghidra đã có backward data-flow
+140 Một điểm phải ghi rõ trong báo cáo đề tài để tránh claim sai.
+141 JumpBasic::findDeterminingVarnodes() đi ngược từ input của BRANCHIND qua tree của Varnode definitions.
+142 Nó xây PathMeld, merge những data-flow path khác nhau và cố tìm các Varnode có thể đóng vai trò switch variable.
+143 Pipeline đại khái:
+144 BRANCHIND
+    ▲
+    │
+ target
+    ▲
+    │
+  INT_ADD
+  /     \
+base   LOAD
+         ▲
+         │
+      address
+         ▲
+         │
+      index
+145 Ghidra đã có logic đi ngược cây này.
+146 Thậm chí range reasoning cũng không phải trắng hoàn toàn.
+147 JumpBasic::getInitialRange() đã có xử lý riêng cho những expression như:
+148 INT_AND constant
+INT_REM constant
+INT_SREM constant
+149 để thu hẹp miền giá trị.
+150 Vì vậy
+151 Research gap của chúng ta phải là:
+152 một dạng data-flow/path structure mà existing backward recovery của Ghidra không mô hình hóa đủ
+153 chứ không phải:
+154 “thêm backward analysis”.
+155 12. Failure point quan trọng: không suy ra được miền hữu hạn
+156 Sau khi phân tích guard và chọn normalized variable, JumpBasic kiểm tra kích thước range.
+157 Nếu:
+158 jrange->getSize() > maxtablesize
+159 model thất bại.
+160 Default toàn cục của:
+161 max_jumptable_size
+162 hiện là:
+163 1024
+164 Nhưng vấn đề học thuật thú vị hơn không phải tăng 1024.
+165 Vấn đề là:
+166 Ground truth thực tế:
+x ∈ {0,1,2,3}
+
+nhưng analyzer suy ra:
+x ∈ [0, 2^32-1]
+167 Khi đó Ghidra phải bỏ cuộc dù thực tế target set rất nhỏ.
+168 Tài liệu Ghidra chính thức xác nhận đây là một tình huống có thật: decompiler đôi khi có jump table nhưng không xác định được bounds của switch variable.
+169 Đây là một gap khả dĩ
+170 Nhưng range/bounds analysis tổng quát khá khó.
+171 Paper SJA năm 2024 dành riêng một phần quan trọng cho bounds analysis và xây abstract domain để giải jump table một cách sound/scalable. Điều này cho thấy nếu ta chọn “giải bounds tổng quát” thì scope có thể lớn hơn nhiều so với một đồ án cá nhân.
+172 Do đó đây không phải lựa chọn đầu tiên mình đề xuất.
+173 13. Phát hiện quan trọng nhất: JumpBasic2
+174 Sau khi JumpBasic thất bại do nhiều path, Ghidra có model thứ hai:
+175 JumpBasic2
+176 Header nói thẳng:
+177 model này xây trên phân tích của JumpBasic, vốn thất bại do có quá nhiều path tới BRANCHIND khiến guard không được giải thích đúng.
+178 Nhưng JumpBasic2 không phải một multi-path solver tổng quát.
+179 Comment implementation mô tả một cấu trúc rất cụ thể:
+180 guard trên main switch variable
+
+path 1:
+    intermediate = default constant
+
+path 2:
+    intermediate = straight-line calculation(switch variable)
+
+hai path hội tụ tại MULTIEQUAL
+
+sau MULTIEQUAL:
+    straight-line calculation → BRANCHIND
+181 Sơ đồ:
+182                     condition
+                   /         \
+                  /           \
+        default constant     f(index)
+                  \           /
+                   \         /
+                    MULTIEQUAL
+                        │
+                        ▼
+                  simple transforms
+                        │
+                        ▼
+                    BRANCHIND
+183 Đây đã là bằng chứng source rất mạnh rằng Ghidra có xử lý PHI/MULTIEQUAL, nhưng chỉ cho một pattern đặc biệt.
+184 14. Giới hạn rõ hơn nữa: MULTIEQUAL 2 input
+185 Trong JumpBasic2::findUnnormalized(), source có comment:
+186 PcodeOp *multiop = extravn->getDef();
+// Already tested that this is a MULTIEQUAL with 2 inputs
+187 Sau đó chỉ có logic tương ứng hai input.
+188 Nếu normalized variable không khớp cấu trúc kỳ vọng:
+189 throw LowlevelError(
+    "Backward normalization not implemented"
+);
+190 Đây là gap có giá trị nhất tìm được trong vòng source audit này.
+191 Không phải:
+192 Ghidra không biết MULTIEQUAL.
+193 Mà là:
+194 Ghidra có model MULTIEQUAL chuyên biệt, nhưng chưa có một bounded multi-path target-set analysis tổng quát cho các merge phức tạp hơn.
+195 15. Một bằng chứng thực tế bổ sung từ Ghidra Issues
+196 Tháng 6/2026 có issue #9271 trên Ghidra 12.2-DEV:
+197 “Decompiler fails to resolve computed/indirect jumps when conditional moves are used.”
+198 Case chỉ có hai target khả dĩ, nhưng Ghidra vẫn báo:
+199 Could not recover jumptable ... Too many branches
+Treating indirect jump as call
+200 Trong khi phiên bản sử dụng conditional branch thông thường lại được xử lý tốt hơn.
+201 Issue này là x86, không phải RISC-V.
+202 Do đó nó không chứng minh RISC-V có cùng failure.
+203 Nhưng nó là bằng chứng độc lập rằng:
+204 warning "Too many branches" có thể xuất hiện khi target set thực tế rất nhỏ nhưng cấu trúc biểu diễn value/path không khớp model recovery.
+205 Một issue khác từ tháng 1/2026 (#8892) ghi nhận Clang 20 sinh switch mà Ghidra vẫn không recover được và phát cùng warning.
+206 Những issue này chỉ nên dùng làm corroborating evidence, không thay cho benchmark RV32I của đề tài.
+207 16. Vậy nhóm case nào nên chọn?
+208 Đề xuất
+209 Tên kỹ thuật có thể dùng:
+210 Local Bounded Multi-Path Target Recovery for RISC-V BRANCHIND
+211 hoặc cụ thể hơn:
+212 MULTIEQUAL-Aware Indirect Jump Target Recovery on Ghidra P-code
+213 Đây là nhóm mình đánh giá phù hợp nhất để một cá nhân triển khai.
+214 Bài toán
+215 Ghidra gặp:
+216           path A ─► target expression A
+         /
+input ──┼── path B ─► target expression B
+         \
+          path C ─► target expression C
+
+                 │
+                 ▼
+             MULTIEQUAL
+                 │
+             transforms
+                 │
+                 ▼
+             BRANCHIND
+217 Extension sẽ backward-slice từ BRANCHIND, gặp MULTIEQUAL thì không cố ép nó thành một switch variable duy nhất.
+218 Thay vào đó:
+219 MULTIEQUAL(a,b,c)
+        │
+        ▼
+ targets(a)
+   ∪ targets(b)
+   ∪ targets(c)
+220 tức domain của analyzer chính là một finite target set.
+221 17. Scope đề xuất cụ thể
+222 Phiên bản đầu chỉ nhận site thỏa các assumptions:
+223 Architecture:
+    RV32I ELF
+
+Control flow:
+    BRANCHIND
+    không xử lý CALLIND
+
+Analysis:
+    intraprocedural
+    local backward slice
+
+Target source:
+    constant
+    hoặc static/read-only memory
+    hoặc phép biến đổi đơn giản của chúng
+
+MULTIEQUAL:
+    finite number of incoming arms
+
+Không xử lý:
+    CALL/CALLOTHER làm thay đổi target
+    heap pointer alias phức tạp
+    mutable function-pointer table
+    interprocedural value
+    network/file/runtime-generated target
+    self-modifying code
+224 Scope này khớp gần như hoàn toàn với định hướng ban đầu trong tài liệu dự án: mỗi lần lấy một unresolved site, phân tích ngược trong hàm và không làm interprocedural analysis.
+225 18. Các P-code operation nên hỗ trợ
+226 MVP không nên cố hiểu toàn bộ P-code.
+227 Domain:
+228 TargetSet {
+    Set<Value> values;
+    boolean complete;
+}
+229 Evaluator:
+230 eval(Varnode v)
+231 hỗ trợ trước:
+232 CONSTANT
+COPY
+MULTIEQUAL
+
+INT_ADD const
+INT_SUB const
+
+INT_ZEXT
+INT_SEXT
+
+INT_LEFT const
+INT_MULT const
+
+PTRADD / PTRSUB
+
+LOAD
+    nếu địa chỉ load có thể xác định hữu hạn
+    và memory là static/read-only
+233 Lý do chọn các operation này là chúng phù hợp với cách compiler có thể tạo table lookup trên RISC-V:
+234 index
+  │
+  ▼
+shift/multiply
+  │
+  ▼
+table_base + offset
+  │
+  ▼
+LOAD
+  │
+  ▼
+SEXT / ZEXT
+  │
+  ▼
+code_base + loaded_offset
+  │
+  ▼
+jalr
+235 SLEIGH của RISC-V cũng cho thấy jalr tạo effective address bằng phép cộng rồi mask bit thấp, còn các load như lb/lh/lw được lift thành LOAD kèm sign/zero extension tương ứng.
+236 19. Thuật toán MVP
+237 Pseudo-code đề xuất:
+238 recover(site):
+
+    highFunction = decompile(containingFunction)
+
+    op = locate BRANCHIND(site)
+
+    result = resolve(op.input[0])
+
+    if result is INCOMPLETE:
+        return UNSUPPORTED
+
+    candidates = validate(result.values)
+
+    if candidates != result.values:
+        return UNSAFE
+
+    writeTargets(site, candidates)
+
+    return RECOVERED
+239 Recursive evaluator:
+240 resolve(v):
+
+    if CONSTANT:
+        return {v}
+
+    op = definition(v)
+
+    switch op:
+
+      COPY:
+          return resolve(input)
+
+      ZEXT / SEXT:
+          return transform(resolve(input))
+
+      ADD/SUB constant:
+          return transform(resolve(variable))
+
+      MULTIEQUAL:
+          R = ∅
+
+          for each incoming input:
+              X = resolve(input)
+
+              if X incomplete:
+                  return INCOMPLETE
+
+              R = R ∪ X
+
+              if |R| > budget:
+                  return INCOMPLETE
+
+          return R
+
+      LOAD:
+          A = resolve(address)
+
+          if A finite and all A are static:
+              read memory
+              return loaded finite values
+
+          return INCOMPLETE
+
+      otherwise:
+          return INCOMPLETE
+241 Điểm quan trọng là:
+242 Gặp operation không hiểu thì dừng, không đoán.
+243 Như vậy version đầu ưu tiên precision hơn recall.
+244 20. Vì sao nhóm này khả thi hơn “giải indirect branch tổng quát”?
+245 20.1. Không cần symbolic execution toàn chương trình
+246 Ta chỉ backward slice trong một hàm.
+247 20.2. Không cần alias analysis tổng quát
+248 MVP chỉ đọc static/read-only memory với địa chỉ hữu hạn.
+249 20.3. Không cần giải function pointers tổng quát
+250 Không làm CALLIND.
+251 20.4. Không cần SMT solver ngay từ đầu
+252 MULTIEQUAL được xử lý bằng union trên finite sets.
+253 20.5. Có điểm dừng rõ ràng
+254 Ví dụ:
+255 max target set = 64
+max MULTIEQUAL depth = 2
+max visited P-code ops = N
+256 Vượt budget → UNSUPPORTED.
+257 Do đó complexity bị chặn.
+258 21. Vì sao đây vẫn có hàm lượng nghiên cứu?
+259 Nếu chỉ hard-code:
+260 if thấy pattern A thì trả về address B
+261 thì giá trị học thuật thấp.
+262 Nhưng phương pháp ở đây định nghĩa một lớp:
+263 Finite intraprocedural target expressions
+containing bounded MULTIEQUAL merges
+264 và semantics cho từng P-code operator.
+265 Khi đó ta có thể trả lời:
+266 analyzer hỗ trợ một ngôn ngữ biểu thức target nào?
+267 Ví dụ:
+268 E ::=
+      constant
+    | COPY(E)
+    | E + constant
+    | E - constant
+    | ZEXT(E)
+    | SEXT(E)
+    | E << constant
+    | LOAD(E)
+    | MULTIEQUAL(E1,...,En)
+269 Đây là một phương pháp tổng quát cho một class, chứ không phải vá từng binary.
+270 Nó đáp ứng đúng mục tiêu trong tài liệu ban đầu: xây phương pháp cho một lớp indirect-control-flow, ghi rõ assumptions và đo nó cải thiện Ghidra ở đâu/thất bại ở đâu.
+271 22. Một điểm khiến feasibility tăng rất mạnh: Ghidra đã có đường ghi kết quả
+272 Ghidra có sẵn:
+273 FindUnrecoveredSwitchesScript.java
+274 Script này quét instruction và tìm:
+275 flow.isJump()
+AND
+flow.isComputed()
+AND
+không có flow destination reference tốt
+276 tức gần như đúng detector mà extension của ta cần.
+277 Ngoài ra có:
+278 SwitchOverride.java
+279 Script này chứng minh rằng sau khi có danh sách target, Ghidra cho phép:
+280 instr.addOperandReference(
+    0,
+    address,
+    RefType.COMPUTED_JUMP,
+    SourceType.USER_DEFINED
+);
+281 sau đó:
+282 JumpTable jumpTab =
+    new JumpTable(branchind, destlist, true, 0);
+
+jumpTab.writeOverride(function);
+283 và cuối cùng sửa lại function body.
+284 Kết luận engineering
+285 Phần khó nhất không phải tích hợp target trở lại Ghidra.
+286 Ghidra đã cho ta API/logic để làm việc đó.
+287 Phần nghiên cứu thực sự là:
+288 BRANCHIND target_expression → target set
+289 23. Microbenchmark cần tạo để kiểm chứng gap RISC-V
+290 Đây là bước bắt buộc tiếp theo trước khi “chốt đề tài”.
+291 T0 – Ghidra control case
+292 index → table[index] → BRANCHIND
+293 Ghidra phải giải được.
+294 Mục đích: kiểm tra môi trường test đúng.
+295 T1 – MULTIEQUAL 2 input đơn giản
+296 if (...) target = A;
+else     target = B;
+
+goto *target;
+297 Mục tiêu: xem JumpBasic2 xử lý tới đâu.
+298 T2 – MULTIEQUAL 3 input
+299 if (...)       target = A;
+else if (...)  target = B;
+else           target = C;
+
+goto *target;
+300 Đây là testcase quan trọng nhất.
+301 T3 – nested MULTIEQUAL
+302        ┌─ A
+   ┌───┤
+   │   └─ B
+───┤
+   └────── C
+       │
+       ▼
+    BRANCHIND
+303 T4 – MULTIEQUAL + affine transform
+304 MULTIEQUAL(...)
+      │
+    + base
+      │
+ BRANCHIND
+305 T5 – MULTIEQUAL + static table load
+306 MULTIEQUAL(index1,index2,index3)
+          │
+          ▼
+       table[index]
+          │
+          ▼
+       BRANCHIND
+307 T6 – relative-offset table
+308 offset = table[index]
+target = base + sext(offset)
+BRANCHIND target
+309 Đây là pattern đáng quan tâm trên RISC-V.
+310 T7 – negative test: CALL dependency
+311 target = get_target()
+goto *target
+312 Extension phải từ chối, không đoán.
+313 T8 – negative test: mutable memory
+314 target = global_function_pointer_modified_at_runtime
+315 cũng phải từ chối.
+316 24. Cách xác định một testcase thực sự là “Ghidra chưa giải”
+317 Không nên chỉ nhìn decompiler C.
+318 Với mỗi binary phải lưu ít nhất:
+319 1. source/assembly ground truth
+
+2. machine instruction tại indirect site
+
+3. raw/high P-code
+
+4. BRANCHIND input expression
+
+5. Ghidra references before extension
+
+6. Ghidra decompiler warning
+
+7. ground-truth target set
+
+8. extension target set
+320 Một case chỉ được gọi là gap của extension khi:
+321 Ground truth targets = {A,B,C}
+
+Ghidra output         = {}
+hoặc subset không đầy đủ
+
+P-code vẫn chứa đủ information
+
+Extension output      = {A,B,C}
+322 Đây mới là bằng chứng mạnh.
+323 25. Không nên chọn ngay những nhóm sau
+324 Nhóm | Khó khăn | Đề xuất
+325 General CALLIND/function pointer | cần points-to/alias/interprocedural | Không chọn
+326 Virtual dispatch C++ tổng quát | class hierarchy + heap + interprocedural | Không chọn
+327 CALLOTHER | semantics architecture/userop | Không chọn
+328 Runtime generated target | static analysis có thể không biết | Không chọn
+329 Mutable heap function table | alias/data provenance khó | Không chọn
+330 Full bounds analysis | thành đề tài lớn riêng | Chưa chọn
+331 Arbitrary symbolic execution | state explosion | Không chọn
+332 Local finite MULTIEQUAL | finite, intraprocedural, P-code rõ | Nên chọn
+333 Static relative jump tables | local + memory read | Có thể mở rộng
+334 26. Phạm vi MVP và phạm vi mở rộng
+335 MVP
+336 Chỉ giải:
+337 BRANCHIND
+   ↑
+simple transforms
+   ↑
+MULTIEQUAL
+ /   |   \
+E1   E2  ... En
+338 Trong đó mỗi Ei cuối cùng phải ra finite constants/static addresses.
+339 Không làm guard reasoning mới.
+340 Nếu MVP này chứng minh Ghidra fail ở 3-input/nested merge nhưng extension recover được, đã có kết quả nghiên cứu ban đầu.
+341 Extension 1
+342 Thêm:
+343 static LOAD
+344 và relative-offset table.
+345 Extension 2
+346 Thêm simple local branch constraints:
+347 x < N
+x <= N
+x == C
+x & mask
+348 Extension 3
+349 Nested MULTIEQUAL có giới hạn depth.
+350 Cách mở rộng này giúp ta làm ablation rất đẹp:
+351 Base
++ PHI union
++ LOAD
++ affine transforms
++ guard constraints
+352 rồi đo từng thành phần tăng Recall bao nhiêu.
+353 27. Cách đánh giá
+354 Tài liệu dự án ban đầu đã đặt đúng hướng: Precision, Recall, F1, ΔRecall/ΔF1, runtime, false positives, ablation và failure taxonomy.
+355 SUNBench25/NEAT rất phù hợp để mượn methodology.
+356 SUNBench25 đặt câu hỏi dưới dạng:
+357 tại một indirect instruction cụ thể, tập file offsets của target instructions là gì?
+358 Ground truth là một set; framework phân loại output thành:
+359 Correct
+Over
+Under
+Other
+Empty
+360 Repo hiện gồm 100 x86-64 ELF/PE binaries, vì vậy không thể lấy binary của họ rồi gọi đó là benchmark RISC-V; ta nên adapt cấu trúc CFR và methodology để sinh bộ RV32I riêng.
+361 Paper NEAT tại SAS 2026 cũng mô tả benchmark theo đúng triết lý microbenchmark: mỗi chương trình nhỏ cô lập một indirect-control-flow construct và có manually-derived/tool-validated ground truth.
+362 Metrics đề xuất
+363 Với target ground truth G và output R:
+364 Precision = |R ∩ G| / |R|
+
+Recall    = |R ∩ G| / |G|
+
+F1        = 2PR / (P+R)
+365 Thêm:
+366 Exact recovery rate
+Empty-result rate
+Over-approximation rate
+Under-approximation rate
+Runtime/site
+367 Quan trọng nhất:
+368 ΔRecall = Recall(extension) - Recall(Ghidra)
+
+ΔF1     = F1(extension) - F1(Ghidra)
+369 28. Failure taxonomy của chính extension
+370 Một nghiên cứu tốt không chỉ báo success.
+371 Nên phân loại thất bại thành:
+372 F1 – unsupported P-code operator
+
+F2 – target depends on CALL/CALLOTHER
+
+F3 – target depends on mutable memory
+
+F4 – MULTIEQUAL/path budget exceeded
+
+F5 – target set budget exceeded
+
+F6 – unable to bound table index
+
+F7 – static LOAD address unresolved
+
+F8 – recovered value does not point into executable memory
+
+F9 – interprocedural dependency
+
+F10 – P-code lost/abstracted required information
+373 Khi đó cuối đồ án ta trả lời được:
+374 Extension tốt hơn Ghidra ở class nào và tại sao vẫn thất bại ở class khác.
+375 Đây chính là trục “Scientific analysis” mà đề cương ban đầu đặt ra.
+376 29. Vì sao không nên cố cạnh tranh trực tiếp với một jump-table analyzer hoàn chỉnh?
+377 Literature cho thấy đây đã là bài toán nghiên cứu lâu đời.
+378 Cifuentes và Van Emmerik từ năm 2001 đã dùng slicing và copy propagation để đưa indexed-jump computation về normal form nhằm tìm vị trí bảng và target.
+379 Đến SJA 2024, tác giả vẫn phải xây một abstract domain riêng và bounds analysis để hỗ trợ nhiều dạng jump table, kể cả nested forms.
+380 Điều này giải thích câu hỏi:
+381 “Nếu dễ thì Ghidra đã làm rồi đúng không?”
+382 Đúng một phần.
+383 Phần khó không phải viết:
+384 follow definition → read constant
+385 mà là làm nó:
+386 sound
+general
+fast
+path-sensitive
+memory-aware
+compiler-independent
+387 cùng lúc.
+388 Nhưng đồ án của chúng ta không cần giải general case.
+389 Ta chỉ cần chứng minh:
+390 Existing Ghidra model:
+    handles class A
+
+Source limitation:
+    class B nằm ngoài model
+
+Our extension:
+    handles một subset B'
+    với assumptions rõ ràng
+
+Experiments:
+    B' xuất hiện trong RISC-V tests
+    Ghidra baseline bỏ sót
+    extension recover chính xác
+391 Đó là một research contribution hợp lý.
+392 30. Sơ đồ tổng hợp pipeline Ghidra sau source audit
+393                  RISC-V machine instruction
+                           │
+                           ▼
+                riscv.rv32i.sinc / SLEIGH
+                           │
+          ┌────────────────┼────────────────┐
+          │                │                │
+          ▼                ▼                ▼
+       CALLIND          BRANCHIND         RETURN
+          │                │                │
+          │                ▼                │
+          │         xrefControlFlow()       │
+          │                │                │
+          │         tablelist.push()        │
+          │                │                │
+          │                ▼                │
+          │       recoverJumpTables()       │
+          │                │
+          │                ▼
+          │       recoverJumpTable()
+          │                │
+          │                ▼
+          │      earlyJumpTableFail()
+          │          │
+          │          ├── target through
+          │          │   unsupported CALLOTHER
+          │          │        │
+          │          │        ▼
+          │          │   fail_callother
+          │          │
+          │          ▼
+          │       stageJumpTable()
+          │          │
+          │          ├── partial-flow analysis
+          │          ├── simplify
+          │          ├── return detection
+          │          └── thunk detection
+          │
+          │                ▼
+          │      JumpTable::recoverAddresses()
+          │                │
+          │                ▼
+          │       JumpTable::recoverModel()
+          │                │
+          │       ┌────────┴─────────┐
+          │       │                  │
+          │       ▼                  │
+          │   JumpAssisted?          │
+          │       │                  │
+          │       └────fail──────────┤
+          │                          ▼
+          │                       JumpBasic
+          │                          │
+          │                   straight-line +
+          │                     bounded guards
+          │                          │
+          │                    ┌─────┴─────┐
+          │                    │           │
+          │                 SUCCESS       FAIL
+          │                                │
+          │                                ▼
+          │                           JumpBasic2
+          │                                │
+          │                      special 2-path
+          │                       MULTIEQUAL
+          │                                │
+          │                         ┌──────┴──────┐
+          │                         │             │
+          │                      SUCCESS         FAIL
+          │                                         │
+          │                                         ▼
+          │                                  no jump model
+          │                                         │
+          │                                         ▼
+          │                            "Too many branches"
+          │                                         │
+          │                                         ▼
+          └────────────────────────── truncateIndirectJump()
+                                                    │
+                                     ┌──────────────┴───────────┐
+                                     ▼                          ▼
+                              treat as CALL                treat as RETURN
+394 31. Vị trí extension của đề tài
+395 Extension không cần chen vào toàn bộ pipeline.
+396 Nó có thể hoạt động sau Ghidra baseline:
+397 Ghidra analysis
+     │
+     ▼
+computed BRANCHIND
+     │
+ has valid flow refs?
+    /              \
+  yes              no
+   │                │
+ bỏ qua             ▼
+          OUR EXTENSION
+                │
+                ▼
+        backward target-set
+           propagation
+                │
+                ▼
+          MULTIEQUAL union
+                │
+                ▼
+          static LOAD etc.
+                │
+          ┌─────┴─────┐
+          │           │
+       complete    unsupported
+          │           │
+          ▼           ▼
+      validate       report
+          │
+          ▼
+ add COMPUTED_JUMP
+          │
+          ▼
+ write JumpTable override
+          │
+          ▼
+   fix function body
+398 Điểm hay của kiến trúc này là extension không cạnh tranh với Ghidra.
+399 Ghidra làm được thì ta không đụng.
+400 Chỉ khi baseline bỏ sót, extension mới thử class mà mình tuyên bố hỗ trợ.
+401 32. Kết luận hiện tại
+402 Sau vòng source audit đầu tiên, mình đánh giá đề tài khả thi, nhưng nên chỉnh claim ban đầu.
+403 Không nên dùng claim
+404 “Ghidra chưa có backward data-flow cho indirect branch.”
+405 Sai, vì source cho thấy Ghidra đã backward-traverse Varnode data-flow, tìm guard/range và emulate jump models.
+406 Claim tiềm năng tốt hơn
+407 Ghidra’s existing jump-table recovery relies on specialized structural models, including a straight-line bounded model (JumpBasic) and a restricted two-path MULTIEQUAL model (JumpBasic2). We investigate whether unresolved RISC-V BRANCHIND sites involving bounded finite multi-path target expressions can be recovered using a local P-code target-set analysis.
+408 Diễn đạt tiếng Việt:
+409 Ghidra hiện phục hồi indirect jump bằng các jump model có cấu trúc cụ thể. Nghiên cứu này khảo sát một lớp BRANCHIND RISC-V chưa được các model hiện tại phục hồi đầy đủ, trong đó giá trị đích được hình thành qua nhiều nhánh dữ liệu cục bộ hội tụ tại MULTIEQUAL. Phương pháp đề xuất thực hiện phân tích ngược trên P-code và lan truyền tập target hữu hạn để bổ sung các control-flow edge còn thiếu.
+410 Nhóm case mình khuyến nghị chọn
+411 Bounded local MULTIEQUAL / multi-path target expressions.
+412 Lý do:
+413 ✓ có dấu vết hạn chế rõ ngay trong source Ghidra
+
+✓ khớp scope intraprocedural hiện tại
+
+✓ không cần giải alias/interprocedural tổng quát
+
+✓ có thể triển khai bằng Java extension
+
+✓ Ghidra đã có API ghi target trở lại
+
+✓ có negative cases rõ ràng
+
+✓ dễ xây microbenchmark theo pattern family
+
+✓ có thể đo Precision / Recall / F1
+
+✓ có đường mở rộng từ MVP → nested PHI → static table → bounds
+
+✓ failure taxonomy rõ
+414 Nhưng trước khi viết proposal với câu:
+415 “Ghidra không giải được 3-input/nested MULTIEQUAL trên RISC-V”
+416 ta còn một bước bắt buộc:
+417 tạo các RV32I microbenchmark T0–T8 ở trên, compile/assemble chúng, chạy chính snapshot Ghidra đã khảo sát và ghi lại High P-code + recovered target set.
+418 Source hiện tại cho ta một hypothesis rất mạnh, nhưng benchmark mới biến hypothesis thành bằng chứng thực nghiệm.
+419 Tài liệu tham khảo chính
+420 [1] NSA Ghidra source, snapshot 918d44ebc2962a53d23eeee52b8f44c7816e7815, 08/10/2026. Các file trọng tâm: flow.cc, funcdata_block.cc, jumptable.cc, jumptable.hh, riscv.rv32i.sinc.
+421 [2] NSA Ghidra, riscv.rv32i.sinc. Semantics của jal, jalr, jr, ret, load và các instruction RV32I.
+422 [3] NSA Ghidra, flow.cc. FlowInfo::xrefControlFlow, recoverJumpTables, truncateIndirectJump.
+423 [4] NSA Ghidra, funcdata_block.cc. recoverJumpTable, earlyJumpTableFail, stageJumpTable.
+424 [5] NSA Ghidra, jumptable.cc / jumptable.hh. JumpTable, JumpBasic, JumpBasic2, JumpAssisted, PathMeld, EmulateFunction.
+425 [6] NSA Ghidra, Advanced Class – Improving Disassembly and Decompilation. Phần “Fixing Switch Statements”, xác nhận failure do không xác định được bounds và workflow manual override.
+426 [7] NSA Ghidra, FindUnrecoveredSwitchesScript.java. Detector các computed jump chưa có flow destination.
+427 [8] NSA Ghidra, SwitchOverride.java. Cách thêm COMPUTED_JUMP, tạo JumpTable override và sửa function body.
+428 [9] Ghidra Issue #9271, 2026. “Decompiler fails to resolve computed/indirect jumps when conditional moves are used.”
+429 [10] Ghidra Issue #8892, 2026. “Switch not decompiled: Could not recover jumptable. Too many branches.”
+430 [11] Cifuentes, C.; Van Emmerik, M. (2001). Recovery of jump table case statements from binary code. Science of Computer Programming, 40(2–3), 171–188. DOI: 10.1016/S0167-6423(01)00014-4.
+431 [12] Nguyen, H.; Priyadarshan, S.; Sekar, R. (2024). Scalable, Sound, and Accurate Jump Table Analysis. ISSTA 2024, pp. 541–552. DOI: 10.1145/3650212.3680301.
+432 [13] Nelson, T. et al. (2026). NEAT: A Benchmark for Indirect Control Flow Recovery. 33rd International Symposium on Static Analysis (SAS 2026), pp. 582–602.
+433 [14] SUNBench25 repository. Microbenchmark và CFR ground-truth format cho indirect control-flow recovery.

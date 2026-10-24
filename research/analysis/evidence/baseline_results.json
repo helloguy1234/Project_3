@@ -1,0 +1,236 @@
+{
+  "12.0.4": [
+    {
+      "case": "T0_table",
+      "site": "0x10020",
+      "computed_targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "warning_too_many_branches": false,
+      "high_callind": false,
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact_match": true
+    },
+    {
+      "case": "T1_phi2",
+      "site": "0x10018",
+      "computed_targets": [
+        "0x10060",
+        "0x10080"
+      ],
+      "warning_too_many_branches": true,
+      "high_callind": true,
+      "ground_truth": [
+        "0x10060",
+        "0x10080"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact_match": true
+    },
+    {
+      "case": "T2_phi3",
+      "site": "0x10028",
+      "computed_targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "warning_too_many_branches": true,
+      "high_callind": true,
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact_match": true
+    },
+    {
+      "case": "T3_nested",
+      "site": "0x1002c",
+      "computed_targets": [
+        "0x10080",
+        "0x100a0"
+      ],
+      "warning_too_many_branches": true,
+      "high_callind": true,
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "exact_match": false
+    },
+    {
+      "case": "T4_phi3_affine",
+      "site": "0x10030",
+      "computed_targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "warning_too_many_branches": true,
+      "high_callind": true,
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact_match": true
+    },
+    {
+      "case": "T7_unknown",
+      "site": "0x10004",
+      "computed_targets": [],
+      "warning_too_many_branches": true,
+      "high_callind": true,
+      "ground_truth_kind": "UNKNOWN_NOT_EMPTY"
+    }
+  ],
+  "12.1.4": [
+    {
+      "case": "T0_table",
+      "site": "0x10020",
+      "computed_targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "warning_too_many_branches": false,
+      "high_callind": false,
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact_match": true
+    },
+    {
+      "case": "T1_phi2",
+      "site": "0x10018",
+      "computed_targets": [
+        "0x10060",
+        "0x10080"
+      ],
+      "warning_too_many_branches": true,
+      "high_callind": true,
+      "ground_truth": [
+        "0x10060",
+        "0x10080"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact_match": true
+    },
+    {
+      "case": "T2_phi3",
+      "site": "0x10028",
+      "computed_targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "warning_too_many_branches": true,
+      "high_callind": true,
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact_match": true
+    },
+    {
+      "case": "T3_nested",
+      "site": "0x1002c",
+      "computed_targets": [
+        "0x10080",
+        "0x100a0"
+      ],
+      "warning_too_many_branches": true,
+      "high_callind": true,
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "exact_match": false
+    },
+    {
+      "case": "T4_phi3_affine",
+      "site": "0x10030",
+      "computed_targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "warning_too_many_branches": true,
+      "high_callind": true,
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact_match": true
+    },
+    {
+      "case": "T7_unknown",
+      "site": "0x10004",
+      "computed_targets": [],
+      "warning_too_many_branches": true,
+      "high_callind": true,
+      "ground_truth_kind": "UNKNOWN_NOT_EMPTY"
+    }
+  ]
+}

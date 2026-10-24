@@ -1,0 +1,918 @@
+001 BÁO CÁO KHẢO SÁT REPOSITORY RISC-V-disassembler
+002 Đánh giá trạng thái hiện tại và đề xuất hướng nghiên cứu có thể phát triển tới đồ án tốt nghiệp
+003 1. Mục tiêu khảo sát
+004 Repository được khảo sát là:
+005 helloguy1234/RISC-V-disassembler
+006 Mục tiêu của quá trình khảo sát lần này không chỉ là xác định phần mềm hiện có những chức năng nào, mà quan trọng hơn là trả lời ba câu hỏi:
+007 Thứ nhất, Project 2 hiện đã xây được nền tảng kỹ thuật tới đâu?
+008 Thứ hai, những giới hạn hiện tại là giới hạn engineering đơn thuần hay có thể biến thành một câu hỏi nghiên cứu?
+009 Thứ ba, sau khi đối chiếu với Ghidra và nghiên cứu hiện đại về indirect-control-flow recovery, đề tài tiếp theo nào vừa đủ khó, có hàm lượng học thuật, nhưng vẫn nằm trong khả năng của một sinh viên tự triển khai?
+010 2. Quá trình đọc repository
+011 2.1. Bước đầu: đọc README và kiến trúc tổng thể
+012 README mô tả project là một disassembler RV32I viết bằng Java 21, nhận ELF32 little-endian, chuẩn hóa thành BinaryImage, resolve section/symbol thành ResolvedProgram, thực hiện code discovery rồi xuất assembly, JSON hoặc CFG. Kiến trúc được chia thành năm lớp entry, app, adapters, core, features.
+013 Pipeline được thiết kế tương đối sạch:
+014 CLI / UI
+   │
+   ▼
+DisassemblyRequest
+   │
+   ▼
+ElfLoader
+   │
+   ▼
+ElfBinaryImageAdapter
+   │
+   ▼
+BinaryImage
+   │
+   ▼
+SectionSymbolResolver
+   │
+   ▼
+ResolvedProgram
+   │
+   ▼
+CodeDiscoveryEngine
+   │
+   ▼
+DiscoveredProgram
+   │
+   ├── TextEmitter
+   ├── JsonEmitter
+   └── CfgBuilder
+015 Tài liệu project-context-summary.md xác nhận đây là thiết kế có chủ ý: decoder không còn quyết định “địa chỉ nào là code”; trách nhiệm đó được tách sang discovery. BinaryImage, ResolvedProgram và DiscoveredProgram đóng vai trò các contract giữa từng phase.
+016 Đây là một nền tảng tốt cho nghiên cứu static analysis, vì ta không cần phá toàn bộ kiến trúc để thêm một analysis mới.
+017 3. Repository đã phát triển như thế nào?
+018 Đọc lịch sử commit cho thấy project trải qua một quá trình chuyển đổi khá rõ.
+019 Mốc | Thay đổi quan trọng | Ý nghĩa
+020 19/03/2026 | Bắt đầu project Maven | Khởi đầu disassembler
+021 09/04/2026 | RV32I ELF pipeline + JavaFX | Có parser/decoder/tool hoàn chỉnh cơ bản
+022 07/05/2026 | Refactor sang layered architecture + CodeDiscoveryEngine | Chuyển từ disassembler thuần sang static analysis
+023 14/05/2026 | Thêm tài liệu nghiên cứu indirect branch/jump table | Chuyển trọng tâm nghiên cứu
+024 18/05/2026 | Implement indirect branch recovery + test/sample | Có prototype jump-table analyzer
+025 29/05/2026 | Refactor và tích hợp jump-table analysis sâu hơn vào discovery | Resolver trở thành thành phần của CFG discovery
+026 Commit ngày 07/05 nói trực tiếp rằng project được tái cấu trúc sang entry/app/adapters/core/features, thêm BinaryImage làm canonical model và CodeDiscoveryEngine thực hiện recursive control-flow traversal.
+027 Đến commit 87c4b3f... ngày 18/05, message đã là:
+028 “implement tính năng indirect branch recovery, thêm test và sample cho các tình huống.”
+029 Commit này bổ sung semantic IR, abstract state, jump-table resolver, integration và sample.
+030 Commit mới nhất hiện thấy trong repo, 6ee86e5..., tiếp tục chỉnh CodeDiscoveryEngine để gọi resolver trực tiếp khi gặp jalr, lấy các target tìm được rồi đưa trở lại worklist của discovery.
+031 Kết luận về lịch sử project
+032 Project thực tế đã đi theo con đường:
+033 Disassembler đơn giản
+        │
+        ▼
+Structured IR
+        │
+        ▼
+Recursive code discovery
+        │
+        ▼
+CFG
+        │
+        ▼
+Semantic AST
+        │
+        ▼
+Abstract state
+        │
+        ▼
+Indirect branch / jump-table recovery
+034 Đây là sự chuyển dịch rất quan trọng: repo đã trở thành một platform nhỏ để thử nghiệm binary static analysis, chứ không chỉ để in assembly.
+035 4. Một điểm cần làm rõ: tài liệu hiện không đồng bộ với code
+036 README, project-context-summary.md và discovery-module.md vẫn ghi những giới hạn như:
+037 - chưa có indirect target recovery cho jalr
+- chưa có jump table recognition
+038 Nhưng current tree đã có:
+039 core/discover/indirect/
+    IndirectBranchResolver.java
+    MemoryAccessException.java
+    domain/
+        State.java
+
+core/decode/model/ast/
+    Expression.java
+    AssignExpr.java
+    BinaryOpExpr.java
+    RegisterExpr.java
+    ImmediateExpr.java
+    MemoryLoadExpr.java
+    UnknownExpr.java
+040 cùng các test:
+041 IndirectBranchResolverTest
+IndirectBranchIntegrationTest
+StateTest
+042 và ba nhóm sample jump table.
+043 Đặc biệt, docs/indirect-branch-TODO.md đã đánh dấu cả Step 1–4 là hoàn thành, trong khi docs/TODO.md vẫn để chúng ở trạng thái chưa hoàn thành.
+044 Vì vậy trong báo cáo này, code và commit history được lấy làm nguồn chính để đánh giá trạng thái kỹ thuật hiện tại.
+045 5. Indirect branch resolver hiện tại thực sự làm được gì?
+046 Đây là phần quan trọng nhất.
+047 5.1. Semantic lifting
+048 Rv32iDecoder không chỉ sinh mnemonic nữa mà đã tạo semantic AST.
+049 Ví dụ jalr được biểu diễn về bản chất:
+050 $target = rs1 + immediate
+051 và được phân loại thành RETURN, CALL hoặc UNCONDITIONAL_JUMP dựa trên rd, rs1 và immediate. Loads trở thành MemoryLoadExpr, branch trở thành các biểu thức so sánh ghi vào $cond.
+052 Như vậy project đã có một IR nhỏ riêng:
+053 Expression
+├── RegisterExpr
+├── ImmediateExpr
+├── BinaryOpExpr
+├── MemoryLoadExpr
+└── UnknownExpr
+054 Đây là nền rất thích hợp để thử nghiệm abstract interpretation/data-flow analysis.
+055 6. Abstract state hiện tại
+056 State hiện ánh xạ:
+057 Register → Expression
+058 Ví dụ:
+059 t1 = a0 + 4
+t2 = t1 << 2
+060 sau substitution có thể trở thành:
+061 t2 = (a0 + 4) << 2
+062 Repo cũng đã định nghĩa phép join.
+063 Nhưng join hiện rất bảo thủ:
+064 State A: x1 = 10
+State B: x1 = 20
+
+join(A,B):
+
+x1 = Unknown
+065 Đây không chỉ là hành vi tình cờ; unit test kiểm tra chính xác rằng hai state khác nhau phải trở thành UnknownExpr.
+066 Điều này sẽ trở thành một điểm rất quan trọng khi ta so với Ghidra.
+067 7. Jump-table pattern hiện được hỗ trợ
+068 IndirectBranchResolver.extractStructure() tìm một cấu trúc khá cụ thể:
+069 MemoryLoad(
+    Base + Index * Scale
+)
+070 Trong đó Index * Scale hiện được nhận dạng qua:
+071 Index << constant
+072 hoặc:
+073 Index * constant
+074 Ngoài ra ADD và MUL có xử lý đổi thứ tự operands trong một số trường hợp.
+075 Ta có thể biểu diễn mẫu mà resolver thích nhất như sau:
+076             Index
+              │
+              ▼
+          << log2(S)
+              │
+              ▼
+Base ───────► ADD
+              │
+              ▼
+            LOAD
+              │
+              ▼
+            jalr
+077 Sample jump_table_simple.s đúng gần như hoàn toàn theo cấu trúc này:
+078 li   t0, 4
+bgeu a0, t0, default_case
+
+la   t1, jump_table
+slli a0, a0, 2
+add  t1, t1, a0
+lw   t2, 0(t1)
+jalr t2
+079 và bảng chứa trực tiếp:
+080 .word case_0
+.word case_1
+.word case_2
+.word case_3
+081 8. Bounds analysis hiện tại
+082 Resolver đi ngược CFG để tìm bound của index.
+083 Nó hỗ trợ các comparison như:
+084 <
+>=
+unsigned <
+unsigned >=
+==
+!=
+085 và có logic đảo operator tùy nhánh được đi theo.
+086 Nó cũng duy trì một equivalence class đơn giản giữa các register được copy cho nhau.
+087 Ví dụ sample:
+088 bgeu a0, t0, default
+
+mv   a5, a0
+
+...
+
+slli a5, a5, 2
+...
+jalr t2
+089 được tạo ra cụ thể để kiểm tra khả năng suy ra rằng:
+090 a0 ≡ a5
+091 Unit test cũng xác nhận resolver có thể tìm bound qua register move.
+092 9. Target resolution hiện tại
+093 Sau khi có:
+094 Base
+Index
+Scale
+UpperBound
+095 resolver chạy:
+096 for i = 0 .. UpperBound-1
+    tableAddress = Base + i*Scale
+    target = readWord(tableAddress)
+097 và coi word đọc được là địa chỉ target cuối cùng.
+098 Do đó mô hình hiện tại về bản chất là:
+099 [ Target(i)=Memory[Base+iScale] ]
+100 chứ chưa phải những dạng rộng hơn như:
+101 [ Target(i)=CodeBase+(Memory[TableBase+i]) ]
+102 Điểm này tạo ra một research gap rất rõ.
+103 10. Tích hợp với recursive discovery
+104 Latest commit cho thấy khi CodeDiscoveryEngine gặp jalr, nó:
+105 jalr
+ │
+ ▼
+build State
+ │
+ ▼
+substitute AST
+ │
+ ▼
+extractStructure
+ │
+ ▼
+findUpperBound
+ │
+ ▼
+resolveTargets
+ │
+ ▼
+add ControlFlowEdges
+ │
+ ▼
+đưa targets trở lại worklist
+ │
+ ▼
+tiếp tục code discovery
+106 Đây là một thiết kế hợp lý.
+107 Nó giải được bài toán:
+108 muốn dựng CFG
+    ↓
+cần target của jalr
+
+nhưng
+
+muốn tìm target
+    ↓
+cần CFG
+109 bằng iterative refinement.
+110 11. Test hiện tại tới đâu?
+111 Integration test hiện kiểm tra ba scenario.
+112 Scenario | Ý nghĩa
+113 Standard jump table | Nhận được đủ 4 case
+114 Equivalence class | Index được copy sang register khác
+115 Exceed threshold | Analyzer phải từ chối an toàn, không crash/không tự bịa target
+116 Unit tests còn kiểm tra structural matching, commutative ADD/MUL, target reading, bound finding, no-bound case, invalid memory và ngưỡng 50 instruction.
+117 Đây là một nền test tốt cho Project 2.
+118 Tuy nhiên, các ELF jump-table hiện tại chủ yếu là assembly testcase được thiết kế bằng tay, chưa phải một corpus compiler-generated rộng với nhiều compiler/optimization/code-model.
+119 12. Phát hiện quan trọng nhất khi đọc code hiện tại
+120 Tài liệu nói tới abstract interpretation, join và fixpoint khá mạnh.
+121 Nhưng implementation hiện tại nên được mô tả chính xác là:
+122 một SJA-inspired bounded structural jump-table analyzer, không phải implementation đầy đủ của SJA.
+123 Điều này rất quan trọng về mặt học thuật.
+124 Paper SJA tại ISSTA 2024 đề xuất một abstract domain mới để theo dõi cấu trúc code pointer, kèm bounds analysis nhằm đạt tính sound và scalable; tác giả báo cáo miss rate giảm 35× và F1 error tốt hơn khoảng 3× so với kỹ thuật tốt nhất trước đó.
+125 Code hiện tại của repo mới implement một subset của ý tưởng đó.
+126 Ví dụ:
+127 buildState() chưa phải multi-path fixpoint analysis
+128 Nó lùi tối đa 20 instruction và khi một node có nhiều predecessor, code hiện lấy:
+129 findFirst()
+130 tức một predecessor đầu tiên.
+131 Sau đó nó đảo path và thực thi substitution trên một linear path.
+132 Như vậy:
+133           path A
+         /
+--------<
+         \
+          path B
+            \
+             merge
+               │
+               ▼
+             jalr
+134 không được phân tích bằng state của cả A và B trong buildState().
+135 13. join() cũng làm mất đúng loại thông tin ta đang quan tâm
+136 Giả sử:
+137 path A:
+    target = A
+
+path B:
+    target = B
+138 State hiện tại sẽ làm:
+139 join(
+    target=A,
+    target=B
+)
+→
+target=Unknown
+140 Trong khi với indirect control flow, thông tin ta thực sự muốn giữ là:
+141 target ∈ {A,B}
+142 Đây là một khác biệt nền tảng.
+143 Và nó tình cờ nối rất đẹp với những gì vừa tìm thấy khi đọc source Ghidra.
+144 14. Đối chiếu với Ghidra
+145 Trong Ghidra hiện tại, JumpBasic đã hỗ trợ backward data-flow và giả định cơ bản là:
+146 bounded switch variable
+      │
+straight-line calculation
+      │
+      ▼
+  BRANCHIND
+147 Do đó không thể lấy đề tài:
+148 “thêm backward analysis cho indirect branch”
+149 làm contribution mới, bởi Ghidra đã làm việc này.
+150 Ghidra còn có PathMeld để mô hình hóa nhiều data-flow path.
+151 Tuy nhiên, khi JumpBasic thất bại vì quá nhiều path, JumpBasic2 chỉ xử lý một cấu trúc đặc biệt. Header nói rõ model này tồn tại vì các path tới BRANCHIND khiến guard không được hiểu đúng, và nó tái sử dụng phân tích của JumpBasic.
+152 Implementation mô tả cấu trúc:
+153            guard
+          /     \
+         /       \
+ default value   f(index)
+         \       /
+          \     /
+         MULTIEQUAL
+             │
+       calculation
+             │
+         BRANCHIND
+154 và có chỗ source còn ném:
+155 "Backward normalization not implemented"
+156 Như vậy ta có một sự giao nhau rất thú vị:
+157 RISC-V-disassembler
+-------------------
+multi-path →
+khác nhau →
+Unknown
+
+Ghidra
+-------------------
+đã hiểu multi-path,
+nhưng JumpBasic2 chỉ mô hình hóa
+một family đặc biệt
+
+        ↓
+
+Research opportunity:
+bounded multi-path value/target-set analysis
+158 15. Vì sao không nên tiếp tục chỉ bằng cách “làm jump-table analyzer mạnh hơn”?
+159 Bài toán jump-table recovery không mới.
+160 Ngay từ năm 2001, Cifuentes và Van Emmerik đã dùng slicing và copy propagation để đưa indexed-jump expression về normal form rồi tìm location và nội dung của jump table.
+161 SJA năm 2024 tiếp tục giải bài toán này bằng abstract interpretation với structural abstract domain và bounds analysis.
+162 Do đó nếu đề tài tiếp theo chỉ là:
+163 “Implement jump-table recovery cho RISC-V”
+164 thì hàm lượng học thuật không còn cao.
+165 Repo hiện đã làm được bước đó ở mức prototype.
+166 Đề tài mới cần trả lời một câu hỏi hẹp hơn nhưng sâu hơn.
+167 16. Tiêu chí chọn đề tài tiếp theo
+168 Một hướng phù hợp để tiến dần tới đồ án tốt nghiệp nên có đủ:
+169 Thành phần | Yêu cầu
+170 Research question | Có câu hỏi rõ ràng cần kiểm chứng
+171 Baseline | Có current resolver và Ghidra
+172 Method | Có thuật toán/phương pháp mới hoặc biến thể đáng nghiên cứu
+173 Ground truth | Biết target đúng là gì
+174 Metrics | Precision, Recall, F1, Exact Recovery
+175 Ablation | Biết thành phần nào tạo cải thiện
+176 Failure analysis | Biết vì sao còn fail
+177 Reproducibility | Có benchmark/test scripts
+178 Scope | Một sinh viên có thể hoàn thiện
+179 Dựa vào đó, mình đánh giá các hướng sau.
+180 17. Đề tài 1 — Khuyến nghị cao nhất
+181 Phân tích đa đường đi bằng miền tập hữu hạn để phục hồi indirect branch trên RISC-V
+182 Tên tiếng Anh có thể là:
+183 Bounded Disjunctive Target-Set Analysis for Multi-Path Indirect Branch Recovery on RISC-V
+184 Vấn đề
+185 State hiện tại:
+186 A → 0x1000
+B → 0x2000
+
+join → Unknown
+187 Ta thay bằng:
+188 join → {0x1000, 0x2000}
+189 hoặc ở mức symbolic expression:
+190 x = {Base+A, Base+B}
+191 Miền trừu tượng mới
+192 Thay vì:
+193 [ Register Expression ]
+194 ta dùng:
+195 [ Register _{bounded}(Expression) ]
+196 hay:
+197 x → {E1, E2, E3}
+198 Join trở thành union:
+199 join({A,B}, {B,C})
+=
+{A,B,C}
+200 nhưng có budget:
+201 |set| > K
+→ TOP / Unknown
+202 để tránh state explosion.
+203 Giá trị học thuật
+204 Đây là một abstract domain thực sự có thể định nghĩa bằng:
+205 bottom
+singleton
+finite-set
+top
+
+partial order
+join
+transfer functions
+widening/budget
+206 Sau đó ta có thể nghiên cứu trade-off:
+207 K = 1
+K = 2
+K = 4
+K = 8
+...
+208 giữa:
+209 precision
+recall
+runtime
+state explosion
+210 Quan hệ với Ghidra
+211 Trên Ghidra, P-code biểu diễn merge qua MULTIEQUAL.
+212 Do đó domain này có thể ánh xạ rất tự nhiên:
+213 MULTIEQUAL(A,B,C)
+          │
+          ▼
+        union
+          │
+          ▼
+      {A,B,C}
+214 Nó trực tiếp nhắm vào vùng giữa:
+215 JumpBasic
+   ↓ fail
+JumpBasic2
+   ↓ chỉ pattern đặc biệt
+candidate extension
+216 Khả thi
+217 Rất tốt.
+218 Repo đã có sẵn:
+219 CFG
+AST
+Expression
+State
+substitution
+worklist
+jalr detection
+memory reading
+tests
+220 Nên không cần xây infrastructure từ đầu.
+221 Đánh giá
+222 Tiêu chí | Mức
+223 Hàm lượng học thuật | ★★★★★
+224 Liên tục với Project 2 | ★★★★★
+225 Khả thi cho một người | ★★★★☆
+226 Dễ làm benchmark | ★★★★★
+227 Khả năng phát triển thành đồ án tốt nghiệp | ★★★★★
+228 Đây là hướng mình khuyến nghị số 1.
+229 18. Đề tài 2 — Bounds analysis mạnh hơn
+230 Phân tích miền giá trị có stride và control dependency để phục hồi bounds của RISC-V jump table
+231 Tên tiếng Anh:
+232 Control-Dependence-Aware Strided Range Analysis for RISC-V Jump-Table Recovery
+233 Resolver hiện tại về cơ bản tìm một:
+234 upperBound
+235 rồi giả định:
+236 index = 0 ... upperBound-1
+237 Nhưng compiler có thể sinh:
+238 idx = x - 10
+239 và guard:
+240 10 <= x < 20
+241 hoặc:
+242 idx = x & 7
+243 hoặc các range có stride:
+244 {0,2,4,6,...}
+245 Khi đó một Long upperBound là domain quá nghèo.
+246 Có thể thay bằng:
+247 Range {
+    min
+    max
+    stride
+}
+248 hay strided interval:
+249 [ [l,u]_s ]
+250 Contribution
+251 Nghiên cứu transfer functions cho:
+252 ADD/SUB constant
+AND mask
+shift
+ZEXT/SEXT
+comparison
+branch true/false
+253 và lan truyền constraint theo control dependence.
+254 Đây cũng đánh đúng một limitation được tài liệu Ghidra công nhận: có những switch thực sự tồn tại nhưng decompiler không xác định được bounds của switch variable.
+255 Đánh giá
+256 Tiêu chí | Mức
+257 Học thuật | ★★★★★
+258 Khả thi | ★★★☆☆
+259 Liên tục với repo | ★★★★★
+260 Rủi ro thuật toán | Khá cao
+261 Phát triển thesis | ★★★★★
+262 Đây là hướng tốt hơn nếu bạn thích static analysis lý thuyết hơn engineering.
+263 19. Đề tài 3 — PC-relative / PIC jump table
+264 Phục hồi jump table tương đối và relocation-aware trên RISC-V
+265 Tên:
+266 Relocation-Aware Recovery of PC-Relative Jump Tables in RISC-V ELF Binaries
+267 Current resolver giả định:
+268 table[i] = absolute target address
+269 vì nó đọc một word rồi dùng trực tiếp word đó làm target.
+270 Nhưng dạng tổng quát có thể là:
+271 offset = table[index]
+
+target =
+    codeBase
+    + signExtend(offset)
+272 Điều này đặc biệt đáng chú ý với RISC-V vì GCC định nghĩa:
+273 CASE_VECTOR_MODE SImode
+CASE_VECTOR_PC_RELATIVE (riscv_cmodel != CM_MEDLOW)
+274 tức jump-table representation có thể là PC-relative tùy code model.
+275 RISC-V psABI cũng có hệ thống relocation phong phú như R_RISCV_32, R_RISCV_RELATIVE, JUMP_SLOT và các relocation PC-relative khác.
+276 Phương pháp
+277 Mở rộng target-expression grammar:
+278 Absolute:
+LOAD(Table + Index*Scale)
+
+Relative:
+Base + SEXT(
+    LOAD(Table + Index*Scale)
+)
+
+Relocated:
+Reloc(Base, Symbol, Addend, ...)
+279 Sau đó kết hợp ELF relocation metadata vào abstract evaluation.
+280 Ưu điểm
+281 Scope rõ, test được bằng GCC/Clang, gần thực tế hơn các bảng .word case_x viết tay.
+282 Đánh giá
+283 Tiêu chí | Mức
+284 Học thuật | ★★★★☆
+285 Khả thi | ★★★★☆
+286 Engineering value | ★★★★★
+287 Rủi ro | Thấp hơn đề tài 1/2
+288 Phát triển thesis | ★★★★☆
+289 Nếu muốn một đề tài an toàn hơn nhưng vẫn đủ chất nghiên cứu, đây là lựa chọn rất tốt.
+290 20. Đề tài 4 — RISC-V benchmark cho indirect control flow
+291 Xây dựng benchmark có ground truth để đánh giá indirect-control-flow recovery trên RISC-V
+292 Tên:
+293 RV-ICFRBench: A Microbenchmark Suite for RISC-V Indirect Control-Flow Recovery
+294 NEAT/SUNBench25 năm 2026 chỉ ra chính xác vấn đề hiện nay: benchmark chung thường không cô lập từng indirect-control-flow construct, khiến khó biết tool bắt đầu thất bại tại đâu. NEAT vì vậy xây các chương trình rất nhỏ, mỗi chương trình cô lập một indirect branch context và đi kèm ground truth.
+295 SUNBench25 hiện chứa 100 binary x86-64 ELF/PE và dùng CFR files để mô tả target-set ground truth.
+296 Repo của bạn lại đang có đúng nền tảng để xây một phiên bản tương tự cho RISC-V.
+297 Có thể tạo taxonomy:
+298 JT-basic
+JT-register-copy
+JT-affine-index
+JT-relative
+JT-multi-path
+JT-nested-merge
+JT-mask
+JT-two-stage-load
+function pointer
+callback
+tail-call
+...
+299 và compile với:
+300 GCC / Clang
+×
+-O0/-O1/-O2/-O3/-Os
+×
+PIC/non-PIC
+301 Ground truth mỗi site:
+302 site
+expected targets
+compiler
+flags
+source
+pattern family
+303 Sau đó benchmark:
+304 Ghidra
+vs
+current RISC-V-disassembler
+vs
+new method
+305 Học thuật
+306 Nếu chỉ làm benchmark, đề tài đã có giá trị như một empirical study.
+307 Nhưng tốt nhất là dùng benchmark như nửa đầu của đề tài 1, 2 hoặc 3.
+308 Đánh giá
+309 Tiêu chí | Mức
+310 Giá trị khoa học | ★★★★★
+311 Khả thi | ★★★★☆
+312 Khả năng tạo paper/thesis data | ★★★★★
+313 Algorithm novelty nếu đứng riêng | ★★★☆☆
+314 Giá trị kết hợp với đề tài 1–3 | ★★★★★
+315 21. Đề tài 5 — Differential/metamorphic testing cho binary analysis
+316 Sinh tự động các biến thể indirect branch để tìm điểm yếu của Ghidra và custom analyzer
+317 Tên:
+318 Differential and Metamorphic Testing of RISC-V Indirect Control-Flow Recovery
+319 Ý tưởng là sinh nhiều chương trình có cùng semantic target set, nhưng thay đổi cách compiler/assembly biểu diễn:
+320 register rename
+
+ADD(a,b)
+↔
+ADD(b,a)
+
+x*4
+↔
+x<<2
+
+copy chain
+
+irrelevant instructions
+
+two-path merge
+
+three-path merge
+
+nested merge
+321 Ground truth không thay đổi.
+322 Nếu:
+323 Variant 1 → tool recover đúng
+
+Variant 2 → tool fail
+324 ta đã tìm được một structural sensitivity của analyzer.
+325 Issue Ghidra năm 2026 về conditional move là ví dụ rất gần với tư duy này: một cấu trúc control-flow được recover, trong khi một biểu diễn khác của cùng tập target lại gây "Too many branches".
+326 Contribution
+327 Không chỉ “test tool”, mà có thể nghiên cứu:
+328 Which semantics-preserving transformations
+break indirect-flow recovery?
+329 Sau đó phân loại:
+330 path sensitivity
+normalization
+bounds
+aliasing
+memory
+331 Đánh giá
+332 Tiêu chí | Mức
+333 Novelty | ★★★★☆
+334 Khả thi | ★★★★☆
+335 Khả năng tìm bug thực tế | ★★★★★
+336 Liên tục với repo | ★★★★☆
+337 Phát triển thesis | ★★★★★
+338 Đây là hướng khá thú vị nếu bạn thích program analysis + software testing.
+339 22. So sánh toàn bộ đề xuất
+340 Hướng | Học thuật | Khả thi | Dùng lại repo | Gắn với Ghidra | Tiềm năng thesis
+341 Multi-path finite target-set domain | 5/5 | 4/5 | 5/5 | 5/5 | 5/5
+342 Bounds/strided-range analysis | 5/5 | 3/5 | 5/5 | 5/5 | 5/5
+343 PC-relative + relocation-aware | 4/5 | 4.5/5 | 5/5 | 4/5 | 4.5/5
+344 RV-ICFR benchmark | 5/5 | 4/5 | 5/5 | 5/5 | 5/5
+345 Differential/metamorphic testing | 4.5/5 | 4/5 | 4.5/5 | 5/5 | 5/5
+346 23. Hướng mình khuyến nghị nhất
+347 Mình không khuyên chọn một đề tài hoàn toàn mới tách khỏi repo.
+348 Chuỗi hợp lý nhất là:
+349 PROJECT 2 hiện tại
+──────────────────────────
+RV32I disassembler
++ recursive discovery
++ semantic AST
++ basic jump-table recovery
+        │
+        ▼
+ĐỀ TÀI TIẾP THEO
+──────────────────────────
+Bounded multi-path
+target-set analysis
+        │
+        +
+RISC-V microbenchmark
+        │
+        ▼
+sau này nếu lên ĐATN
+──────────────────────────
+Ghidra extension
++ P-code MULTIEQUAL
++ compiler-generated corpus
++ Ghidra baseline
++ standalone baseline
++ Precision/Recall/F1
++ ablation
++ failure taxonomy
+350 Tức là chưa cần biến ngay thành đồ án tốt nghiệp.
+351 Ở đề tài tiếp theo, bạn chỉ cần tập trung:
+352 Nghiên cứu và xây dựng phương pháp bảo toàn tập giá trị hữu hạn khi các đường dữ liệu hội tụ nhằm cải thiện phục hồi nhánh gián tiếp trên RISC-V.
+353 Đây đã đủ khác Project 2.
+354 24. Research question có thể viết ngay
+355 Một câu hỏi nghiên cứu khá đẹp là:
+356 RQ1: Việc thay phép join mất thông tin (different → Unknown) bằng một bounded finite-set domain cải thiện khả năng phục hồi indirect branch bao nhiêu trên các cấu trúc control-flow đa đường đi?
+357 Sau đó:
+358 RQ2: Target-set budget ảnh hưởng như thế nào tới Precision, Recall và runtime?
+359 Và:
+360 RQ3: Những family indirect branch nào vẫn không thể phục hồi chỉ bằng intraprocedural finite-set analysis?
+361 Ba câu này đã đủ để biến “thêm feature” thành một bài nghiên cứu nhỏ.
+362 25. Ví dụ trực quan về contribution
+363 Hiện tại:
+364              condition
+              /     \
+             /       \
+target = A            target = B
+     \                 /
+      \               /
+         CFG merge
+             │
+             ▼
+       join(A,B)
+             │
+             ▼
+          Unknown
+             │
+             ▼
+           jalr
+             │
+             ▼
+        unresolved
+365 Đề xuất:
+366              condition
+              /     \
+             /       \
+target = A            target = B
+     \                 /
+      \               /
+         CFG merge
+             │
+             ▼
+       join(A,B)
+             │
+             ▼
+          {A,B}
+             │
+             ▼
+           jalr
+             │
+             ├────► A
+             └────► B
+367 Nested case:
+368           ┌── A
+       ┌──┤
+       │  └── B
+───────┤
+       │
+       └───── C
+           │
+           ▼
+       {A,B,C}
+369 Đây cũng chính là family đáng đưa sang Ghidra sau này vì JumpBasic2 hiện là một specialized two-path model chứ không phải general bounded multi-path solver.
+370 26. MVP của đề tài tiếp theo
+371 Không nên bắt đầu bằng general symbolic execution.
+372 Phạm vi đầu tiên nên là:
+373 RV32I
+ELF32
+intraprocedural
+BRANCHIND / jump-like jalr
+
+supported:
+    constant
+    register copy
+    ADD/SUB constant
+    SHIFT constant
+    LOAD static memory
+    finite branch merge
+374 Không làm:
+375 general function pointers
+heap alias analysis
+interprocedural propagation
+runtime-modified memory
+self-modifying code
+exceptions
+virtual dispatch tổng quát
+376 Như vậy bài toán vẫn khó nhưng có điểm kết thúc.
+377 27. Benchmark tối thiểu nên xây
+378 Thay vì ba test hiện tại, nên phát triển thành pattern matrix:
+379 Family | Mục đích
+380 J0 | Simple absolute table
+381 J1 | Register copy
+382 J2 | 2-path value merge
+383 J3 | 3-path value merge
+384 J4 | Nested merge
+385 J5 | Merge + affine transform
+386 J6 | Static LOAD after merge
+387 J7 | Relative-offset table
+388 J8 | Index x-C
+389 J9 | Masked index
+390 J10 | Bounds far from jalr
+391 J11 | Unsupported CALL dependency
+392 J12 | Mutable pointer table
+393 Với mỗi case:
+394 Ground truth targets
+Current resolver
+Proposed resolver
+Ghidra
+395 Đây là nơi SUNBench25 rất đáng học theo: benchmark nên cô lập một construct thay vì chỉ ném các binary lớn vào tool rồi đếm số warning.
+396 28. Metrics
+397 Với:
+398 [ G =  ]
+399 và:
+400 [ R =  ]
+401 đo:
+402 [ Precision= ]
+403 [ Recall= ]
+404 [ F1= ]
+405 Ngoài ra nên có:
+406 Exact Target-Set Accuracy
+Empty Result Rate
+Over-approximation Rate
+Under-approximation Rate
+Runtime/site
+407 và quan trọng nhất:
+408 ΔRecall vs current resolver
+
+ΔRecall vs Ghidra
+
+ΔF1 vs current resolver
+
+ΔF1 vs Ghidra
+409 29. Ablation
+410 Vì repo là code của chính bạn, ta có lợi thế lớn là có thể tắt từng thành phần:
+411 baseline
+
++ finite-set join
+
++ nested merge
+
++ static LOAD
+
++ affine transforms
+
++ range constraint
+412 Sau đó trả lời:
+413 Thành phần nào thực sự giúp?
+414 Ví dụ:
+415 Baseline Recall       = 45%
++ finite-set join      = 63%
++ nested merge         = 71%
++ affine transforms    = 78%
+416 Con số trên chỉ là minh họa; giá trị thật phải lấy từ thực nghiệm.
+417 Đây chính là một phần làm tăng mạnh hàm lượng học thuật của đề tài.
+418 30. Những hướng mình không khuyến nghị lấy làm đề tài chính
+419 Việc chỉ bổ sung:
+420 RV32M
+RV32C
+pseudo-instruction
+Graphviz output
+UI
+CLI
+ALIGNMENT rendering
+421 đều hữu ích cho sản phẩm nhưng phần lớn là engineering work, khó tạo một research question đủ mạnh.
+422 Ngược lại, làm:
+423 “General function-pointer recovery”
+424 ngay lúc này lại quá rộng vì nhanh chóng đụng:
+425 points-to analysis
+alias analysis
+heap
+interprocedural analysis
+calling convention
+dynamic state
+426 Nó có nguy cơ vượt khỏi khả năng một người trong giai đoạn tiếp theo.
+427 31. Điều chỉnh cách mô tả Project 2 hiện tại
+428 Sau khi đọc code, mình cũng khuyên không mô tả project hiện tại là:
+429 “Đã implement SJA.”
+430 Nên chính xác hơn:
+431 “Đã xây dựng một jump-table resolver lấy cảm hứng từ SJA, sử dụng semantic AST, structural pattern matching, backward bound search và iterative CFG discovery cho một tập con các jump-table pattern trên RV32I.”
+432 Lý do là SJA gốc đặt mục tiêu sound/scalable với novel abstract domain và bounds analysis hoàn chỉnh.
+433 Trong khi implementation của repo hiện có:
+434 single-path buildState
+20-instruction state search
+50-instruction bound search
+simple register equivalence
+single upper bound
+absolute table entry model
+435 Gọi nó là “SJA-inspired subset” vừa chính xác hơn vừa giúp đề tài tiếp theo có chỗ phát triển rõ ràng.
+436 32. Kết luận cuối cùng
+437 Sau khi đọc tài liệu, commit history, code hiện tại và đối chiếu với Ghidra, mình đánh giá repository này đã có nền rất tốt để chuyển từ một project engineering sang một project nghiên cứu thực sự.
+438 Điểm mạnh lớn nhất không phải decoder RV32I nữa mà là chuỗi infrastructure:
+439 ELF
+ ↓
+BinaryImage
+ ↓
+semantic Instruction IR
+ ↓
+recursive discovery
+ ↓
+partial CFG
+ ↓
+abstract state
+ ↓
+indirect branch resolver
+ ↓
+refined CFG
+440 Điểm yếu thú vị nhất hiện tại là multi-path information loss:
+441 different states
+      ↓
+    Unknown
+442 trong khi bản chất indirect-control-flow recovery cần:
+443 different alternatives
+      ↓
+finite target set
+444 Cùng lúc đó, source Ghidra cho thấy Ghidra đã rất mạnh với single-path/bounded jump-table recovery nhưng vẫn dùng specialized models cho một số multi-path structures. Vì vậy hai hướng gặp nhau tại đúng một câu hỏi nghiên cứu:
+445 Có thể dùng một bounded finite/disjunctive domain để bảo toàn các target alternatives qua nhiều đường dữ liệu, qua đó cải thiện indirect-branch recovery mà vẫn kiểm soát state explosion hay không?
+446 Đây là hướng mình đánh giá cân bằng tốt nhất giữa novelty, khả thi, khả năng đo đạc và khả năng tiếp tục phát triển thành đồ án tốt nghiệp.
+447 Đề tài mình chốt ưu tiên cho giai đoạn tiếp theo là:
+448 “Nghiên cứu và xây dựng miền tập giá trị hữu hạn cho phân tích đa đường đi nhằm cải thiện phục hồi nhánh gián tiếp trên mã nhị phân RISC-V.”
+449 Sau này, nếu kết quả tốt, nó có thể được nâng thành đồ án tốt nghiệp bằng cách chuyển analysis sang Ghidra P-code/MULTIEQUAL, xây RISC-V indirect-control-flow benchmark theo methodology của NEAT/SUNBench25, rồi so sánh hệ thống với Ghidra baseline bằng Precision/Recall/F1.
+450 Nguồn chính đã sử dụng
+451 Repository RISC-V-disassembler: README và kiến trúc hiện tại.
+452 Project context và discovery architecture.
+453 Indirect branch design/TODO.
+454 Current source tree.
+455 IndirectBranchResolver.java.
+456 State abstract domain.
+457 Resolver and integration tests.
+458 Jump-table samples.
+459 Commits về architecture/discovery và indirect-branch recovery.
+460 Ghidra JumpBasic / JumpBasic2.
+461 Cifuentes & Van Emmerik, “Recovery of jump table case statements from binary code,” 2001.
+462 Nguyen, Priyadarshan & Sekar, “Scalable, Sound, and Accurate Jump Table Analysis,” ISSTA 2024.
+463 Nelson et al., “NEAT: A Benchmark for Indirect Control Flow Recovery,” SAS 2026.
+464 RISC-V ELF psABI specification.
+465 GCC RISC-V backend – PC-relative case-vector configuration.

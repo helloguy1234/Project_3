@@ -1,0 +1,3 @@
+ý tưởng của đề tài là ứng dụng vsa vào bài toán xử lý jump table của ghidra
+
+Cần chú ý là ghidra đã có implement cơ chế VSA, nhưng lại không sử dụng trong pipeline xử lý jumptable mà là trong 1 pipeline khác. vì thế đề tài của chúng ta nên chuyển thành tích hợp VSA sẵn có vào pipeline jump table

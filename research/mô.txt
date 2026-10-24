@@ -1,0 +1,84 @@
+mô hình block 
+	X. Leroy and S. Blazy, “Formal verification of a C-like memory model
+and its uses for verifying program transformations,” Journal of Autom.
+Reasoning, vol. 41, no. 1, pp. 1–31, 2008.
+
+mô hình phẳng
+	là cách mà RAM quản lý bộ nhớ, là 1 mảng byte khổng lồ và pointer là 1 số nguyên địa chỉ trên mảng
+	Hệ quả:
+		2 biến pointer A và B hoàn toàn có thể trỏ gối lên nhau tùy theo offset (vì tất cả đều nằm trong 1 mảng) => phải tính toán offset
+
+vấn đề của VSA
+	Cơ chế của VSA sẽ chia bộ nhớ thành các miền (aloc), thuật toán sẽ phân tích con trỏ p (thanh ghi) trỏ tới đâu (aloc nào). 
+	Vậy thì phép toán lên con trỏ sẽ là 
+		p = p + offset
+	Vấn đề là VSA sử dụng flat model, các aloc là kề nhau và con trỏ ở aloc này có thể trỏ sang aloc khác. Vậy thì VSA sẽ phải tốn thêm tài nguyên cho việc tính offset và xác định con trỏ mới trỏ vào aloc nào. Việc này tạo ra 2 vấn đề chính
+	-  tốn thêm tài nguyên tính toán
+	- Dễ bùng nổ số lượng địa chỉ đích do không thể tính offset (do offset tính quá phức tạp hoặc phụ thuộc user input, để đảm bảo tính soundness thì thuật toán sẽ mở rộng phạm vi tới toàn bộ ô nhớ)
+
+
+Thuật toán BPA (Block-base Point-to Analyzis) sinh ra để giải quyết vấn đề của VSA nhờ block model, sẽ chia bộ nhớ thành các block, 1 pointer trỏ vào 1 block thì chắc chắn sẽ không trỏ vào block khác dù có offset bao nhiêu 
+=> thuật toán gộp hết pointer vào block, không tính offset nữa mà tính hết trên block. Block được coi là 1 set các địa chỉ khả thi để tính tiếp
+=> giải quyết vấn đề tính offset
+
+
+Tài liệu tên là Refining Indirect Call Targets at the Binary Level
+Sun Hyoung Kim∗, Cong Suny, Dongrui Zeng∗, Gang Tan∗
+∗The Pennsylvania State University
+yXidian University
+∗fszk450, dxz16, gtang@psu.edu, ysuncong@xidian.edu.cn
+
+tên file pdf trong máy là BPA_NDSS21.pdf
+
+
+
+
+
+
+
+
+
+
+
+
+mong muốn hiện tại: 
+	điều chỉnh tài liệu và project thực tế là dùng thuật toán BPA để giải quyết vấn đề, loại những cái thuật toán cũ (k-bounded Value Set (IJPP 2000) của Amme et al. (2000) vì giải quyết sai bài toán ). Bổ sung thêm nguồn vào báo cáo dựa theo bài báo BPA_NDSS21.pdf. 
+
+
+
+
+
+                       QUY TRÌNH TRIỂN KHAI 4 BƯỚC
+
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│ BƯỚC 1: PHÂN TÍCH THỰC TRẠNG GAP & CHỨNG MINH GIÁ TRỊ THỰC TIỄN                         										  │
+│ • Bóc tách mã nguồn Ghidra (jumptable.cc): Tìm nguyên nhân gốc rễ gây ra Gap            													  │
+│ • Khảo sát trên trình biên dịch thực tế (GCC 15 & Clang 21 RV32I):                      														  │
+│   Tìm các mẫu mã thực tế (switch lồng nhau, bảng hàm struct, dispatch) khiến Ghidra lỗi 												  │
+│ • Lượng hóa thiệt hại: CFG bị gãy, hạ cấp CALLIND, phá vỡ phân tích an ninh nhúng (CFI)												  │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
+                                           │
+                                           ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│ BƯỚC 2: THIẾT KẾ GIẢI THUẬT BPA THÍCH ỨNG TRÊN HIGH P-CODE (BPA-Ghidra)                 │
+│ • Kế thừa Block Memory Model: Chia bộ nhớ thành các Khối, vứt bỏ gánh nặng offset       │
+│ • Tận dụng High P-code SSA: Ghidra gánh 80% hạ tầng, ta tập trung vào quy tắc trỏ      │
+│ • Thiết kế 2 quy tắc cốt lõi: Hợp nhánh MULTIEQUAL & Truy xuất khối bảng nhớ MemoryBlock│
+│ • Chốt chặn an toàn: Ngưỡng K, ngân sách node, từ chối minh bạch                       │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
+                                           │
+                                           ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│ BƯỚC 3: HIỆN THỰC GHIDRA JAVA EXTENSION (BẢN ĐỊA, SIÊU NHẸ)                             │
+│ • Viết Plugin/Script Java (~400 dòng) chạy trực tiếp trong Ghidra JVM                   │
+│ • Gọi API MemoryBlock & ReferenceManager để vá CFG qua SwitchOverride.java              │
+│ • Đạt tốc độ thực thi tức thì (< 50 mili-giây), không ngốn 350GB RAM như BPA gốc        │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
+                                           │
+                                           ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│ BƯỚC 4: THỰC NGHIỆM ĐỐI CHỨNG, HOÀN THIỆN LUẬN VĂN & KỊCH BẢN BẢO VỆ                    │
+│ • Đánh giá trên Suite kiểm chuẩn (Microbenchmarks T0-T7 + Mẫu mã compiler thực tế)      │
+│ • Đo đạc Precision/Recall: Ghidra Baseline (2/3) vs. Ghidra + BPA Extension (3/3)       │
+│ • Hoàn thiện toàn bộ báo cáo LaTeX (Chương 2, 3, 4, 5, 6) & Kịch bản demo trực tiếp     │
+└─────────────────────────────────────────────────────────────────────────────────────────┘

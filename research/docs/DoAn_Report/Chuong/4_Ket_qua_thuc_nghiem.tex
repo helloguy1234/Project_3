@@ -1,0 +1,124 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương 4 trình bày chi tiết về thiết kế kiến trúc, giải thuật hiện thực và phương pháp đánh giá thực nghiệm của giải pháp phục hồi đích nhảy gián tiếp cục bộ bằng phân tích tập giá trị hữu hạn. Dựa trên các yêu cầu kỹ thuật từ Chương 2 và nền tảng lý thuyết ở Chương 3, chương này mô tả cơ chế trích xuất vị trí nhảy, giải thuật truy ngược đồ thị định nghĩa -- sử dụng trên High P-code, kỹ thuật xử lý hội tụ điều khiển, chính sách từ chối minh bạch, cùng thiết kế bộ vi kiểm chuẩn RV32I độc lập và các kết quả thực nghiệm đối chứng chi tiết.
+
+\section{Kiến trúc giải pháp}
+\label{section:4.1}
+
+Mục này mô tả kiến trúc tổng thể của hệ thống phân tích, luồng tương tác giữa công cụ phân tích tĩnh của Ghidra và mô-đun phục hồi tập giá trị hữu hạn.
+
+% TODO: [Chương 4] Biên soạn chi tiết:
+% - Sơ đồ kiến trúc tổng thể: Ghidra Decompiler -> High P-code Extractor -> Backward Def-Use Traverser -> Finite Set Evaluator -> Rejection Handler -> Ghidra Reference Integrator.
+% - Mô tả trách nhiệm của từng mô-đun và luồng trao đổi dữ liệu.
+
+\section{Xác định vị trí nhảy cần phân tích}
+\label{section:4.2}
+
+Mục này trình bày phương pháp quét và định vị các lệnh nhảy gián tiếp cần can thiệp trong hàm đang xét, bao gồm việc nhận diện toán tử \texttt{BRANCHIND} thô và các trường hợp bị decompiler hạ cấp thành lời gọi gián tiếp.
+
+% TODO: [Chương 4] Biên soạn chi tiết:
+% - Cơ chế duyệt các khối cơ bản và lệnh P-code thô để phát hiện lệnh jalr (rd = x0).
+% - Nhận diện toán tử BRANCHIND trong High P-code tương ứng với vị trí lệnh máy.
+% - Xử lý trường hợp phân tích mặc định của Ghidra hạ cấp BRANCHIND thành CALLIND.
+
+\section{Truy ngược quan hệ định nghĩa--sử dụng}
+\label{section:4.3}
+
+Mục này mô tả giải thuật lần ngược trên đồ thị phụ thuộc dữ liệu (def-use chains) bắt đầu từ Varnode chứa địa chỉ đích của lệnh nhảy gián tiếp.
+
+% TODO: [Chương 4] Biên soạn chi tiết dựa trên Bank E (Item E.1):
+% - Giải thuật duyệt ngược đệ quy từ Varnode toán hạng của BRANCHIND.
+% - Xử lý các toán tử P-code sinh giá trị: COPY, INT_ADD, INT_SUB, INT_AND, INT_OR, PTRADD.
+% - Dò vết qua các biến tạm (unique space) và thanh ghi kiến trúc.
+
+\section{Bộ đánh giá tập giá trị hữu hạn}
+\label{section:4.4}
+
+Mục này đặc tả toán học và giải thuật hiện thực của bộ đánh giá tập giá trị hữu hạn, quy tắc ánh xạ biểu thức và cơ chế đánh giá giá trị cụ thể.
+
+% TODO: [Chương 4] Biên soạn chi tiết dựa trên Bank E (Item E.1):
+% - Biểu diễn cấu trúc tập giá trị hữu hạn trong bộ nhớ.
+% - Quy tắc tính toán số học trên tập giá trị: f(S) = { f(v) | v in S }.
+% - Xử lý các phép toán nhị phân giữa hai tập giá trị hoặc giữa tập giá trị với hằng số.
+
+\section{Xử lý hội tụ MULTIEQUAL}
+\label{section:4.5}
+
+Mục này phân tích kỹ thuật cốt lõi trong việc xử lý các điểm hội tụ điều khiển biểu diễn bằng toán tử \texttt{MULTIEQUAL} trong High P-code.
+
+% TODO: [Chương 4] Biên soạn chi tiết dựa trên Bank E (Item E.1):
+% - Giải thuật duyệt tất cả các nhánh tiền nhiệm của nút phi: đệ quy đánh giá từng Varnode đầu vào.
+% - Phép toán hợp (union) các tập giá trị từ các nhánh: S_out = Union(S_in_i).
+% - Xử lý cấu trúc hội tụ lồng nhau (nested convergence): lan truyền tập giá trị qua chuỗi nhiều nút MULTIEQUAL.
+
+\section{Giới hạn phân tích và cơ chế từ chối}
+\label{section:4.6}
+
+Mục này đặc tả các rào chắn kiểm soát chi phí tính toán và chính sách từ chối minh bạch kèm mã lý do kỹ thuật khi giải pháp gặp các trường hợp vượt quá khả năng suy diễn an toàn.
+
+% TODO: [Chương 4] Biên soạn chi tiết dựa trên Bank E (Item E.2 & E.3):
+% - Ngưỡng kích thước tập tối đa K: kiểm soát hiện tượng bùng nổ tập giá trị (mặc định K = 8).
+% - Ngân sách số nút duyệt (Node Budget): giới hạn số lượng toán tử được truy vết trong một truy vấn.
+% - Cơ chế phát hiện chu trình (Cycle Detection): nhận diện vòng lặp trong luồng dữ liệu thông qua ngăn xếp đệ quy.
+% - Định nghĩa các mã trạng thái từ chối minh bạch: REJECT_OVERSIZE, REJECT_CYCLE, REJECT_UNKNOWN_INPUT, REJECT_BUDGET_EXCEEDED.
+
+\section{Tích hợp kết quả trở lại Ghidra}
+\label{section:4.7}
+
+Mục này trình bày giải pháp kỹ thuật nhằm chuyển giao các địa chỉ đích đã phục hồi trở lại cơ sở dữ liệu phân tích của Ghidra.
+
+% TODO: [Chương 4] Biên soạn chi tiết dựa trên Bank F (Item F.2):
+% - Giao tiếp với Ghidra API: sử dụng ReferenceManager để thêm các tham chiếu dòng điều khiển (Flow Reference).
+% - Thiết lập ghi đè bảng nhảy (Jump Table Override) và kích hoạt phân tích lại hàm (Re-decompile).
+% - Quy trình kiểm tra tính nhất quán sau khi bổ sung cạnh vào đồ thị CFG.
+
+\section{Thiết kế benchmark và ground truth}
+\label{section:4.8}
+
+Mục này mô tả phương pháp thiết kế bộ vi kiểm chuẩn RV32I gồm 6 fixture có kiểm soát và quy trình xác minh ground truth độc lập trực tiếp từ mã máy nhị phân.
+
+% TODO: [Chương 4] Biên soạn chi tiết dựa trên Bank C (Item C.1 & C.2):
+% - Đặc tả 6 trường hợp kiểm chuẩn: T1_flat2 (hợp 2 nhánh), T2_flat3 (hợp 3 nhánh phẳng), T3_nested (hội tụ lồng nhau kèm số học), T4_loop (phụ thuộc vòng lặp), T5_indirect_call (lời gọi qua con trỏ hàm), T6_unresolved (phụ thuộc đầu vào không xác định).
+% - Quy trình lập bảng phân tích lớp giá trị đầu vào và trích xuất ground truth từ byte chỉ lệnh mã máy.
+
+\section{Môi trường thực nghiệm}
+\label{section:4.9}
+
+Mục này cung cấp thông số kỹ thuật về môi trường phần cứng, phần mềm, chuỗi công cụ biên dịch và các phiên bản Ghidra được sử dụng trong đánh giá.
+
+% TODO: [Chương 4] Biên soạn chi tiết:
+% - Cấu hình máy tính thử nghiệm: CPU, RAM, hệ điều hành.
+% - Phiên bản Ghidra chính thức: Ghidra 12.0.4 và Ghidra 12.1.4 với JDK 21.
+% - Chuỗi công cụ biên dịch: GNU Toolchain for RISC-V (riscv32-unknown-elf-gcc) và Clang/LLVM trên môi trường WSL Ubuntu 24.04.
+
+\section{Kết quả và so sánh}
+\label{section:4.10}
+
+Mục này trình bày kết quả đo đạc đối chứng giữa cơ chế phân tích mặc định của Ghidra và bộ đánh giá tập giá trị hữu hạn trên bộ vi kiểm chuẩn.
+
+% TODO: [Chương 4] Biên soạn chi tiết dựa trên Bank F (Item F.1):
+% - Bảng số liệu đối chứng chi tiết: số đích phục hồi / ground truth trên từng fixture.
+% - Phân tích kết quả ca T3_nested: baseline của Ghidra chỉ phục hồi 2/3 đích, bộ đánh giá tập hữu hạn phục hồi đầy đủ 3/3 đích.
+% - Phân tích kết quả từ chối minh bạch trên T4_loop và T6_unresolved: công cụ trả về đúng mã trạng thái thay vì bổ sung cạnh sai lệch.
+
+\section{Thảo luận và hạn chế}
+\label{section:4.11}
+
+Mục này thảo luận khách quan về các ưu điểm, sự đánh đổi kỹ thuật và những giới hạn tồn tại của phương pháp phân tích tập giá trị hữu hạn cục bộ.
+
+% TODO: [Chương 4] Biên soạn chi tiết:
+% - Phân tích đánh đổi giữa độ chính xác và chi phí tính toán khi lựa chọn ngưỡng K.
+% - Giới hạn của phạm vi phân tích nội thủ tục (intra-procedural): chưa xử lý được con trỏ hàm truyền qua tham số.
+% - So sánh phạm vi ứng dụng với các công cụ phân tích trừu tượng toàn cục như SJA.
+
+\section{Kết chương}
+\label{section:4.12}
+
+Mục này tổng kết các kết quả kỹ thuật và thực nghiệm đã trình bày trong Chương 4, tạo tiền đề để tổng kết các đóng góp nổi bật trong Chương 5.
+
+% TODO: [Chương 4] Biên soạn đoạn kết chương:
+% - Khẳng định tính khả thi của giải pháp phân tích tập hữu hạn trên High P-code qua các kết quả thực nghiệm cụ thể.
+% - Dẫn dắt sang Chương 5 để làm nổi bật các đóng góp khoa học và giải pháp kỹ thuật cốt lõi của đề tài.
+
+\end{document}

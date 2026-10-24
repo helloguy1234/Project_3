@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "ghidra_version": "12.1.4",
+  "k": 8,
+  "budget": 200,
+  "matches_published_baseline_targets": false,
+  "cases": [
+    {
+      "case": "S3_nested_assembled",
+      "binary_sha256": "c41c7908934125e57183dd3ac0a2d938bac67fddb016e39c61c35bf382008d3e",
+      "site_va": "0x1002c",
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "ground_truth_kind": "FINITE",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "d740c90ae906f8fcd608044bfa9de17d21e0fb98aef0c9c44ec0331ae6b8540a",
+      "graph_sha256": "16ec05660fd9ada0679ba713936bfaf78b808e940e6e6046eb3045494ad9f3fc",
+      "baseline": {
+        "targets": [
+          "0x10080",
+          "0x100a0"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "f1": 0.8,
+        "classification": "Under",
+        "missed": [
+          "0x10060"
+        ],
+        "false_targets": []
+      },
+      "finite_set": {
+        "status": "FINITE_UNDER_MODEL",
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "visited": 12,
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "classification": "Correct",
+        "missed": [],
+        "false_targets": []
+      },
+      "file_offsets": {
+        "site": "0x102c",
+        "groundtruth": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "baseline": [
+          "0x1080",
+          "0x10a0"
+        ],
+        "finite_set": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ]
+      }
+    }
+  ],
+  "negative_checks": {}
+}

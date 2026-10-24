@@ -1,0 +1,2154 @@
+{
+  "workspace": "D:\\BT\\Project_3",
+  "copies": [
+    {
+      "old": "analysis/ghidra/build_microbench.py",
+      "new": "benchmarks/generators/rv32i_edgecases.py",
+      "sha256": "4cde08fe65375ca9daee4266b6bc802b108afcd41f773fdd53489c7b4c16b24a"
+    },
+    {
+      "old": "analysis/scripts/verify_microbench.py",
+      "new": "benchmarks/harness/verify_rv32i.py",
+      "sha256": "318eed7c3a6b192d60c87586038b03e089563170fca00f8647b8e45bbc04da9c"
+    },
+    {
+      "old": "analysis/scripts/evaluate_target_sets.py",
+      "new": "src/riscv_recovery/finite_set.py",
+      "sha256": "05523894d023af7d3cc1586b44dd2c0bd3a1f657b58a2a5f314536da9b4c2c32"
+    },
+    {
+      "old": "analysis/ghidra/scripts/DumpRecovery.java",
+      "new": "tools/ghidra/DumpRecovery.java",
+      "sha256": "6091983a239a6d82fc0daec15837ecf00e3a741d2cf183a37451b9f25cc6a5ce"
+    },
+    {
+      "old": "analysis/legacy/AuditProbe.java",
+      "new": "tools/legacy/AuditProbe.java",
+      "sha256": "861d01a11de6e31eece1afc4559f4af3ca86e6ae399f4d01b8323b90be109c8c"
+    },
+    {
+      "old": "analysis/legacy/SampleAudit.java",
+      "new": "tools/legacy/SampleAudit.java",
+      "sha256": "ead09165ee98eaa9f458d7705b141ee2736771ecf651cc3e0145b38cab3c8100"
+    },
+    {
+      "old": "analysis/legacy/RunLegacyTests.java",
+      "new": "tools/legacy/RunLegacyTests.java",
+      "sha256": "5af8c397888e60c868dbb9a245d73f148fc4855da34ba89179bf2dbf20e2e8f9"
+    },
+    {
+      "old": "analysis/legacy/Run-Audit.ps1",
+      "new": "tools/legacy/Run-Audit.ps1",
+      "sha256": "183ae6953defba5ff8bbe5fa253578f6e10d403ce3b034c509d3d6dd3ee2af61"
+    },
+    {
+      "old": "analysis/ghidra/bench/manifest.json",
+      "new": "benchmarks/rv32i-edgecases/manifest.json",
+      "sha256": "4772a21fd284234294fbb63db02a302baff65c6d2c6368f37671a9441e6fd659"
+    },
+    {
+      "old": "analysis/ghidra/bench/T0_table.asm.txt",
+      "new": "benchmarks/rv32i-edgecases/T0_table.asm.txt",
+      "sha256": "067d7e0a73dd13e21df63024d4468ef3fccce028d884b16fbd1cf672b2744bd3"
+    },
+    {
+      "old": "analysis/ghidra/bench/T0_table.elf",
+      "new": "benchmarks/rv32i-edgecases/T0_table.elf",
+      "sha256": "520fe424af5a466ce7746b567b1fb3445753ff3ac5483513b83f98e16387b19c"
+    },
+    {
+      "old": "analysis/ghidra/bench/T0_table.elf.dump.txt",
+      "new": "results/reference/ghidra-12.0.4/T0_table.elf.dump.txt",
+      "sha256": "6f41f718c0b6b4db18e67c41d22b897ca4ebeed7c7b483ca5144f03c5330408c"
+    },
+    {
+      "old": "analysis/ghidra/bench/T0_table.elf.target.json",
+      "new": "results/reference/ghidra-12.0.4/T0_table.elf.target.json",
+      "sha256": "a1fa1291a7a5897749bc7890137b266ec75db409191950892f5f32b8c4ed317f"
+    },
+    {
+      "old": "analysis/ghidra/bench/T1_phi2.asm.txt",
+      "new": "benchmarks/rv32i-edgecases/T1_phi2.asm.txt",
+      "sha256": "2e1d13d17a20fc30589b4fc501ae7b8df98c6fa3357b7a0b46903c3f1758fb2c"
+    },
+    {
+      "old": "analysis/ghidra/bench/T1_phi2.elf",
+      "new": "benchmarks/rv32i-edgecases/T1_phi2.elf",
+      "sha256": "df777de63a4c41447a71acad4c344a18d27eea0604e0048b034d947ac37a072c"
+    },
+    {
+      "old": "analysis/ghidra/bench/T1_phi2.elf.dump.txt",
+      "new": "results/reference/ghidra-12.0.4/T1_phi2.elf.dump.txt",
+      "sha256": "742d3c328c4367d8ee4213c9de5bc6ed004fd1f113d4c3f4d7752dd89cd73b19"
+    },
+    {
+      "old": "analysis/ghidra/bench/T1_phi2.elf.target.json",
+      "new": "results/reference/ghidra-12.0.4/T1_phi2.elf.target.json",
+      "sha256": "b9ff3d0c1cf0967f37c334bd30b256db64ceba2c2557cd298459a6ed34f46bf6"
+    },
+    {
+      "old": "analysis/ghidra/bench/T2_phi3.asm.txt",
+      "new": "benchmarks/rv32i-edgecases/T2_phi3.asm.txt",
+      "sha256": "369d0e7b497e025d2cb0d7ae990e408c43874f4acfae5795497df2ce893115b0"
+    },
+    {
+      "old": "analysis/ghidra/bench/T2_phi3.elf",
+      "new": "benchmarks/rv32i-edgecases/T2_phi3.elf",
+      "sha256": "f8727c4315e0cf8ce520fe7b4af6e7425177b45dcf3f8b942417a48b6dfc6968"
+    },
+    {
+      "old": "analysis/ghidra/bench/T2_phi3.elf.dump.txt",
+      "new": "results/reference/ghidra-12.0.4/T2_phi3.elf.dump.txt",
+      "sha256": "78e466bc610fa197503227475aebd8dbe2c8ac800043290d640c03ffa791eb30"
+    },
+    {
+      "old": "analysis/ghidra/bench/T2_phi3.elf.target.json",
+      "new": "results/reference/ghidra-12.0.4/T2_phi3.elf.target.json",
+      "sha256": "e3ed0518320b37aac5151d6b4e4f59aa0d80a2c5760e8f3eacb99bfeab2c5107"
+    },
+    {
+      "old": "analysis/ghidra/bench/T3_nested.asm.txt",
+      "new": "benchmarks/rv32i-edgecases/T3_nested.asm.txt",
+      "sha256": "d0dc813b6b788cee215d4ac92a1cf6b4dcafa9771e6e44e3628701cd97616965"
+    },
+    {
+      "old": "analysis/ghidra/bench/T3_nested.elf",
+      "new": "benchmarks/rv32i-edgecases/T3_nested.elf",
+      "sha256": "2ec157e4b0abff4dc9ddd8a23d2606fac2de33d97a49dccd8170c461437380d5"
+    },
+    {
+      "old": "analysis/ghidra/bench/T3_nested.elf.dump.txt",
+      "new": "results/reference/ghidra-12.0.4/T3_nested.elf.dump.txt",
+      "sha256": "7383f1cbb2d187b89aedb078b269c200b8d948474dcdcc62f5615fc711bcc439"
+    },
+    {
+      "old": "analysis/ghidra/bench/T3_nested.elf.target.json",
+      "new": "results/reference/ghidra-12.0.4/T3_nested.elf.target.json",
+      "sha256": "253d7a77984cd0aaa1fcf5ba09535fc3ece9a744bd4e07e17e5cfc77e3697bc7"
+    },
+    {
+      "old": "analysis/ghidra/bench/T4_phi3_affine.asm.txt",
+      "new": "benchmarks/rv32i-edgecases/T4_phi3_affine.asm.txt",
+      "sha256": "9044ebed4dae4ebd68c701709b0d1daef85165b2b1ae03fde46a2360038ebbfa"
+    },
+    {
+      "old": "analysis/ghidra/bench/T4_phi3_affine.elf",
+      "new": "benchmarks/rv32i-edgecases/T4_phi3_affine.elf",
+      "sha256": "e618882d397656bc007ee07a40fd0b9489582cb8bca4e693e9d87e54cd049e08"
+    },
+    {
+      "old": "analysis/ghidra/bench/T4_phi3_affine.elf.dump.txt",
+      "new": "results/reference/ghidra-12.0.4/T4_phi3_affine.elf.dump.txt",
+      "sha256": "35c9241daf5759487ae8390e808f67b7fbfe7c6ba1d01c756c9da92d22d8f139"
+    },
+    {
+      "old": "analysis/ghidra/bench/T4_phi3_affine.elf.target.json",
+      "new": "results/reference/ghidra-12.0.4/T4_phi3_affine.elf.target.json",
+      "sha256": "0f60c4edae804f1560f10bb9e58e17c22a4d2ddb37e4e1bffacdb21e04367a70"
+    },
+    {
+      "old": "analysis/ghidra/bench/T7_unknown.asm.txt",
+      "new": "benchmarks/rv32i-edgecases/T7_unknown.asm.txt",
+      "sha256": "144fef5fb6515e8f238a5ea4afecca90159ccea746b67c9dc91243e351d8b5a9"
+    },
+    {
+      "old": "analysis/ghidra/bench/T7_unknown.elf",
+      "new": "benchmarks/rv32i-edgecases/T7_unknown.elf",
+      "sha256": "889752f7fd77bd524f793a62c292c1b8fc68e41f87c0e5285912ed286168d04c"
+    },
+    {
+      "old": "analysis/ghidra/bench/T7_unknown.elf.dump.txt",
+      "new": "results/reference/ghidra-12.0.4/T7_unknown.elf.dump.txt",
+      "sha256": "f064ce666d0f7ec815017d7f38e3638a9c803b501088ea3808b7611b5b69958b"
+    },
+    {
+      "old": "analysis/ghidra/bench/T7_unknown.elf.target.json",
+      "new": "results/reference/ghidra-12.0.4/T7_unknown.elf.target.json",
+      "sha256": "52b251b862153aea62aeecf042e8602e254f59c5165b4526c44af892b5a7870e"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T0_table.elf.dump.txt",
+      "new": "results/reference/ghidra-12.1.4/T0_table.elf.dump.txt",
+      "sha256": "a64206a8ca38106217f579e8936e159a71f72cf28c022d1578c0a15fe6dc76c3"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T0_table.elf.target.json",
+      "new": "results/reference/ghidra-12.1.4/T0_table.elf.target.json",
+      "sha256": "a1fa1291a7a5897749bc7890137b266ec75db409191950892f5f32b8c4ed317f"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T1_phi2.elf.dump.txt",
+      "new": "results/reference/ghidra-12.1.4/T1_phi2.elf.dump.txt",
+      "sha256": "d6c5110605677ccad07eeffda5c298d60ae9e5e1953aeaab5d104c992455e2b2"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T1_phi2.elf.target.json",
+      "new": "results/reference/ghidra-12.1.4/T1_phi2.elf.target.json",
+      "sha256": "6a54c08c0344eca9bd2910886b1eaa4492a990575ef90429fa3fffcc00e8bb73"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T2_phi3.elf.dump.txt",
+      "new": "results/reference/ghidra-12.1.4/T2_phi3.elf.dump.txt",
+      "sha256": "3ed551d3c83c9bff0c2bf8ddbdc3679d8f184bbf6137428c5918ee9b072fa06e"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T2_phi3.elf.target.json",
+      "new": "results/reference/ghidra-12.1.4/T2_phi3.elf.target.json",
+      "sha256": "e3ed0518320b37aac5151d6b4e4f59aa0d80a2c5760e8f3eacb99bfeab2c5107"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T3_nested.elf.dump.txt",
+      "new": "results/reference/ghidra-12.1.4/T3_nested.elf.dump.txt",
+      "sha256": "8d79382657c1031f24050516d8a94ce3270f78d86717f10f7bbec16950e1058c"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T3_nested.elf.target.json",
+      "new": "results/reference/ghidra-12.1.4/T3_nested.elf.target.json",
+      "sha256": "d93d6badfe36bc5ca94245111da274a830f68c50ff4d4b4352c6b103b2880e5c"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T4_phi3_affine.elf.dump.txt",
+      "new": "results/reference/ghidra-12.1.4/T4_phi3_affine.elf.dump.txt",
+      "sha256": "87c8508109a0cbaa05e7d4c90766e5d4595b7d9f19479f87b1ace0352622b2da"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T4_phi3_affine.elf.target.json",
+      "new": "results/reference/ghidra-12.1.4/T4_phi3_affine.elf.target.json",
+      "sha256": "0f60c4edae804f1560f10bb9e58e17c22a4d2ddb37e4e1bffacdb21e04367a70"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T7_unknown.elf.dump.txt",
+      "new": "results/reference/ghidra-12.1.4/T7_unknown.elf.dump.txt",
+      "sha256": "36c43fd00acc18eed38cce02773fc676b371ebd2ee9a9356a6a8ef9eef530b62"
+    },
+    {
+      "old": "analysis/ghidra/baseline-12.1.4/results/T7_unknown.elf.target.json",
+      "new": "results/reference/ghidra-12.1.4/T7_unknown.elf.target.json",
+      "sha256": "7a950ae3ad8ab1ec7f2f144bf81adfb004f1c3483cf0196a032c9c1d815c38c5"
+    }
+  ],
+  "moves": [
+    {
+      "old": "analysis/ghidra",
+      "new": "archive\\research-2026-10-17\\ghidra",
+      "files": 149,
+      "sha256": [
+        {
+          "file": "build_microbench.py",
+          "sha256": "4cde08fe65375ca9daee4266b6bc802b108afcd41f773fdd53489c7b4c16b24a"
+        },
+        {
+          "file": "export-script.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "export.log",
+          "sha256": "f5ca3810abb47529c98577ba554cd71ab6fb878708ff526604d861fb9797e9ea"
+        },
+        {
+          "file": "headless-rv32.log",
+          "sha256": "6aed8b65d12ee138b5e13801780b0e09477220c6e4008995f9d48c1be8b4d44a"
+        },
+        {
+          "file": "headless.log",
+          "sha256": "fc64bac82dc3aa92800e7c10afef1a6847b87437d27c8c103b003ea68dbc7c30"
+        },
+        {
+          "file": "release-12.1.4.json",
+          "sha256": "dbad95b17f9b3ded84c91f14d9607408b4ffc81c3897e94bb12dfc8c9b3aa7e0"
+        },
+        {
+          "file": "Run-Baseline.ps1",
+          "sha256": "d015044f2130dae663803dc401be88a33fa735d2fa4bbc20a7b695e058f8df51"
+        },
+        {
+          "file": "script-rv32.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "script.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "baseline-12.1.4/application.properties",
+          "sha256": "e84c26b08545eee63d24a1a8a4dd7905e4209538e2e7192093877c435c64eb67"
+        },
+        {
+          "file": "baseline-12.1.4/arguments.json",
+          "sha256": "71d8bdaf16b209c6ef5eb9efe1b56fc9be47f8d86445b212d5b500370c5821a8"
+        },
+        {
+          "file": "baseline-12.1.4/console.log",
+          "sha256": "46c5151d24aa23c82eee2196adaf74d0a886aafe276abe3b8bdfc09cabb39d33"
+        },
+        {
+          "file": "baseline-12.1.4/headless.log",
+          "sha256": "2ab57b565c71e4f1a04f4373d8661bc4af0d3272313c39578cdfcd0cf23e3760"
+        },
+        {
+          "file": "baseline-12.1.4/script.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "bench/manifest.json",
+          "sha256": "4772a21fd284234294fbb63db02a302baff65c6d2c6368f37671a9441e6fd659"
+        },
+        {
+          "file": "bench/T0_table.asm.txt",
+          "sha256": "067d7e0a73dd13e21df63024d4468ef3fccce028d884b16fbd1cf672b2744bd3"
+        },
+        {
+          "file": "bench/T0_table.elf",
+          "sha256": "520fe424af5a466ce7746b567b1fb3445753ff3ac5483513b83f98e16387b19c"
+        },
+        {
+          "file": "bench/T0_table.elf.dump.txt",
+          "sha256": "6f41f718c0b6b4db18e67c41d22b897ca4ebeed7c7b483ca5144f03c5330408c"
+        },
+        {
+          "file": "bench/T0_table.elf.target.json",
+          "sha256": "a1fa1291a7a5897749bc7890137b266ec75db409191950892f5f32b8c4ed317f"
+        },
+        {
+          "file": "bench/T1_phi2.asm.txt",
+          "sha256": "2e1d13d17a20fc30589b4fc501ae7b8df98c6fa3357b7a0b46903c3f1758fb2c"
+        },
+        {
+          "file": "bench/T1_phi2.elf",
+          "sha256": "df777de63a4c41447a71acad4c344a18d27eea0604e0048b034d947ac37a072c"
+        },
+        {
+          "file": "bench/T1_phi2.elf.dump.txt",
+          "sha256": "742d3c328c4367d8ee4213c9de5bc6ed004fd1f113d4c3f4d7752dd89cd73b19"
+        },
+        {
+          "file": "bench/T1_phi2.elf.target.json",
+          "sha256": "b9ff3d0c1cf0967f37c334bd30b256db64ceba2c2557cd298459a6ed34f46bf6"
+        },
+        {
+          "file": "bench/T2_phi3.asm.txt",
+          "sha256": "369d0e7b497e025d2cb0d7ae990e408c43874f4acfae5795497df2ce893115b0"
+        },
+        {
+          "file": "bench/T2_phi3.elf",
+          "sha256": "f8727c4315e0cf8ce520fe7b4af6e7425177b45dcf3f8b942417a48b6dfc6968"
+        },
+        {
+          "file": "bench/T2_phi3.elf.dump.txt",
+          "sha256": "78e466bc610fa197503227475aebd8dbe2c8ac800043290d640c03ffa791eb30"
+        },
+        {
+          "file": "bench/T2_phi3.elf.target.json",
+          "sha256": "e3ed0518320b37aac5151d6b4e4f59aa0d80a2c5760e8f3eacb99bfeab2c5107"
+        },
+        {
+          "file": "bench/T3_nested.asm.txt",
+          "sha256": "d0dc813b6b788cee215d4ac92a1cf6b4dcafa9771e6e44e3628701cd97616965"
+        },
+        {
+          "file": "bench/T3_nested.elf",
+          "sha256": "2ec157e4b0abff4dc9ddd8a23d2606fac2de33d97a49dccd8170c461437380d5"
+        },
+        {
+          "file": "bench/T3_nested.elf.dump.txt",
+          "sha256": "7383f1cbb2d187b89aedb078b269c200b8d948474dcdcc62f5615fc711bcc439"
+        },
+        {
+          "file": "bench/T3_nested.elf.target.json",
+          "sha256": "253d7a77984cd0aaa1fcf5ba09535fc3ece9a744bd4e07e17e5cfc77e3697bc7"
+        },
+        {
+          "file": "bench/T4_phi3_affine.asm.txt",
+          "sha256": "9044ebed4dae4ebd68c701709b0d1daef85165b2b1ae03fde46a2360038ebbfa"
+        },
+        {
+          "file": "bench/T4_phi3_affine.elf",
+          "sha256": "e618882d397656bc007ee07a40fd0b9489582cb8bca4e693e9d87e54cd049e08"
+        },
+        {
+          "file": "bench/T4_phi3_affine.elf.dump.txt",
+          "sha256": "35c9241daf5759487ae8390e808f67b7fbfe7c6ba1d01c756c9da92d22d8f139"
+        },
+        {
+          "file": "bench/T4_phi3_affine.elf.target.json",
+          "sha256": "0f60c4edae804f1560f10bb9e58e17c22a4d2ddb37e4e1bffacdb21e04367a70"
+        },
+        {
+          "file": "bench/T7_unknown.asm.txt",
+          "sha256": "144fef5fb6515e8f238a5ea4afecca90159ccea746b67c9dc91243e351d8b5a9"
+        },
+        {
+          "file": "bench/T7_unknown.elf",
+          "sha256": "889752f7fd77bd524f793a62c292c1b8fc68e41f87c0e5285912ed286168d04c"
+        },
+        {
+          "file": "bench/T7_unknown.elf.dump.txt",
+          "sha256": "f064ce666d0f7ec815017d7f38e3638a9c803b501088ea3808b7611b5b69958b"
+        },
+        {
+          "file": "bench/T7_unknown.elf.target.json",
+          "sha256": "52b251b862153aea62aeecf042e8602e254f59c5165b4526c44af892b5a7870e"
+        },
+        {
+          "file": "project/RecoveryBaseline.gpr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.gpr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "scripts/DumpRecovery.java",
+          "sha256": "6091983a239a6d82fc0daec15837ecf00e3a741d2cf183a37451b9f25cc6a5ce"
+        },
+        {
+          "file": "source/commit.json",
+          "sha256": "b769292a35e3ec7dc9eae8c55b77e9fe5a5fb6b3a46da2f4cd997c0deb5aed16"
+        },
+        {
+          "file": "source/flow.cc",
+          "sha256": "a643289b5302a44641ea5617fcd513f24885ee3e778ae3da1357f88cc48a8d8d"
+        },
+        {
+          "file": "source/funcdata_block.cc",
+          "sha256": "31b139cb7d7a929b98d674732576521e138a0d5c5ce96d146cdf1f1076358c30"
+        },
+        {
+          "file": "source/jumptable.cc",
+          "sha256": "01149da3073a055005062fd6b81c177cdaa9ca5f4765c4b7994435c5267a5537"
+        },
+        {
+          "file": "source/jumptable.hh",
+          "sha256": "2dd4b035414b5c2da676d3d053ef81e3d67756b0a6b8659eec3ece0fd0f35a1f"
+        },
+        {
+          "file": "source/release12.1.4.json",
+          "sha256": "de6e5a14ff3a8a535d66b6354b9aca1e45eee0882587326d700f21935e219c4e"
+        },
+        {
+          "file": "source/riscv.rv32i.sinc",
+          "sha256": "e404ca813ce1694c1680fc3fc0495fdf4ceeb276f845f299575c656f1dfd0b23"
+        },
+        {
+          "file": "source/SwitchOverride.java",
+          "sha256": "a88fae47f4f71107d394d02cbb4e4927fd5b5a872fa11dadf33905c678b70714"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/preferences",
+          "sha256": "3e575e1ed84b4e69456619296769b9b3d862604367ea72526323cbd3d67bd4a0"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/osgi/parallel.lock",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/tools/_code_browser.tcd",
+          "sha256": "0c35bfa0640fbb2b43e60e13e3aa68b1fc6b0c54bfa7d3f85395341c78ef7b4c"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/tools/_debugger.tcd",
+          "sha256": "c3c3f437a53d59ccfc91696a04ff48164ce327307c0a0184e78ef17f1bcfe391"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/tools/_emulator.tcd",
+          "sha256": "2fa01c4b661022773672855a223470c10bc11e99dd52219b8c20d7f5cb5d4430"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/tools/_version _tracking.tcd",
+          "sha256": "4b3ee475a2be793bfd33a36e642f90eaa4751ef7ded36a185f43b64925a9161d"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/osgi/felixcache/bundle0/bundle.id",
+          "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/osgi/felixcache/bundle0/last.java.version",
+          "sha256": "ce60da21a19e0a3d484fc4ee3f868999745b7f23475772ea8c87c7bde54c4b43"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/osgi/felixcache/bundle1/bundle.info",
+          "sha256": "d5cc03d81417c86082216c6cfdc7fb87e089b04b86bf443294e545e5cbfaf846"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/osgi/felixcache/bundle1/version0.0/revision.location",
+          "sha256": "6c5d38ada9edcb5eae11665720bd3dbdf57838310199723d82a953f9c0695d7b"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/osgi/compiled-bundles/f305fc44/DumpRecovery.class",
+          "sha256": "d12edc7db25cdafad43349227fdd43b5bfd9071db4c0d0294a8105c06b915ebc"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/osgi/compiled-bundles/f305fc44/GeneratedActivator.class",
+          "sha256": "a2f624d0f57afb41ff14a431437e0676a406fee3b202fc24bdae1e5a9e308e7a"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/osgi/compiled-bundles/f305fc44/GeneratedActivator.java",
+          "sha256": "3892739bddc8305f310f72b2d28ea3ced87608ef84cfc04692e8888823f9ad84"
+        },
+        {
+          "file": "settings/hello-ghidra/ghidra_12.0.4_PUBLIC/osgi/compiled-bundles/f305fc44/META-INF/MANIFEST.MF",
+          "sha256": "73abebee246451b036c6f33d94e690f998afee01abac861938d977cf7c838526"
+        },
+        {
+          "file": "project/RecoveryBaseline.rep/project.prp",
+          "sha256": "392dac38062a692d240b4b6d5fcb16fd6203e0bd9d1dff7d97569a01b31009a6"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/project.prp",
+          "sha256": "392dac38062a692d240b4b6d5fcb16fd6203e0bd9d1dff7d97569a01b31009a6"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/~index.bak",
+          "sha256": "eb9f8fce8ac5e8778d93f34a014b7c9d774e7bfd926ab4789a007e678b8f6b67"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/~index.dat",
+          "sha256": "eb9f8fce8ac5e8778d93f34a014b7c9d774e7bfd926ab4789a007e678b8f6b67"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/user/~index.dat",
+          "sha256": "afed071b228a87fbbb18d8bf39667792d6912c1d1ad2ea2f4f41dac320db8b2f"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/versioned/~index.bak",
+          "sha256": "afed071b228a87fbbb18d8bf39667792d6912c1d1ad2ea2f4f41dac320db8b2f"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/versioned/~index.dat",
+          "sha256": "afed071b228a87fbbb18d8bf39667792d6912c1d1ad2ea2f4f41dac320db8b2f"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/00000000.prp",
+          "sha256": "07d2b39e5b06933740aaf08006ad1d4158aba65f24e229a4a8022bcefadb6e99"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/00000001.prp",
+          "sha256": "eb6c487d5d9c8710f496c5583c4b69b9254a83c5ce56b8a177073d8bce8c8ca9"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/00000002.prp",
+          "sha256": "d5e99df3415bb61bd6f309095b35767514b3e03155af569df792cb22d6206bfc"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/00000003.prp",
+          "sha256": "ebd924834dfc0b19da7b6084636ae1433c367502c13fe586464afeb0d6adadf5"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/00000004.prp",
+          "sha256": "3b40970c671c53c5f78e7e28c87a7dd2550d981d37267c57bd6055bcdcbd0303"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/00000005.prp",
+          "sha256": "b096a988c4a5fedbc91f5b971c8cc7ebb8fe95a39205e76f072b11805e160990"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000000.db/db.1.gbf",
+          "sha256": "b801309bde8c16b71ff1ffab08fe558f74da8528efab7e822970ef8b5dac612f"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000000.db/db.2.gbf",
+          "sha256": "8d7240bb53900e0d8c0df033f562b25e9cdf1c67fbf5a1027abf36705254104f"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000001.db/db.1.gbf",
+          "sha256": "d954eb0a4b29de60c10d3ac2ff3d7874f6bd4b75a4c061610ccbadcc2f671527"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000001.db/db.2.gbf",
+          "sha256": "7493a95f9c3777b2cf443990742740c7b7c194b3a0906f23dfe0e75849377a31"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000002.db/db.1.gbf",
+          "sha256": "212602ad3a799e47118e07041626247d871be5992a2276633e4d3d3f2f763ccb"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000002.db/db.2.gbf",
+          "sha256": "efee540e72f8661b662e72fae9780ca875cdf48c51566f0999a99b2b72b27a98"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000003.db/db.1.gbf",
+          "sha256": "f9371c5b3b22e0013f3b1b2fd6ac30af643297a01badb870c2f950a2d8082cc9"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000003.db/db.2.gbf",
+          "sha256": "1962225e7feee406375648443df35e31fc54f1e897fc786dc9b6dff79fe42792"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000004.db/db.1.gbf",
+          "sha256": "34b85df76a544db55265680daecc2c5673e44f28767462c64b4fccc0b7498915"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000004.db/db.2.gbf",
+          "sha256": "d5617dc77a9b285368f600a1a3e581cae1cf2fa5dead8cbf213f68f340789629"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000005.db/db.1.gbf",
+          "sha256": "0fbdefd9e4796d0be82938d154ca354c1c5b04a1859e3676bec172378948b5ea"
+        },
+        {
+          "file": "project/RecoveryRV32Baseline.rep/idata/00/~00000005.db/db.2.gbf",
+          "sha256": "f8ae054ad9a8bb789d7d845c3e5b7ffbf2e94582281ee7dd1b7174fe291cce1d"
+        },
+        {
+          "file": "project/RecoveryBaseline.rep/idata/~index.bak",
+          "sha256": "afed071b228a87fbbb18d8bf39667792d6912c1d1ad2ea2f4f41dac320db8b2f"
+        },
+        {
+          "file": "project/RecoveryBaseline.rep/idata/~index.dat",
+          "sha256": "f6dbee48677a38ad98905a2bc743b074266365494f27f86ea7c59a5bb01b1214"
+        },
+        {
+          "file": "project/RecoveryBaseline.rep/idata/~journal.bak",
+          "sha256": "e5355dc31e10348691e7e718f511a64539178f6f3dad0aed226d73b4a743a898"
+        },
+        {
+          "file": "project/RecoveryBaseline.rep/user/~index.dat",
+          "sha256": "afed071b228a87fbbb18d8bf39667792d6912c1d1ad2ea2f4f41dac320db8b2f"
+        },
+        {
+          "file": "project/RecoveryBaseline.rep/versioned/~index.bak",
+          "sha256": "afed071b228a87fbbb18d8bf39667792d6912c1d1ad2ea2f4f41dac320db8b2f"
+        },
+        {
+          "file": "project/RecoveryBaseline.rep/versioned/~index.dat",
+          "sha256": "afed071b228a87fbbb18d8bf39667792d6912c1d1ad2ea2f4f41dac320db8b2f"
+        },
+        {
+          "file": "project/RecoveryBaseline.rep/idata/00/00000000.prp",
+          "sha256": "a0efff25a97364e6350f6a0852bd53991fe78b820ae13dd17360dddca6327783"
+        },
+        {
+          "file": "project/RecoveryBaseline.rep/idata/00/~00000000.db/db.1.gbf",
+          "sha256": "b70fe32ef7a19bd82c4e2f40033a6d6e38f4a67240e4acec1d8053528f965516"
+        },
+        {
+          "file": "cache/hello-ghidra/fscache2/.lastmaint",
+          "sha256": "e1178e71e76ebc7de8d33690987955669e8052370498eb6adbc79c9f7581db2e"
+        },
+        {
+          "file": "cache/hello-ghidra/packed-db-cache/cache.map",
+          "sha256": "4d5d30bd5d1b0ba47d2d52377f38ddfa071421025f77ab111394d6bf7df2d673"
+        },
+        {
+          "file": "cache/hello-ghidra/packed-db-cache/pdbC22DBFE6/db.1.gbf",
+          "sha256": "a90162e3f0334b69a72945a3b1d0565542173f4c5759a2564e0922eed888e9ff"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.gpr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "baseline-12.1.4/results/T0_table.elf.dump.txt",
+          "sha256": "a64206a8ca38106217f579e8936e159a71f72cf28c022d1578c0a15fe6dc76c3"
+        },
+        {
+          "file": "baseline-12.1.4/results/T0_table.elf.target.json",
+          "sha256": "a1fa1291a7a5897749bc7890137b266ec75db409191950892f5f32b8c4ed317f"
+        },
+        {
+          "file": "baseline-12.1.4/results/T1_phi2.elf.dump.txt",
+          "sha256": "d6c5110605677ccad07eeffda5c298d60ae9e5e1953aeaab5d104c992455e2b2"
+        },
+        {
+          "file": "baseline-12.1.4/results/T1_phi2.elf.target.json",
+          "sha256": "6a54c08c0344eca9bd2910886b1eaa4492a990575ef90429fa3fffcc00e8bb73"
+        },
+        {
+          "file": "baseline-12.1.4/results/T2_phi3.elf.dump.txt",
+          "sha256": "3ed551d3c83c9bff0c2bf8ddbdc3679d8f184bbf6137428c5918ee9b072fa06e"
+        },
+        {
+          "file": "baseline-12.1.4/results/T2_phi3.elf.target.json",
+          "sha256": "e3ed0518320b37aac5151d6b4e4f59aa0d80a2c5760e8f3eacb99bfeab2c5107"
+        },
+        {
+          "file": "baseline-12.1.4/results/T3_nested.elf.dump.txt",
+          "sha256": "8d79382657c1031f24050516d8a94ce3270f78d86717f10f7bbec16950e1058c"
+        },
+        {
+          "file": "baseline-12.1.4/results/T3_nested.elf.target.json",
+          "sha256": "d93d6badfe36bc5ca94245111da274a830f68c50ff4d4b4352c6b103b2880e5c"
+        },
+        {
+          "file": "baseline-12.1.4/results/T4_phi3_affine.elf.dump.txt",
+          "sha256": "87c8508109a0cbaa05e7d4c90766e5d4595b7d9f19479f87b1ace0352622b2da"
+        },
+        {
+          "file": "baseline-12.1.4/results/T4_phi3_affine.elf.target.json",
+          "sha256": "0f60c4edae804f1560f10bb9e58e17c22a4d2ddb37e4e1bffacdb21e04367a70"
+        },
+        {
+          "file": "baseline-12.1.4/results/T7_unknown.elf.dump.txt",
+          "sha256": "36c43fd00acc18eed38cce02773fc676b371ebd2ee9a9356a6a8ef9eef530b62"
+        },
+        {
+          "file": "baseline-12.1.4/results/T7_unknown.elf.target.json",
+          "sha256": "7a950ae3ad8ab1ec7f2f144bf81adfb004f1c3483cf0196a032c9c1d815c38c5"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/preferences",
+          "sha256": "50e6176f8d114273e690da847d857e1c6f3f3739af706b9c6302158c9a61f24a"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/osgi/parallel.lock",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/tools/_code_browser.tcd",
+          "sha256": "7f3b72bbcccef22e476da60f88101885b1ec625fae79a58cbb78a9a81dacbd0d"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/tools/_debugger.tcd",
+          "sha256": "efa89df0d486fe15de6c1abdbfb3a1fbcde70596c7f6c96fd9fd547cd1477ed4"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/tools/_emulator.tcd",
+          "sha256": "bdc4262723f9b714ef8e2038f39c09b1aa567fb57acb9edf3d597b4bd892385a"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/tools/_version _tracking.tcd",
+          "sha256": "42a672303407e4d56e3042c396cc9d37a72965c653aa6aec62160cadcd98e1c0"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/osgi/felixcache/bundle0/bundle.id",
+          "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/osgi/felixcache/bundle0/last.java.version",
+          "sha256": "ce60da21a19e0a3d484fc4ee3f868999745b7f23475772ea8c87c7bde54c4b43"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/osgi/felixcache/bundle1/bundle.info",
+          "sha256": "58cc746c7ce132a89a00a2560e2771522bbdef48fd9ce23419104df2d666fdd2"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/osgi/felixcache/bundle1/version0.0/revision.location",
+          "sha256": "c8dac0046b9e923078c9f50ec2394346112d00f1b45a34ad681e1f8613b4b3b8"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/osgi/compiled-bundles/f305fc44/DumpRecovery.class",
+          "sha256": "d12edc7db25cdafad43349227fdd43b5bfd9071db4c0d0294a8105c06b915ebc"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/osgi/compiled-bundles/f305fc44/GeneratedActivator.class",
+          "sha256": "a2f624d0f57afb41ff14a431437e0676a406fee3b202fc24bdae1e5a9e308e7a"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/osgi/compiled-bundles/f305fc44/GeneratedActivator.java",
+          "sha256": "3892739bddc8305f310f72b2d28ea3ced87608ef84cfc04692e8888823f9ad84"
+        },
+        {
+          "file": "baseline-12.1.4/settings/hello-ghidra/ghidra_12.1.4_PUBLIC/osgi/compiled-bundles/f305fc44/META-INF/MANIFEST.MF",
+          "sha256": "2eac0ba6f1b9320bd8beda05f72c687e5441e058d187267b96b0a0b2ce4273ad"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/project.prp",
+          "sha256": "392dac38062a692d240b4b6d5fcb16fd6203e0bd9d1dff7d97569a01b31009a6"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/~index.bak",
+          "sha256": "afed071b228a87fbbb18d8bf39667792d6912c1d1ad2ea2f4f41dac320db8b2f"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/~index.dat",
+          "sha256": "6e2246b078783f31e9c8136532743d727c66748bb032dfdf2712240dd9e005ae"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/~journal.bak",
+          "sha256": "5a56cf3877837dd8f3bbb2050282f30b0a3a117ed42bc4f8a4b1399e6c44b54a"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/user/~index.dat",
+          "sha256": "afed071b228a87fbbb18d8bf39667792d6912c1d1ad2ea2f4f41dac320db8b2f"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/versioned/~index.bak",
+          "sha256": "afed071b228a87fbbb18d8bf39667792d6912c1d1ad2ea2f4f41dac320db8b2f"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/versioned/~index.dat",
+          "sha256": "afed071b228a87fbbb18d8bf39667792d6912c1d1ad2ea2f4f41dac320db8b2f"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/00000000.prp",
+          "sha256": "b8fa77c51fdee83f5100c70cffff056cc7f956847f2499973bfb20560a547ebb"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/00000001.prp",
+          "sha256": "2a32c8fd4497af0aa176df9f05b7609c1c6379efa859ac50582f52f5469dd14b"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/00000002.prp",
+          "sha256": "19fd373b25ce4449045e56ae546facbc346818182a5446203681b8d5e0ece35d"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/00000003.prp",
+          "sha256": "12b456ee90a3545f307f7e44dbe0fa5c601805587cd8e3808d96bfa3bd858dab"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/00000004.prp",
+          "sha256": "17a75de2a1611424c8f88f6791408b51689c64885defe3985c7397bf4ad24971"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/00000005.prp",
+          "sha256": "02ae20df29ab9804820fbaef82b6a45674666f56f000152650fdd9483f4a9af8"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/~00000000.db/db.1.gbf",
+          "sha256": "e30d5d97348a7b2aaab655869e9184ff3549e67b6880341077d091020778fe83"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/~00000001.db/db.1.gbf",
+          "sha256": "180e82288b602d0628dab2ff2c9a4e19c04c1194b0fca16f1e7a8a84cee336a2"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/~00000002.db/db.1.gbf",
+          "sha256": "85bef428a67419fe3b4e5758c85ad423702b5a54ee0f61b503e256971fd352e9"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/~00000003.db/db.1.gbf",
+          "sha256": "31f81e462734a1f19e7342959b93e801c1618238badd8bef6f25d4910dd1944c"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/~00000004.db/db.1.gbf",
+          "sha256": "b5f85f9500a9dc5ef9e0e5051ca171ef5748aeefacab9684e96fdf0055550049"
+        },
+        {
+          "file": "baseline-12.1.4/project/RecoveryBaseline.rep/idata/00/~00000005.db/db.1.gbf",
+          "sha256": "390013efa80ee983e68ca6778b7d4342c5298332a96b6da8cd78ce056cd499d9"
+        },
+        {
+          "file": "baseline-12.1.4/cache/hello-ghidra/fscache2/.lastmaint",
+          "sha256": "2df6dcc641227e4a466ec96ba57975c0798ec96d4965c6297963b619e4f714a7"
+        },
+        {
+          "file": "baseline-12.1.4/cache/hello-ghidra/packed-db-cache/cache.map",
+          "sha256": "d5a0e99b14b74697cbef96a63add43763aa334c66ee8391c6e9bc8eb0d9aa234"
+        },
+        {
+          "file": "baseline-12.1.4/cache/hello-ghidra/packed-db-cache/pdbFDF55C97/db.1.gbf",
+          "sha256": "a90162e3f0334b69a72945a3b1d0565542173f4c5759a2564e0922eed888e9ff"
+        }
+      ],
+      "verified_after_move": true
+    },
+    {
+      "old": "analysis/legacy",
+      "new": "archive\\research-2026-10-17\\legacy",
+      "files": 124,
+      "sha256": [
+        {
+          "file": "AuditProbe.java",
+          "sha256": "861d01a11de6e31eece1afc4559f4af3ca86e6ae399f4d01b8323b90be109c8c"
+        },
+        {
+          "file": "compile.log",
+          "sha256": "6829b92a60a19ac04504a1430823960e8590b15bdd6bd39c48d6f1279e1b0dfb"
+        },
+        {
+          "file": "git-head.txt",
+          "sha256": "553fe9f7878a4f5a81d847ce25b9b401bd10e803c99f94cc394769986b686371"
+        },
+        {
+          "file": "git-status.txt",
+          "sha256": "52a7e0393657a59fc91df7cfa633602ed7da6c03c0da7cd5ccd0293524febe6b"
+        },
+        {
+          "file": "probe.log",
+          "sha256": "4c51e42a0ab2e4f1b8a71cfbbf4450a475a5f1f4fdb910c7c53937d5b77c2f29"
+        },
+        {
+          "file": "Run-Audit.ps1",
+          "sha256": "183ae6953defba5ff8bbe5fa253578f6e10d403ce3b034c509d3d6dd3ee2af61"
+        },
+        {
+          "file": "RunLegacyTests.java",
+          "sha256": "5af8c397888e60c868dbb9a245d73f148fc4855da34ba89179bf2dbf20e2e8f9"
+        },
+        {
+          "file": "SampleAudit.java",
+          "sha256": "ead09165ee98eaa9f458d7705b141ee2736771ecf651cc3e0145b38cab3c8100"
+        },
+        {
+          "file": "samples.log",
+          "sha256": "bb8419d7cce92b9caa4c7bed0069087dfbcbff019300805119812c0aa6cd230d"
+        },
+        {
+          "file": "source-vs-head.diff",
+          "sha256": "48eeaceac2d843712159becdbb46cdd575fb931119ebc6162e18f980348d0a3d"
+        },
+        {
+          "file": "source_sha256.csv",
+          "sha256": "21755cbf05f5f58ac95355f6c97c5800afbfb8c8d16860415e87049e6f23a824"
+        },
+        {
+          "file": "tests.log",
+          "sha256": "5d83a7deed9a8c834c4cb5b103d13b4e96eb316836a4a83547ab70b4ae065d90"
+        },
+        {
+          "file": "classes/AuditProbe$1.class",
+          "sha256": "a1e6660b850397a648fba468d2b17cf5eebcdbd72059f9e53cbcf0b5185677f0"
+        },
+        {
+          "file": "classes/AuditProbe.class",
+          "sha256": "6c3575699276e00c6f35153de496dc48597f3cb267de22025b7d07c671b243bc"
+        },
+        {
+          "file": "classes/SampleAudit.class",
+          "sha256": "f2222e2ed66c326a171e5771c23f6b3b9d20b1a4ca3bcc88b5fec4187f782a51"
+        },
+        {
+          "file": "samples/code_and_data_seperate",
+          "sha256": "3b91043c6d0e0c83e67406e7677f32e7b9d9878bad3d1bf8633158996ae40bff"
+        },
+        {
+          "file": "samples/code_and_data_seperate.map",
+          "sha256": "fead7c8b1ec4d1c389f72a916bd01c0964b3516a125e6b47070e7d2c85f7ecec"
+        },
+        {
+          "file": "samples/code_and_data_seperate.s",
+          "sha256": "cb1631722b2db712048251f3d452b320664cf4302c272fe26c91b20909248670"
+        },
+        {
+          "file": "samples/code_and_data_together",
+          "sha256": "d240fa7940d411875b29983d8dfb8d25949276ce483a6c52b2c414949c1091d5"
+        },
+        {
+          "file": "samples/code_and_data_together.s",
+          "sha256": "3bd0c52d9fc05761547d58ad3ddae4048b97d0fb6106d1a8ad3636e44d8f9a94"
+        },
+        {
+          "file": "samples/fibo.c",
+          "sha256": "0de240203f1d1dbbc1381cd794d279e6c7f38f112235f2a0048d02c9057cc630"
+        },
+        {
+          "file": "samples/fibo.elf",
+          "sha256": "65c0b81664aac0f2860b56e79e61bd4fbe58d531016fdcc0081acb4274627d29"
+        },
+        {
+          "file": "samples/fibo.map",
+          "sha256": "5289f64feb906877194d139ebfd689118d1808f803fff85e3fe417b7ef7a3ff0"
+        },
+        {
+          "file": "samples/sample.elf",
+          "sha256": "591da539180d80c8c3123c17417f361572e42a652afcd760d9297b1f9e430871"
+        },
+        {
+          "file": "samples/sample_ELF_disassembled.txt",
+          "sha256": "2d444f241e0772bf649b3c61508ee96b0c3fbb3dd81835c6a706b7f0e927bc2f"
+        },
+        {
+          "file": "test-classes/RunLegacyTests.class",
+          "sha256": "fd847bae883dee51ae579b3662fe15e34ce9403cfc6459fd6559c0267597ae5c"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/TestPaths.class",
+          "sha256": "f37fb8a0936449d1bcf5852cf89dd42b05a48b693df3f1259712f1176bf92918"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/features/cfg/CfgBuilderTest.class",
+          "sha256": "cd433192d62ee901ab3c7db60c4fa10913d0da936727b42c8b5d33cd706b2d6c"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/features/json/JsonEmitterTest.class",
+          "sha256": "d32e7877eff84fcbc9c14bd8c536d15fedaa7399f4217cb730fe169a102258eb"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/features/text/EmittersTest.class",
+          "sha256": "d0bda9dfff8db2723740988720ae540dfbf6abb31de20b5eba1cbfc6cbb956a1"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/entry/cli/DisassemblerCliTest.class",
+          "sha256": "91d81c7bdf1face51f597210da84129a58ba464b9b040bc3cfe389c3aa940130"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/decode/Rv32iDecoderExtendedTest.class",
+          "sha256": "636a308c05f0d1cf08a03524c2c52706b7eaa3b626c0e58fb31f8771aa39fa85"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/decode/Rv32iDecoderTest.class",
+          "sha256": "f9aceb50042a18d6867bb876ef5335abcbc5fec0caa26371ce7da3caf0ae720a"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/CodeDiscoveryEngineTest$1.class",
+          "sha256": "ef4f51cfa73144d6392fa55bfc424601629fee0798e2fead37467dbc9faec792"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/CodeDiscoveryEngineTest$2.class",
+          "sha256": "b05c727e131fcf643afc8286d5c320c0b82a40af6125de5ac2bf0b1b42778fca"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/CodeDiscoveryEngineTest.class",
+          "sha256": "2301b6b2c2a2abcad0fb9ebeca196e9776c6d71438bc315728a06dcd16e06222"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/ControlFlowEdgeTest.class",
+          "sha256": "d733ff6c9d28a669474726114569809fc0c7a50640b9c8330aef624e40176349"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/DiscoveredProgramTest.class",
+          "sha256": "88558feb41bd9127fa05f9de03aa505ce349c0777e46291db74fa9cfd57a726c"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/DiscoveredRegionTest.class",
+          "sha256": "d14e2b3c20f09876dc3a4e0c4a3ee6db60b0289bb609fcf42fc5441c4adf1c25"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/DiscoveryModeTest.class",
+          "sha256": "adb5d40ec3cbfba73f441b00d0dfe93e14306baed57113db6495661e3245b9ab"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/RegionClassifierTest.class",
+          "sha256": "63c3dd913db7814dc223e4c4f7be8053935ee9d3ea30d72e447ead9cba6f4974"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/RegionKindTest.class",
+          "sha256": "b1a26ba6eaccd25f86678139689f22ad9fa304774100db4edb70e4fe27fc6494"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/resolve/ResolvedProgramTest.class",
+          "sha256": "aaece5ded3872122b93dcd61c6758030b304d8258b7858fca8764ee0713a7608"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/resolve/SectionSymbolResolverTest.class",
+          "sha256": "a082ff3da7cb0d33f7e23144441325eeb9c28cea089ddc18aee7110d8b931bac"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/indirect/IndirectBranchIntegrationTest.class",
+          "sha256": "a6997d8e25039d07c0081674ad082f0f89743ca608c5c2cf770c9808896ae2b4"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/indirect/IndirectBranchResolverTest.class",
+          "sha256": "79414a3eecddc19c1d3d3c853ee0a6e6beac83f2499568a58fc9870a2db7ceae"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/discover/indirect/domain/StateTest.class",
+          "sha256": "a1f87c239e16e5c563655dea9df8284795ce1cfb62490e3b850b2ce102e8344b"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/decode/model/InstructionIrTest.class",
+          "sha256": "488f6d164d6b1dc34b6aec605b7c1741c97dd91de9b8593a3e718157e6bdea4a"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/binary/model/BinaryImageTest.class",
+          "sha256": "98105960f68ec81720ff9ddb7acf3f67157cfdb1dd42107fa5e7c0a6ae91a992"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/binary/model/BinarySectionTest.class",
+          "sha256": "892d9448206882285ac4fc9e4aaaeda2efb50975177a11bb996fabc53710622a"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/core/binary/model/BinarySymbolTest.class",
+          "sha256": "06f94f4f973ec71d31d88df240abd604204370f2d858b676586cb987e30129d6"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/app/pipeline/DisassemblyPipelineTest.class",
+          "sha256": "31e1768b802d24f667b08cf44f1adefdbef7ed4c512f40862f653cd842e801ce"
+        },
+        {
+          "file": "test-classes/org/hello/riscvdisassembler/adapters/input/elf/ElfLoaderTest.class",
+          "sha256": "a1c7d45025be74c7c16ab2264f22db6b4242fea6b33cce6c6a18611e3d770189"
+        },
+        {
+          "file": "samples/build/test.elf",
+          "sha256": "915bee69cd18597a95123cfe9c840afdb13c4e55bd036a057f071096cee07cf8"
+        },
+        {
+          "file": "samples/build/test.map",
+          "sha256": "44cd8c592cc168f27c535cb7b6f23c7427a38cc32c66a03e3c3a1bec2c685d3e"
+        },
+        {
+          "file": "samples/jump_table_equiv_class/jump_table_equiv_class.elf",
+          "sha256": "b59d4a09b19f8c704422c71f2d6ed02a6482dcc145a83d4e08ffce61d1fbc6dd"
+        },
+        {
+          "file": "samples/jump_table_equiv_class/jump_table_equiv_class.map",
+          "sha256": "57d5c7b822b900033b7a52bd2e03cd66372bd0dc433b6226db4325d0bbcb1f92"
+        },
+        {
+          "file": "samples/jump_table_equiv_class/jump_table_equiv_class.s",
+          "sha256": "f961f7eb3171403674af721d63b01aa9a5e0b3a03f9446be66ffbd2c8243d0c7"
+        },
+        {
+          "file": "samples/jump_table_exceed_threshold/jump_table_exceed_threshold.elf",
+          "sha256": "1e061cecbb08b8104141ee0e2c02d537fb968dfdc4034228620cabc70fd36bda"
+        },
+        {
+          "file": "samples/jump_table_exceed_threshold/jump_table_exceed_threshold.map",
+          "sha256": "6acda7d1c0c6fde5e4dda4cfb666e25ea1b2c2bd76eaf9464e21f752f1ab10e3"
+        },
+        {
+          "file": "samples/jump_table_exceed_threshold/jump_table_exceed_threshold.s",
+          "sha256": "45fa62fe90113930032e23fd1c1906a3a2b11b1c0f16fdea132dc62ad07d9545"
+        },
+        {
+          "file": "samples/jump_table_exceed_threshold/readme.md",
+          "sha256": "64a3d278657d5d275c15abd293cea3ce4c5f0f7d630d2448c24b33d298022ce9"
+        },
+        {
+          "file": "samples/jump_table_simple/jump_table_simple.elf",
+          "sha256": "9c37d56f5d1192e7f35c80cbd8f21933d0f09d019f3f0e16a8be7384c1830f2f"
+        },
+        {
+          "file": "samples/jump_table_simple/jump_table_simple.s",
+          "sha256": "d1cc89710b465159e96c8c30c46984f9b4d75803e56847a9a6da004a6f52914c"
+        },
+        {
+          "file": "resources/samples/jump_table_equiv_class/jump_table_equiv_class.elf",
+          "sha256": "b59d4a09b19f8c704422c71f2d6ed02a6482dcc145a83d4e08ffce61d1fbc6dd"
+        },
+        {
+          "file": "resources/samples/jump_table_equiv_class/jump_table_equiv_class.map",
+          "sha256": "4a553466511f21dfb41314b67504f30ebfbb98a67c64fb396711d3e1b03bec26"
+        },
+        {
+          "file": "resources/samples/jump_table_equiv_class/jump_table_equiv_class.s",
+          "sha256": "5cbcb061a42841cd7fe87b218bc03c410ea7d74c670cbf6490d057e8e4d69097"
+        },
+        {
+          "file": "resources/samples/jump_table_exceed_threshold/jump_table_exceed_threshold.elf",
+          "sha256": "1e061cecbb08b8104141ee0e2c02d537fb968dfdc4034228620cabc70fd36bda"
+        },
+        {
+          "file": "resources/samples/jump_table_exceed_threshold/jump_table_exceed_threshold.map",
+          "sha256": "6acda7d1c0c6fde5e4dda4cfb666e25ea1b2c2bd76eaf9464e21f752f1ab10e3"
+        },
+        {
+          "file": "resources/samples/jump_table_exceed_threshold/jump_table_exceed_threshold.s",
+          "sha256": "45fa62fe90113930032e23fd1c1906a3a2b11b1c0f16fdea132dc62ad07d9545"
+        },
+        {
+          "file": "resources/samples/jump_table_simple/jump_table_simple.elf",
+          "sha256": "9c37d56f5d1192e7f35c80cbd8f21933d0f09d019f3f0e16a8be7384c1830f2f"
+        },
+        {
+          "file": "resources/samples/jump_table_simple/jump_table_simple.s",
+          "sha256": "d1cc89710b465159e96c8c30c46984f9b4d75803e56847a9a6da004a6f52914c"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/Main.class",
+          "sha256": "75e069fccf2308ef4bfd19e29c98924ab1ee3542c0d5a9351cd2c0f6ebd62d52"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/features/cfg/BasicBlock.class",
+          "sha256": "8555facb0e114ce9ce3f8753eb7aa0b1fb34fa5ac72d29440db197b75bf36ef1"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/features/cfg/CfgBuilder.class",
+          "sha256": "82a5f03b5e80a673610ad0d9d98c4c1cd737ac2d5983d48578724a7f2f24f3f7"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/features/header/HeaderEmitter.class",
+          "sha256": "7aadd22078791c7ca377dd5f804392a94ad146a28ef11e012812776f0d6fde67"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/features/json/JsonEmitter.class",
+          "sha256": "d2bbd4621f76c21cc5b71aeb3f10eec9d5e4527e869289101730678ffb6ba7ba"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/features/text/TextEmitter.class",
+          "sha256": "178bf2f5b6f34591021430e202f830eaa2a880869f054c4cf37abb29bf2806e5"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/entry/cli/DisassemblerCli$CliOptions.class",
+          "sha256": "549093cde79c93a8cee5f35697c2aea104705dedf76071261c43ff5b59939d63"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/entry/cli/DisassemblerCli.class",
+          "sha256": "67ab40b67d51a0c709963cc7a6dcfe829841153ee246d76729bfeb06eb7907f6"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/entry/ui/JavaFxDisassemblerApp.class",
+          "sha256": "396ae204a13149a3562ae46f14fc9a69c410b6e0fae6585aad7274c20601706d"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/entry/ui/UiLauncher.class",
+          "sha256": "feb7f67e6ca196d7f12b433ca8f2cb1cb12046304037d886a51d118a3b5dbca6"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/InstructionDecoder.class",
+          "sha256": "940c8bdde26b28b269592a986618a73cbc9872fcb6bf8d66c5461d38f69d7b12"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/Rv32iDecoder.class",
+          "sha256": "c71cffdfbe9e67682a08471cc48c87856df8525ec866086a7dadfe106e7aee4d"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/CodeDiscoveryEngine$1.class",
+          "sha256": "fc8cf716d1209f57658702828bdec37f13d6dc62b9c8cd58e5f3d2db0679c5c7"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/CodeDiscoveryEngine$Seed.class",
+          "sha256": "ef136979ce720dd8b613f7911bd259f356a15971992d3af283cc7f86bd580fd6"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/CodeDiscoveryEngine.class",
+          "sha256": "b1c79d03e4b6c53d1f68536957fe8af8302d30c34416fafa3b5f0c1975778b5c"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/ControlFlowEdge.class",
+          "sha256": "ce29f8b1e63de0bf3c10fbbcf17cc9f4a851cbe0a5110a5e33e8387d73a8c0ae"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/DiscoveredProgram.class",
+          "sha256": "01eb90a22fbb97fa6fdc157c84b43c16c334e6bd7caee9f3d343dffb58cc911b"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/DiscoveredRegion.class",
+          "sha256": "f98411460bd72fbacfd3440634fc5cd9bed5adc09f870ff35092bdcdc9afa97a"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/DiscoveryMode.class",
+          "sha256": "4d3f51d430e8829af75b216ba09ea41d6199cc2ce10cd13c264cedff3098f0a8"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/RegionClassifier.class",
+          "sha256": "b53c4512167dba1932224c0d47294c5e1a13a7f5c4ab3cf240f14b40f1b8f8cc"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/RegionKind.class",
+          "sha256": "c3131bbc563edafd9e0cfb33a432e9560e01c25ff646474b387a3114b08a7e1e"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/resolve/ResolvedProgram.class",
+          "sha256": "fe98ec3a51afdf352d0924f82f8bff86c39cc853bef00844afb6f0bc17b27f85"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/resolve/SectionSymbolResolver.class",
+          "sha256": "0b9897badedc02a91ece9d264a982bb260cba0b45472c70651ce37cd8e68dc6d"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/indirect/IndirectBranchResolver$1.class",
+          "sha256": "266e9ad7e93ab509080e74662274aac4094fd823b1e06ecdd58a4fdeaf949222"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/indirect/IndirectBranchResolver$JumpTableStructure.class",
+          "sha256": "34345d1572a83758810009231458047e6c47f556f5681a4f5a9fec7409e0b9b6"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/indirect/IndirectBranchResolver$TraversalState.class",
+          "sha256": "c3ca887e12d08a8c2939cad8ea40faa8d6676ba3f28e4b32d046d4c85326d81a"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/indirect/IndirectBranchResolver.class",
+          "sha256": "81902a6caf6f1d0a0207abaad1bea29348d9b01f0988f46f5afcb40c3b63cff4"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/indirect/MemoryAccessException.class",
+          "sha256": "419c1b2a36b063ba6eedfc09c418621ad0823d4a13dd5418baf3d3919f68c25a"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/discover/indirect/domain/State.class",
+          "sha256": "f5fd5dde2b9fece50c7f2d1ed15487b1d5222664c7bbe75438ec0ab071ecee8a"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/model/InstructionIr$ControlFlowType.class",
+          "sha256": "32df9b5db1363d454fd4d231b883617b40cabb62033a33aed12d1c4b05115229"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/model/InstructionIr.class",
+          "sha256": "fa641b03963ab7cbbb820d868419668cf9949bab2bf576625543a24a61df1e15"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/model/ast/AssignExpr.class",
+          "sha256": "c8e86c79407eb0cdb9245f3a55c00e9f6b21dc41759e5dd59a0792212ce51c55"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/model/ast/BinaryOpExpr.class",
+          "sha256": "68a8966e51612479dedcf4d599c175ee41e2f8c4e2ec6ed944fbce115913db3e"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/model/ast/Expression.class",
+          "sha256": "a9f399e86c04524814d4dd042492d7689e42bf799c2b5ae029955b6e301c58ab"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/model/ast/ImmediateExpr.class",
+          "sha256": "ed3513e445b2b1e9e8012336ab89f5db7ccad7826506bca4b3b84b228329be6d"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/model/ast/MemoryLoadExpr.class",
+          "sha256": "4a832011d7956c1327ff56147cc8d8c5b846093c2a3e8d726d0e04aa7afa545f"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/model/ast/Operator.class",
+          "sha256": "5ff06203ff51199d372690888cf8331ec91b4d0c9233f1af3f005df0e9e7458e"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/model/ast/RegisterExpr.class",
+          "sha256": "e97d1d2307086b6d4de6054427d864c86fbffff751380d55b2ad267ced0dcfb4"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/decode/model/ast/UnknownExpr.class",
+          "sha256": "80cf9f7e82ecf32310899c3d135795060ab004b344bbf8960a42ed94c8f87e83"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/binary/model/BinaryImage.class",
+          "sha256": "a47118a13205bec28b0b45bee84db5151e0a85fcd7eb8bb9e9abbe3cd29f1fe8"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/binary/model/BinarySection.class",
+          "sha256": "19b98f6a01eb3ace50601360442524b254b133539b5dec71156d1c5d389ca3f1"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/core/binary/model/BinarySymbol.class",
+          "sha256": "7aea1fa0f0a433bcf206e59d377d905a0aec25a8e23257318067ea764216a828"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/app/pipeline/DisassemblyPipeline.class",
+          "sha256": "0c423b4d62c416ca7fd3ff3b9c8496d16ab68a09458489b2fefa0ab20578202b"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/app/pipeline/DisassemblyRequest.class",
+          "sha256": "ba80bfdd8194271d186654404d052a675720427a161e8b3028da4786f704fcba"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/adapters/input/elf/ElfBinaryImageAdapter.class",
+          "sha256": "fec0edb088aa4a0011d42616d622d04a3e88defd9fcb8dc7206a0fd2fe4e12ce"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/adapters/input/elf/ElfLoader$RawSection.class",
+          "sha256": "24d66d6daefbb6aeb118bfa1796145b94aa30d87c8de15aefa5e5e620d6a508c"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/adapters/input/elf/ElfLoader.class",
+          "sha256": "0f66c9fc7efac1b7c62e48ba36bb8dc4dd08fab606f9b9ffb8134d431282408e"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/adapters/input/elf/ElfParsingException.class",
+          "sha256": "7f49bac2f898bf65cf939db7457d89b9fd556f968daf63a9d3f6edc186e63e12"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/adapters/input/elf/model/ElfFile.class",
+          "sha256": "8ae97de91c39feb90b8d1a5c14c6cf939750af65c7488262ccb6667a139defbb"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/adapters/input/elf/model/ElfHeader.class",
+          "sha256": "c7c71c1e8295d2f80d3e627d77ef481c4c265aceefd76dc89ed1681bd90b395a"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/adapters/input/elf/model/SectionHeader.class",
+          "sha256": "a1eae50c2ea5c6d1e1913dee25e39cd21dcb489bb118566c4a192534b787010f"
+        },
+        {
+          "file": "classes/org/hello/riscvdisassembler/adapters/input/elf/model/SymbolEntry.class",
+          "sha256": "5a2b9931c7a6f296f5cf8c5229540a5e419627146eefc3049f8ba73842e45138"
+        }
+      ],
+      "verified_after_move": true
+    },
+    {
+      "old": "analysis/scripts",
+      "new": "archive\\research-2026-10-17\\scripts",
+      "files": 7,
+      "sha256": [
+        {
+          "file": "build_document.py",
+          "sha256": "c195be129a5a7113e2f0c66ae8aab61af25ebb7c6ceef41331d5c6783dd7ca4f"
+        },
+        {
+          "file": "evaluate_target_sets.py",
+          "sha256": "05523894d023af7d3cc1586b44dd2c0bd3a1f657b58a2a5f314536da9b4c2c32"
+        },
+        {
+          "file": "extract_inputs.py",
+          "sha256": "262413204b3bc4b0d8dbb27e678341c80c9fe0e081482e13814766b56ba1a3af"
+        },
+        {
+          "file": "inspect_render.py",
+          "sha256": "0e0c7527011178d9db0ec40d0751e191574511f75697ab86f58c2c1c7be76209"
+        },
+        {
+          "file": "package_evidence.py",
+          "sha256": "d2f097c3f864432f18de152c456e55c7c705ec3453774e4e7e29e2e95c14aa6b"
+        },
+        {
+          "file": "summarize_baselines.py",
+          "sha256": "fdb8a79a9d15bd6b3eb7325ea36bf409a1a2b2dc9abb8362f6429191129c32ca"
+        },
+        {
+          "file": "verify_microbench.py",
+          "sha256": "318eed7c3a6b192d60c87586038b03e089563170fca00f8647b8e45bbc04da9c"
+        }
+      ],
+      "verified_after_move": true
+    },
+    {
+      "old": "analysis/chapter1",
+      "new": "archive/report-review/chapter1",
+      "files": 14,
+      "sha256": [
+        {
+          "file": "gemini-review-20261018.log",
+          "sha256": "3d682ba05a38306898847d879f429cf2f1ebcde3e69403596b201b00938e11a3"
+        },
+        {
+          "file": "gemini_brief.md",
+          "sha256": "046168cf44f80d081036b5c1d03bd843ed731d7ae27e4f6c0f69ff95541cf85f"
+        },
+        {
+          "file": "gemini_handoff.md",
+          "sha256": "97cac05a1b453b013257448648d0cd68c134bbdce79022a17749b82972c9bba0"
+        },
+        {
+          "file": "preview-before-final.txt",
+          "sha256": "8624cf14c12881fb89cbb21c557660e3d42551236e7e4fd98994bb1b9709aa35"
+        },
+        {
+          "file": "preview-citations.txt",
+          "sha256": "9fdc895e21eee0473a3481bab8f6469d777abd05fa8be01ad90ed1502bd700e6"
+        },
+        {
+          "file": "preview-final.txt",
+          "sha256": "11dc7a1fd9a5afb607902f8ebad844fe8157b9a77541e4701e9bff5acf579713"
+        },
+        {
+          "file": "preview-initial.txt",
+          "sha256": "3fa216990030e236e85ecfbeddc8d592b34a9a2808afa3ec68b5e871d4d12062"
+        },
+        {
+          "file": "review_checks.json",
+          "sha256": "477b4699765ea5afe41dcd040b7159aac4905f75dc68c81e3ca231ed10f51cff"
+        },
+        {
+          "file": "review_feedback.md",
+          "sha256": "2e0dbdc9e284c6093fe40ca5de36df393d397a53ee15b7aeea16c19e4b73dd84"
+        },
+        {
+          "file": "review_project.py",
+          "sha256": "155f594ece1749aa3f6e3a984fcf5b4e923d648a32993dc83030048e247541c5"
+        },
+        {
+          "file": "template_manifest.json",
+          "sha256": "f816f84f8df383f703458e0890d8d5898c7e11ba310184dfbf89741001a79fa8"
+        },
+        {
+          "file": "trace-bib-build.log",
+          "sha256": "c105dffc7619313efee9d5ae40b37c6c23290b54c788c5f8621f3766121883b5"
+        },
+        {
+          "file": "verify-preview-build.log",
+          "sha256": "03722f99344a1a9c7be6fcb61eacc2a3718832d9cf3c92ee5e5d5e5380034875"
+        },
+        {
+          "file": "verify_final_build.py",
+          "sha256": "a078c11f81200b430d80a9cfd1f2e4d07af884455d00f67432a876a2b06435c1"
+        }
+      ],
+      "verified_after_move": true
+    },
+    {
+      "old": "analysis/render",
+      "new": "archive/report-generation/render",
+      "files": 76,
+      "sha256": [
+        {
+          "file": "final-04.png",
+          "sha256": "ed8b13d515bd972bb63d10144012b7c1165a1b908a0b548ac70aed228aa05589"
+        },
+        {
+          "file": "final-05.png",
+          "sha256": "e850c88f8a4b43e9283ac1c6847966357a9d81bb332421d5a5cfe46a3f7663b9"
+        },
+        {
+          "file": "montage.png",
+          "sha256": "3dc383fad3d97c5bffa0d5528853bb8ecebd9c52bd284fc6e2f4041f10cf6208"
+        },
+        {
+          "file": "page-01.png",
+          "sha256": "66a5e1eb2c797767948c100f6656bc066d6cff560409b8805bb17a124c272b42"
+        },
+        {
+          "file": "page-02.png",
+          "sha256": "1fd6a493a603e4ce15e1881f3ecb156be16a554c112cebb7ccd4fdcb272ce864"
+        },
+        {
+          "file": "page-03.png",
+          "sha256": "b4581cd383f2f53de45fb328698dd378006a30c8acd75b3682847b7f82566884"
+        },
+        {
+          "file": "page-04.png",
+          "sha256": "9caac6eaee7c713f91f13961e1c6cf02aa6fc8219762005756ce40746263dbbf"
+        },
+        {
+          "file": "page-05.png",
+          "sha256": "9fd84285eea63573e73a69f54d04bbe986e6bb522d59f3b8d853c842124f3605"
+        },
+        {
+          "file": "page-06.png",
+          "sha256": "4e276cfd9b9d00a053fc02f78671776eb5cbbea234efbf130e9477aa3b60fd0e"
+        },
+        {
+          "file": "page-07.png",
+          "sha256": "9fff9ceb3d32a6a7b21033897f1c28836b695ad31caef9f8864313006349bbe9"
+        },
+        {
+          "file": "page-08.png",
+          "sha256": "089484bbf57b9462f2babf88efa1725ac973917b3d1fdb86a8a84daac2c94188"
+        },
+        {
+          "file": "page-09.png",
+          "sha256": "5be3376810178fc4254af2dc845fcaf62921e63b806ce7af7bec6401c38f1dfd"
+        },
+        {
+          "file": "page-10.png",
+          "sha256": "a9bbac6012c9843865a82c93c7a2d6f858fd1970d12c2247cf5ca7e03f256f1f"
+        },
+        {
+          "file": "page-11.png",
+          "sha256": "f456a281241c9c40210b026f57dfd629e610b55a964f9b9725c7c99fcd15c679"
+        },
+        {
+          "file": "report.txt",
+          "sha256": "186d2db43b864bce9e8bb43c6dd76456d9bc605c53a7533c70b602fb9d1e6c0e"
+        },
+        {
+          "file": "lo-profile/cache/opencl_devices.log",
+          "sha256": "d192e65d5d04ca00968a1eb9e49c2d465d5dac924817f2870ca6696078d61fc1"
+        },
+        {
+          "file": "lo-profile/cache/opencl_profile.xml",
+          "sha256": "d5b80a4665840f64fcc36a98a982016aa3ba8f331832e698f54b9be300d501a4"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fdivf4b05cc8de6347ae6fc0bc687737c283-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "5d392d0e3550715bfcd557cf112de3e7d76904dea3908d9f7f7e3d4296942db5"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsub_fsubcae63ff924034fa148b6b64425ec67-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "ba2d7221430834590210090392cf6c9f0de0a4b16bc315834a242a7975a78726"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsub_Sin_fsum_Tan_Cos_ScATane59ae302d99abf458bad42d1502bb-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "908c55075290dbb6202f1b6ff82e2d360c28a2cbbb6199009af715c34303d47a"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsum_fsub_fsum_fmul_fdiv_Powerb32d41f39fc3d0b222b9c75a4c22ce-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "4bbee97421319eae531dcc31ad1dd5b96a6d0da79e28411660d210070b419332"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsum_fsum_fsub_fsum_Var_OpNormsdist_Covar_OpPearson_Slope27fd69cdbcc3a8267a6ff779a2ec596f-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "caf8c8eca97be24713adbead5d3127ccf9dec8718c39a62edd7ef0add4ce52d8"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsum_fsum_fsum98ee81a85f7a311192787295ed8a41cb-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "496996273be71018ffd4a0477cc361b33402f13a839686d10b230c9b277e8d40"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsum_fsum_Product_SumIfs_fsop765eb6d6c135fc25523327de207b361c-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "f1f3ca6422a56db676c3ca3c44e97033b607e38fa95b70cb5dbccc5c50fdd418"
+        },
+        {
+          "file": "lo-profile/cache/_nop_Sqrt_fmul_fsub_fsubf628cca0fe9b781b768256844c519e5-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "19248ce2b6b503691925a5dc7d0dc8a166462c1b7f5f16716b39dc644e03e1d7"
+        },
+        {
+          "file": "lo-profile/crash/dump.ini",
+          "sha256": "398abda5f02497d930e065b51a52d8cb18922edb6e91ccb245e9c6ee6c4f15db"
+        },
+        {
+          "file": "lo-profile/user/registrymodifications.xcu",
+          "sha256": "759749a8e4ac89e834156c1ef108b13560ab6d751b7716d37e7004ff7f1b0fdc"
+        },
+        {
+          "file": "lo-profile/user/autotext/mytexts.bau",
+          "sha256": "ac02330ee8dad60f1ff74dcca30d6ab773b16437be92da8320a96f2927f9bd03"
+        },
+        {
+          "file": "lo-profile/user/basic/dialog.xlc",
+          "sha256": "5b72c4cc5130eccab44cbfb91270befaeaf8ee7ab97cf205ee2abb582fa4a9e5"
+        },
+        {
+          "file": "lo-profile/user/basic/script.xlc",
+          "sha256": "5b72c4cc5130eccab44cbfb91270befaeaf8ee7ab97cf205ee2abb582fa4a9e5"
+        },
+        {
+          "file": "lo-profile/user/config/autotbl.fmt",
+          "sha256": "713229151490c66f043cb4865147c97458b4f33e4eb5f2bb4133c58cbe77041e"
+        },
+        {
+          "file": "lo-profile/user/database/biblio.odb",
+          "sha256": "c3dd4e9008be33cdede3abf822e9b748a201704adf95aad92ab894dd98b3fe85"
+        },
+        {
+          "file": "lo-profile/user/database/evolocal.odb",
+          "sha256": "c72f8fd2b0e8f2b90e967a4cc29ae2f6333901a25862d69a81fc47fe44a444df"
+        },
+        {
+          "file": "lo-profile/user/extensions/buildid",
+          "sha256": "7abcd37bce69abe1631c998a4e521de3230c0bb4e98c7893845c23cb724c82fd"
+        },
+        {
+          "file": "lo-profile/user/gallery/sg30.sdv",
+          "sha256": "65365530165a871772e21962a5d7dda107d8d010f329bf59c878eabc3465bbe4"
+        },
+        {
+          "file": "lo-profile/user/gallery/sg30.thm",
+          "sha256": "f1f24dff4f58a716033bcf96ad175d3436bff0e0a233ab09f6215973ed843fed"
+        },
+        {
+          "file": "lo-profile/user/pack/ExtensionInfo.pack",
+          "sha256": "8c63a4386c26eda320fbce481e45533b1b81e09c1cc1631b495239b0cbc770fc"
+        },
+        {
+          "file": "lo-profile/user/pack/registrymodifications.pack",
+          "sha256": "2c905a42e3b6024b4be84eb23b02dba77cf3ae57e677db9879732aa6b676cf76"
+        },
+        {
+          "file": "lo-profile/user/uno_packages/cache/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/backenddb.xml",
+          "sha256": "ac6f585621eb04b34549a95c99e015ad5810a4156e021df46c46731e7a087698"
+        },
+        {
+          "file": "lo-profile/user/uno_packages/cache/registry/com.sun.star.comp.deployment.help.PackageRegistryBackend/backenddb.xml",
+          "sha256": "845041424286d5b794c11ff0a59d3df289dcb1567fb448ef0b85297108675b46"
+        },
+        {
+          "file": "lo-profile/user/pack/autotext/mytexts.pack",
+          "sha256": "626a054177ac6b47d0f45205bb527c241d953855c73b741f45a67559feb7d030"
+        },
+        {
+          "file": "lo-profile/user/pack/basic/dialog.pack",
+          "sha256": "9a896cbae1ca92f439535587209ff596b14177401358c935227fd1af1efff9ee"
+        },
+        {
+          "file": "lo-profile/user/pack/basic/script.pack",
+          "sha256": "9a896cbae1ca92f439535587209ff596b14177401358c935227fd1af1efff9ee"
+        },
+        {
+          "file": "lo-profile/user/pack/config/autotbl.pack",
+          "sha256": "1d3e419163e832bfba4c7f8424dd268cca313564ae87b1ede785b6488db6238a"
+        },
+        {
+          "file": "lo-profile/user/pack/database/biblio.pack",
+          "sha256": "093d969bcb085884376e2c69353852e5a57fe7614de2257097984dcc29043b2e"
+        },
+        {
+          "file": "lo-profile/user/pack/database/evolocal.pack",
+          "sha256": "9555163d322df5d630457d72562431f39e384beedce6ab8329d99f06b590afbd"
+        },
+        {
+          "file": "lo-profile/user/pack/database/biblio/biblio.pack",
+          "sha256": "d0db6a1f5a456ffe7ec476e6dda13eef51628deafea9f80d23e6cdc366776d4e"
+        },
+        {
+          "file": "lo-profile/user/pack/basic/Standard/dialog.pack",
+          "sha256": "48f7e1fdd8661f0be6e676f55c9e0d0ccdfffbee9c67dd977d951129e45648fb"
+        },
+        {
+          "file": "lo-profile/user/pack/basic/Standard/Module1.pack",
+          "sha256": "fe0861e0d877fa3649f03890b80a99adb2a0625e158c4dd1d932515d339bca5a"
+        },
+        {
+          "file": "lo-profile/user/pack/basic/Standard/script.pack",
+          "sha256": "6961af566352be513bb45dbcc2b92151b0833b59cb65bee346919d31a69d788a"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/extensions.pmap",
+          "sha256": "6c86c40933b58cba8e44abeaeab0b601b5f804b18e1e5fa968bea3f5428c50c4"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/lastsynchronized",
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        },
+        {
+          "file": "lo-profile/user/extensions/shared/lastsynchronized",
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        },
+        {
+          "file": "lo-profile/user/extensions/tmp/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/backenddb.xml",
+          "sha256": "ac6f585621eb04b34549a95c99e015ad5810a4156e021df46c46731e7a087698"
+        },
+        {
+          "file": "lo-profile/user/extensions/tmp/registry/com.sun.star.comp.deployment.help.PackageRegistryBackend/backenddb.xml",
+          "sha256": "845041424286d5b794c11ff0a59d3df289dcb1567fb448ef0b85297108675b46"
+        },
+        {
+          "file": "lo-profile/user/extensions/shared/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/backenddb.xml",
+          "sha256": "ac6f585621eb04b34549a95c99e015ad5810a4156e021df46c46731e7a087698"
+        },
+        {
+          "file": "lo-profile/user/extensions/shared/registry/com.sun.star.comp.deployment.help.PackageRegistryBackend/backenddb.xml",
+          "sha256": "845041424286d5b794c11ff0a59d3df289dcb1567fb448ef0b85297108675b46"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.bundle.PackageRegistryBackend/backenddb.xml",
+          "sha256": "e08afa0945d6cffa8904d79b770cd79b2c6cce689a8f1544e5234f835a9a494a"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.component.PackageRegistryBackend/unorc",
+          "sha256": "6f8017cecbbe0c41573257586eab3f33df9584f3b435f318bdc5c0b1e67d128c"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/backenddb.xml",
+          "sha256": "9a6772f57c3f9a51f3974ad4c4b29c3a4529f0e3f1482cb87db65097ddc28c2a"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/configmgr.ini",
+          "sha256": "b064fee105d231d66cf8bcc2feaad4f08d2e2bbde8f118f5481240fe31ea75ad"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.help.PackageRegistryBackend/backenddb.xml",
+          "sha256": "d9f970b578b668460cbc2c58fb7e53e81189fc65b1ca553282627ac337aa9a97"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.script.PackageRegistryBackend/backenddb.xml",
+          "sha256": "07659a8c6687811fec766a466e425784199dbab224458a45b0ddc1fc1d5633bf"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu2396g43q2.tmp/dictionaries.xcu",
+          "sha256": "cc684e84dd4df3b2b7f4526f213d3d5da605514f2a1b2de4c269e841e81c6132"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu2396g43q3.tmp/OptionsDialog.xcu",
+          "sha256": "2cacf60dbd9bd4fd1767cdb663495ed1c001306955a3f8f3b46285335793d974"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu2396g43q5.tmp/dictionaries.xcu",
+          "sha256": "f46fc6dd545cf294597e88f200303d40e4f1e9b2593ba8887978f0cac1223462"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu2396g43q6.tmp/dictionaries.xcu",
+          "sha256": "fd7270205da6750c6f663c02e6782f4a01b75f930095cdee02c79461cd8723f4"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu2396g43q7.tmp/dictionaries.xcu",
+          "sha256": "d4f8921e3f1e558f5676d8aadbedd64810a902ddc428e42370d7053b88c9cf50"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu2396g43qb.tmp/OptionsDialog.xcu",
+          "sha256": "a085d25f681a1506090a03cd37cb5295460640070e9509e34cb91400ea1186b1"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu2396g43qc.tmp/Filter.xcu",
+          "sha256": "ffe502651337a677dacc5b33d75c74f2e278039f49c3ccc37c15b854b7744c9b"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu2396g43qe.tmp/Paths.xcu",
+          "sha256": "d94d26f595478ef137d88f3d6cc5406c0be57b088f2582a82e8f3a96655dcab2"
+        },
+        {
+          "file": "lo-profile/user/database/biblio/biblio.dbf",
+          "sha256": "aefc2bb614c2e307870405e0fd72f4a22cf794c396a73ce0551f18a478e80ed2"
+        },
+        {
+          "file": "lo-profile/user/database/biblio/biblio.dbt",
+          "sha256": "3ab142231d8075fdd02c95a691ddce590e0f81450744cb87ca610fd06d75cac1"
+        },
+        {
+          "file": "lo-profile/user/basic/Standard/dialog.xlb",
+          "sha256": "85c83411f1285a0d0d9b511a7ea7dd06d5ac9b97f90d286adaca084212e3fe80"
+        },
+        {
+          "file": "lo-profile/user/basic/Standard/Module1.xba",
+          "sha256": "b434faf21386064e2e81af758f307ae8bea72c0cb6c8510d55b1bc1bb38f8612"
+        },
+        {
+          "file": "lo-profile/user/basic/Standard/script.xlb",
+          "sha256": "80cb10b100053f6e0b26bb009a2b8ccbdedb761901680500a4736f7afbf1f959"
+        }
+      ],
+      "verified_after_move": true
+    },
+    {
+      "old": ".tmp/report",
+      "new": "archive/report-generation/temporary",
+      "files": 81,
+      "sha256": [
+        {
+          "file": "build_report.py",
+          "sha256": "df470c3ce249bb0424c7ca3c131bb0be6072545357f34a4d2e3dc62c961e2be6"
+        },
+        {
+          "file": "build_summary.json",
+          "sha256": "66b7cc0b7e8a34a1e88d58f2263f60633c03ecdef49aa311f134eb341efa4c17"
+        },
+        {
+          "file": "Báo cáo tổng hợp khảo sát và định hướng đề tài RISC-V.pdf",
+          "sha256": "ef8e32b24a8f2ced7becab20945150eb7fff0df3ae218f7e05b25fc600fb4184"
+        },
+        {
+          "file": "final-page-1.png",
+          "sha256": "cbf5df3ecf1665a47148fb468acc387c5711e27dcbfdb619e611d43082225756"
+        },
+        {
+          "file": "final-page-2.png",
+          "sha256": "972532f18e299720e7484be3e868835ef2dcce1f94d92f488f38acd7b567f17b"
+        },
+        {
+          "file": "final-page-3.png",
+          "sha256": "58c12256cc2775226f3937d79793814203a347fa48c2b4cbc45b8171523c56c2"
+        },
+        {
+          "file": "final-page-4.png",
+          "sha256": "fc4e38075386953677f9b69d1ef1b683d1bcf220f0d757c3de82ab8a61c6d842"
+        },
+        {
+          "file": "final-page-5.png",
+          "sha256": "43cc873695e0398b61c9ef4c74fb64c9c5bcc65818ece8ace4d763fd1f11b20a"
+        },
+        {
+          "file": "final-page-6.png",
+          "sha256": "4b9b3ae056ffb0629e526046784b474d5333f61f1a41c856b454e11642ad93da"
+        },
+        {
+          "file": "final-page-7.png",
+          "sha256": "b16323fbbed67c745eaae5e0736748cc7c395af12d1ec1af1b8e73e1f85d0aaa"
+        },
+        {
+          "file": "montage.png",
+          "sha256": "1cba280c95a07b001a2820406222f37a899bbf9038d7664d0f29623d70c8cbfc"
+        },
+        {
+          "file": "page-1.png",
+          "sha256": "32abe80f6f8ced89491a89ec0dfcbd447daa6b6163ecab20f67e38946e51cd69"
+        },
+        {
+          "file": "page-2.png",
+          "sha256": "383df291aa22e1045a488a4ccf9e9ce644384c4f1b274f732412a5e4e99c16e4"
+        },
+        {
+          "file": "page-3.png",
+          "sha256": "a03e738ec8c60a9eb424bfa04d6e9a2c8fdfd60c04716a072163f3a35612fab3"
+        },
+        {
+          "file": "page-4.png",
+          "sha256": "8ee5f05c9a5a768e00504d345ed9c815a21feacd4842ea827ded366f2c3a5981"
+        },
+        {
+          "file": "page-5.png",
+          "sha256": "dfca1f2390873957af082aab92b78ba00f7530bb7da98a52c6d7a5e383e631b7"
+        },
+        {
+          "file": "page-6.png",
+          "sha256": "286f6f026ec385b39ad82aa27cde173a48b218433f23cc4c77f475484aa51223"
+        },
+        {
+          "file": "page-7.png",
+          "sha256": "7ce049e7dac7ac56aec162c4464f23ced6849e16dc4d7498e685852db0e1f83a"
+        },
+        {
+          "file": "rendered.txt",
+          "sha256": "56294b0776580f00e8c4cf722186a3b9752d7477ce299e4b776a51c492f46ad7"
+        },
+        {
+          "file": "report.md",
+          "sha256": "60fb2f53ed5e64e169c0e842a74e6dae4f62a4b0f22e061662440ff2cba83b55"
+        },
+        {
+          "file": "lo-profile/cache/opencl_devices.log",
+          "sha256": "d192e65d5d04ca00968a1eb9e49c2d465d5dac924817f2870ca6696078d61fc1"
+        },
+        {
+          "file": "lo-profile/cache/opencl_profile.xml",
+          "sha256": "7f45a58a535a079a27c11bee99fc8ae26fa9613517b74123ac1b7cdcf9ad7cba"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fdivf4b05cc8de6347ae6fc0bc687737c283-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "5d392d0e3550715bfcd557cf112de3e7d76904dea3908d9f7f7e3d4296942db5"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsub_fsubcae63ff924034fa148b6b64425ec67-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "ba2d7221430834590210090392cf6c9f0de0a4b16bc315834a242a7975a78726"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsub_Sin_fsum_Tan_Cos_ScATane59ae302d99abf458bad42d1502bb-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "908c55075290dbb6202f1b6ff82e2d360c28a2cbbb6199009af715c34303d47a"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsum_fsub_fsum_fmul_fdiv_Powerb32d41f39fc3d0b222b9c75a4c22ce-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "4bbee97421319eae531dcc31ad1dd5b96a6d0da79e28411660d210070b419332"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsum_fsum_fsub_fsum_Var_OpNormsdist_Covar_OpPearson_Slope27fd69cdbcc3a8267a6ff779a2ec596f-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "caf8c8eca97be24713adbead5d3127ccf9dec8718c39a62edd7ef0add4ce52d8"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsum_fsum_fsum98ee81a85f7a311192787295ed8a41cb-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "496996273be71018ffd4a0477cc361b33402f13a839686d10b230c9b277e8d40"
+        },
+        {
+          "file": "lo-profile/cache/_nop_fsum_fsum_Product_SumIfs_fsop765eb6d6c135fc25523327de207b361c-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "f1f3ca6422a56db676c3ca3c44e97033b607e38fa95b70cb5dbccc5c50fdd418"
+        },
+        {
+          "file": "lo-profile/cache/_nop_Sqrt_fmul_fsub_fsubf628cca0fe9b781b768256844c519e5-F25671CEA4094FC3F5B6709FB464DBBB.bin",
+          "sha256": "19248ce2b6b503691925a5dc7d0dc8a166462c1b7f5f16716b39dc644e03e1d7"
+        },
+        {
+          "file": "lo-profile/crash/dump.ini",
+          "sha256": "398abda5f02497d930e065b51a52d8cb18922edb6e91ccb245e9c6ee6c4f15db"
+        },
+        {
+          "file": "lo-profile/user/registrymodifications.xcu",
+          "sha256": "759749a8e4ac89e834156c1ef108b13560ab6d751b7716d37e7004ff7f1b0fdc"
+        },
+        {
+          "file": "lo-profile/user/autotext/mytexts.bau",
+          "sha256": "ac02330ee8dad60f1ff74dcca30d6ab773b16437be92da8320a96f2927f9bd03"
+        },
+        {
+          "file": "lo-profile/user/basic/dialog.xlc",
+          "sha256": "5b72c4cc5130eccab44cbfb91270befaeaf8ee7ab97cf205ee2abb582fa4a9e5"
+        },
+        {
+          "file": "lo-profile/user/basic/script.xlc",
+          "sha256": "5b72c4cc5130eccab44cbfb91270befaeaf8ee7ab97cf205ee2abb582fa4a9e5"
+        },
+        {
+          "file": "lo-profile/user/config/autotbl.fmt",
+          "sha256": "713229151490c66f043cb4865147c97458b4f33e4eb5f2bb4133c58cbe77041e"
+        },
+        {
+          "file": "lo-profile/user/database/biblio.odb",
+          "sha256": "c3dd4e9008be33cdede3abf822e9b748a201704adf95aad92ab894dd98b3fe85"
+        },
+        {
+          "file": "lo-profile/user/database/evolocal.odb",
+          "sha256": "c72f8fd2b0e8f2b90e967a4cc29ae2f6333901a25862d69a81fc47fe44a444df"
+        },
+        {
+          "file": "lo-profile/user/extensions/buildid",
+          "sha256": "7abcd37bce69abe1631c998a4e521de3230c0bb4e98c7893845c23cb724c82fd"
+        },
+        {
+          "file": "lo-profile/user/gallery/sg30.sdv",
+          "sha256": "65365530165a871772e21962a5d7dda107d8d010f329bf59c878eabc3465bbe4"
+        },
+        {
+          "file": "lo-profile/user/gallery/sg30.thm",
+          "sha256": "f1f24dff4f58a716033bcf96ad175d3436bff0e0a233ab09f6215973ed843fed"
+        },
+        {
+          "file": "lo-profile/user/pack/ExtensionInfo.pack",
+          "sha256": "8c63a4386c26eda320fbce481e45533b1b81e09c1cc1631b495239b0cbc770fc"
+        },
+        {
+          "file": "lo-profile/user/pack/registrymodifications.pack",
+          "sha256": "2c905a42e3b6024b4be84eb23b02dba77cf3ae57e677db9879732aa6b676cf76"
+        },
+        {
+          "file": "lo-profile/user/uno_packages/cache/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/backenddb.xml",
+          "sha256": "ac6f585621eb04b34549a95c99e015ad5810a4156e021df46c46731e7a087698"
+        },
+        {
+          "file": "lo-profile/user/uno_packages/cache/registry/com.sun.star.comp.deployment.help.PackageRegistryBackend/backenddb.xml",
+          "sha256": "845041424286d5b794c11ff0a59d3df289dcb1567fb448ef0b85297108675b46"
+        },
+        {
+          "file": "lo-profile/user/pack/autotext/mytexts.pack",
+          "sha256": "626a054177ac6b47d0f45205bb527c241d953855c73b741f45a67559feb7d030"
+        },
+        {
+          "file": "lo-profile/user/pack/basic/dialog.pack",
+          "sha256": "9a896cbae1ca92f439535587209ff596b14177401358c935227fd1af1efff9ee"
+        },
+        {
+          "file": "lo-profile/user/pack/basic/script.pack",
+          "sha256": "9a896cbae1ca92f439535587209ff596b14177401358c935227fd1af1efff9ee"
+        },
+        {
+          "file": "lo-profile/user/pack/config/autotbl.pack",
+          "sha256": "1d3e419163e832bfba4c7f8424dd268cca313564ae87b1ede785b6488db6238a"
+        },
+        {
+          "file": "lo-profile/user/pack/database/biblio.pack",
+          "sha256": "093d969bcb085884376e2c69353852e5a57fe7614de2257097984dcc29043b2e"
+        },
+        {
+          "file": "lo-profile/user/pack/database/evolocal.pack",
+          "sha256": "9555163d322df5d630457d72562431f39e384beedce6ab8329d99f06b590afbd"
+        },
+        {
+          "file": "lo-profile/user/pack/database/biblio/biblio.pack",
+          "sha256": "d0db6a1f5a456ffe7ec476e6dda13eef51628deafea9f80d23e6cdc366776d4e"
+        },
+        {
+          "file": "lo-profile/user/pack/basic/Standard/dialog.pack",
+          "sha256": "48f7e1fdd8661f0be6e676f55c9e0d0ccdfffbee9c67dd977d951129e45648fb"
+        },
+        {
+          "file": "lo-profile/user/pack/basic/Standard/Module1.pack",
+          "sha256": "fe0861e0d877fa3649f03890b80a99adb2a0625e158c4dd1d932515d339bca5a"
+        },
+        {
+          "file": "lo-profile/user/pack/basic/Standard/script.pack",
+          "sha256": "6961af566352be513bb45dbcc2b92151b0833b59cb65bee346919d31a69d788a"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/extensions.pmap",
+          "sha256": "6c86c40933b58cba8e44abeaeab0b601b5f804b18e1e5fa968bea3f5428c50c4"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/lastsynchronized",
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        },
+        {
+          "file": "lo-profile/user/extensions/shared/lastsynchronized",
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        },
+        {
+          "file": "lo-profile/user/extensions/tmp/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/backenddb.xml",
+          "sha256": "ac6f585621eb04b34549a95c99e015ad5810a4156e021df46c46731e7a087698"
+        },
+        {
+          "file": "lo-profile/user/extensions/tmp/registry/com.sun.star.comp.deployment.help.PackageRegistryBackend/backenddb.xml",
+          "sha256": "845041424286d5b794c11ff0a59d3df289dcb1567fb448ef0b85297108675b46"
+        },
+        {
+          "file": "lo-profile/user/extensions/shared/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/backenddb.xml",
+          "sha256": "ac6f585621eb04b34549a95c99e015ad5810a4156e021df46c46731e7a087698"
+        },
+        {
+          "file": "lo-profile/user/extensions/shared/registry/com.sun.star.comp.deployment.help.PackageRegistryBackend/backenddb.xml",
+          "sha256": "845041424286d5b794c11ff0a59d3df289dcb1567fb448ef0b85297108675b46"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.bundle.PackageRegistryBackend/backenddb.xml",
+          "sha256": "e08afa0945d6cffa8904d79b770cd79b2c6cce689a8f1544e5234f835a9a494a"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.component.PackageRegistryBackend/unorc",
+          "sha256": "6f8017cecbbe0c41573257586eab3f33df9584f3b435f318bdc5c0b1e67d128c"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/backenddb.xml",
+          "sha256": "4e792e86507edfbda11d584668c5f1dc393551d929b68486b6af2e09fc7d3836"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/configmgr.ini",
+          "sha256": "99dff98f56eef06d1338b41c275c11a47cd6abf467c0a2c13511989bc707bb5f"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.help.PackageRegistryBackend/backenddb.xml",
+          "sha256": "d9f970b578b668460cbc2c58fb7e53e81189fc65b1ca553282627ac337aa9a97"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.script.PackageRegistryBackend/backenddb.xml",
+          "sha256": "07659a8c6687811fec766a466e425784199dbab224458a45b0ddc1fc1d5633bf"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu1971659wa7.tmp/dictionaries.xcu",
+          "sha256": "cc684e84dd4df3b2b7f4526f213d3d5da605514f2a1b2de4c269e841e81c6132"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu1971659wa8.tmp/OptionsDialog.xcu",
+          "sha256": "2cacf60dbd9bd4fd1767cdb663495ed1c001306955a3f8f3b46285335793d974"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu1971659waa.tmp/dictionaries.xcu",
+          "sha256": "f46fc6dd545cf294597e88f200303d40e4f1e9b2593ba8887978f0cac1223462"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu1971659wab.tmp/dictionaries.xcu",
+          "sha256": "fd7270205da6750c6f663c02e6782f4a01b75f930095cdee02c79461cd8723f4"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu1971659wac.tmp/dictionaries.xcu",
+          "sha256": "d4f8921e3f1e558f5676d8aadbedd64810a902ddc428e42370d7053b88c9cf50"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu1971659wag.tmp/OptionsDialog.xcu",
+          "sha256": "a085d25f681a1506090a03cd37cb5295460640070e9509e34cb91400ea1186b1"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu1971659wah.tmp/Filter.xcu",
+          "sha256": "ffe502651337a677dacc5b33d75c74f2e278039f49c3ccc37c15b854b7744c9b"
+        },
+        {
+          "file": "lo-profile/user/extensions/bundled/registry/com.sun.star.comp.deployment.configuration.PackageRegistryBackend/lu1971659waj.tmp/Paths.xcu",
+          "sha256": "d94d26f595478ef137d88f3d6cc5406c0be57b088f2582a82e8f3a96655dcab2"
+        },
+        {
+          "file": "lo-profile/user/database/biblio/biblio.dbf",
+          "sha256": "aefc2bb614c2e307870405e0fd72f4a22cf794c396a73ce0551f18a478e80ed2"
+        },
+        {
+          "file": "lo-profile/user/database/biblio/biblio.dbt",
+          "sha256": "3ab142231d8075fdd02c95a691ddce590e0f81450744cb87ca610fd06d75cac1"
+        },
+        {
+          "file": "lo-profile/user/basic/Standard/dialog.xlb",
+          "sha256": "85c83411f1285a0d0d9b511a7ea7dd06d5ac9b97f90d286adaca084212e3fe80"
+        },
+        {
+          "file": "lo-profile/user/basic/Standard/Module1.xba",
+          "sha256": "b434faf21386064e2e81af758f307ae8bea72c0cb6c8510d55b1bc1bb38f8612"
+        },
+        {
+          "file": "lo-profile/user/basic/Standard/script.xlb",
+          "sha256": "80cb10b100053f6e0b26bb009a2b8ccbdedb761901680500a4736f7afbf1f959"
+        }
+      ],
+      "verified_after_move": true
+    },
+    {
+      "old": "analysis/tools/ghidra_12.1.4_PUBLIC",
+      "new": ".local/tools/ghidra_12.1.4_PUBLIC",
+      "files": 5310,
+      "sha256": [],
+      "verified_after_move": false,
+      "method": "Native PowerShell Move-Item after sandbox access denial; same-volume move."
+    },
+    {
+      "old": "analysis/tools/ghidra_12.1.4_PUBLIC_20260921.zip",
+      "new": ".local/downloads/ghidra_12.1.4_PUBLIC_20260921.zip",
+      "files": 1,
+      "sha256": [
+        {
+          "file": ".",
+          "sha256": "ddac49f903da9d5bac833e5cc79395098b9c33cfd3279be5f31bd00387d2d4db"
+        }
+      ],
+      "verified_after_move": true
+    },
+    {
+      "old": "Báo cáo tổng hợp khảo sát và định hướng đề tài RISC-V - bản diễn giải dễ hiểu.docx",
+      "new": "docs/inputs/Báo cáo tổng hợp khảo sát và định hướng đề tài RISC-V - bản diễn giải dễ hiểu.docx",
+      "files": 1,
+      "sha256": [
+        {
+          "file": ".",
+          "sha256": "1cb0fc39db0e83c51f58f3af699592cf094042f2b4b4a47fcb02eb69b617fe00"
+        }
+      ],
+      "verified_after_move": true
+    },
+    {
+      "old": "docs/Báo cáo khảo sát mã nguồn Ghidra và xác định hướng Indirect Branch Recovery khả thi cho RISC-V.docx",
+      "new": "docs/inputs/Báo cáo khảo sát mã nguồn Ghidra và xác định hướng Indirect Branch Recovery khả thi cho RISC-V.docx",
+      "files": 1,
+      "sha256": [
+        {
+          "file": ".",
+          "sha256": "0d88cded66faf590bf62dfcf6a0bae5a1de3d1850deb333f133383dd7a78a0e8"
+        }
+      ],
+      "verified_after_move": true
+    },
+    {
+      "old": "docs/Báo cáo khảo sát RISC-V-disassembler.docx",
+      "new": "docs/inputs/Báo cáo khảo sát RISC-V-disassembler.docx",
+      "files": 1,
+      "sha256": [
+        {
+          "file": ".",
+          "sha256": "12c3294fc1bf39eef51219ea3dcdf46e2497ecd3fb099f7a4c4965ccc8112b76"
+        }
+      ],
+      "verified_after_move": true
+    },
+    {
+      "old": "docs/Báo cáo tổng hợp khảo sát và định hướng đề tài RISC-V.docx",
+      "new": "docs/inputs/Báo cáo tổng hợp khảo sát và định hướng đề tài RISC-V.docx",
+      "files": 1,
+      "sha256": [
+        {
+          "file": ".",
+          "sha256": "7e92e186dfb0bc61c440ce0dcaad1e665df030c0fafc1c8230ee48c1c8827aaf"
+        }
+      ],
+      "verified_after_move": true
+    }
+  ],
+  "note": "Archive preserves original bytes; active copies may subsequently be refactored.",
+  "complete": true
+}

@@ -1,0 +1,379 @@
+[
+  {
+    "name": "T0_table",
+    "sha256": "520fe424af5a466ce7746b567b1fb3445753ff3ac5483513b83f98e16387b19c",
+    "site": "0x10020",
+    "status": "PASS_FINITE_INPUT_PARTITION",
+    "input_values_each_register": [
+      0,
+      1,
+      2,
+      3,
+      4294967295
+    ],
+    "runs": 25,
+    "observed": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "early_returns": 10,
+    "witnesses": [
+      {
+        "input": [
+          0,
+          0
+        ],
+        "target": "0x10060",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10010",
+          "0x10014",
+          "0x10018",
+          "0x1001c",
+          "0x10020"
+        ]
+      },
+      {
+        "input": [
+          1,
+          0
+        ],
+        "target": "0x10080",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10010",
+          "0x10014",
+          "0x10018",
+          "0x1001c",
+          "0x10020"
+        ]
+      },
+      {
+        "input": [
+          2,
+          0
+        ],
+        "target": "0x100a0",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10010",
+          "0x10014",
+          "0x10018",
+          "0x1001c",
+          "0x10020"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "T1_phi2",
+    "sha256": "df777de63a4c41447a71acad4c344a18d27eea0604e0048b034d947ac37a072c",
+    "site": "0x10018",
+    "status": "PASS_FINITE_INPUT_PARTITION",
+    "input_values_each_register": [
+      0,
+      1,
+      2,
+      3,
+      4294967295
+    ],
+    "runs": 25,
+    "observed": [
+      "0x10060",
+      "0x10080"
+    ],
+    "early_returns": 0,
+    "witnesses": [
+      {
+        "input": [
+          0,
+          0
+        ],
+        "target": "0x10060",
+        "trace": [
+          "0x10000",
+          "0x10010",
+          "0x10014",
+          "0x10018"
+        ]
+      },
+      {
+        "input": [
+          1,
+          0
+        ],
+        "target": "0x10080",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10008",
+          "0x1000c",
+          "0x10018"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "T2_phi3",
+    "sha256": "f8727c4315e0cf8ce520fe7b4af6e7425177b45dcf3f8b942417a48b6dfc6968",
+    "site": "0x10028",
+    "status": "PASS_FINITE_INPUT_PARTITION",
+    "input_values_each_register": [
+      0,
+      1,
+      2,
+      3,
+      4294967295
+    ],
+    "runs": 25,
+    "observed": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "early_returns": 0,
+    "witnesses": [
+      {
+        "input": [
+          0,
+          0
+        ],
+        "target": "0x10060",
+        "trace": [
+          "0x10000",
+          "0x10014",
+          "0x10018",
+          "0x1001c",
+          "0x10028"
+        ]
+      },
+      {
+        "input": [
+          1,
+          0
+        ],
+        "target": "0x10080",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10020",
+          "0x10024",
+          "0x10028"
+        ]
+      },
+      {
+        "input": [
+          1,
+          1
+        ],
+        "target": "0x100a0",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10008",
+          "0x1000c",
+          "0x10010",
+          "0x10028"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "T3_nested",
+    "sha256": "2ec157e4b0abff4dc9ddd8a23d2606fac2de33d97a49dccd8170c461437380d5",
+    "site": "0x1002c",
+    "status": "PASS_FINITE_INPUT_PARTITION",
+    "input_values_each_register": [
+      0,
+      1,
+      2,
+      3,
+      4294967295
+    ],
+    "runs": 25,
+    "observed": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "early_returns": 0,
+    "witnesses": [
+      {
+        "input": [
+          1,
+          0
+        ],
+        "target": "0x10060",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10014",
+          "0x10018",
+          "0x1001c",
+          "0x10020",
+          "0x1002c"
+        ]
+      },
+      {
+        "input": [
+          1,
+          1
+        ],
+        "target": "0x10080",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10008",
+          "0x1000c",
+          "0x10010",
+          "0x1001c",
+          "0x10020",
+          "0x1002c"
+        ]
+      },
+      {
+        "input": [
+          0,
+          0
+        ],
+        "target": "0x100a0",
+        "trace": [
+          "0x10000",
+          "0x10024",
+          "0x10028",
+          "0x1002c"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "T4_phi3_affine",
+    "sha256": "e618882d397656bc007ee07a40fd0b9489582cb8bca4e693e9d87e54cd049e08",
+    "site": "0x10030",
+    "status": "PASS_FINITE_INPUT_PARTITION",
+    "input_values_each_register": [
+      0,
+      1,
+      2,
+      3,
+      4294967295
+    ],
+    "runs": 25,
+    "observed": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "early_returns": 0,
+    "witnesses": [
+      {
+        "input": [
+          0,
+          0
+        ],
+        "target": "0x10060",
+        "trace": [
+          "0x10000",
+          "0x10014",
+          "0x10018",
+          "0x1001c",
+          "0x10028",
+          "0x1002c",
+          "0x10030"
+        ]
+      },
+      {
+        "input": [
+          1,
+          0
+        ],
+        "target": "0x10080",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10020",
+          "0x10024",
+          "0x10028",
+          "0x1002c",
+          "0x10030"
+        ]
+      },
+      {
+        "input": [
+          1,
+          1
+        ],
+        "target": "0x100a0",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10008",
+          "0x1000c",
+          "0x10010",
+          "0x10028",
+          "0x1002c",
+          "0x10030"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "T7_unknown",
+    "sha256": "889752f7fd77bd524f793a62c292c1b8fc68e41f87c0e5285912ed286168d04c",
+    "site": "0x10004",
+    "status": "UNKNOWN_NOT_EMPTY_GROUND_TRUTH",
+    "input_values_each_register": [
+      0,
+      1,
+      2,
+      3,
+      4294967295
+    ],
+    "runs": 25,
+    "observed": [
+      "0x0",
+      "0x2",
+      "0xfffffffe"
+    ],
+    "early_returns": 0,
+    "witnesses": [
+      {
+        "input": [
+          0,
+          0
+        ],
+        "target": "0x0",
+        "trace": [
+          "0x10000",
+          "0x10004"
+        ]
+      },
+      {
+        "input": [
+          2,
+          0
+        ],
+        "target": "0x2",
+        "trace": [
+          "0x10000",
+          "0x10004"
+        ]
+      },
+      {
+        "input": [
+          4294967295,
+          0
+        ],
+        "target": "0xfffffffe",
+        "trace": [
+          "0x10000",
+          "0x10004"
+        ]
+      }
+    ]
+  }
+]

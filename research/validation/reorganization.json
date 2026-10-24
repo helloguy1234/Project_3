@@ -1,0 +1,236 @@
+{
+  "checked_utc": "2026-10-18T08:08:15.933255+00:00",
+  "workspace_integrity": {
+    "relocated_file_hashes_checked": 456,
+    "input_docx_unchanged": 4,
+    "historical_artifacts_checked": 87,
+    "already_absent_before_reorganization": [
+      "skill.md"
+    ],
+    "template_files_unchanged": 25,
+    "chapter1_unchanged": true
+  },
+  "runs": {
+    "replay-12.0.4": {
+      "directory": "runs/reorganization-replay-12.0.4",
+      "status": "PASS",
+      "measurement": "ARCHIVED_EXPORT_REPLAY",
+      "version": "12.0.4",
+      "revision": "e40ed13014025f82488b1f8f7bca566894ac376b",
+      "baseline_matches_published": true,
+      "cases": 6,
+      "t3_baseline_targets": [
+        "0x10080",
+        "0x100a0"
+      ],
+      "t3_evaluator_targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "negative_checks": {
+        "k2_nested": {
+          "status": "REFUSED",
+          "reason": "SET_LIMIT",
+          "targets": [],
+          "visited": 13
+        },
+        "budget1_nested": {
+          "status": "REFUSED",
+          "reason": "BUDGET",
+          "targets": [],
+          "visited": 2
+        },
+        "cycle": {
+          "status": "REFUSED",
+          "reason": "CYCLE",
+          "targets": [],
+          "visited": 1
+        }
+      },
+      "executed_source_hashes": {
+        "benchmarks/rv32i-edgecases/manifest.json": "0900afb8529faa3ea232c3182d21e2f0a0b4bd9cd5bf038f92761d8ad6bb86f2",
+        "benchmarks/generators/rv32i_edgecases.py": "ac2619ca81f1c0117769fae87a6733d93a046976c28f2b8fa242c6b99fc76e25",
+        "benchmarks/harness/verify_rv32i.py": "59b98ff71d6063db86b1cac36d7b49f1e62f207fbe5d677f98e8dffff0e80f43",
+        "benchmarks/harness/runner.py": "f21a656f4aa6cddf655e25e829fa87e5d74faaa6f5d39c75950c8b3a9b08e725",
+        "benchmarks/harness/cfr.py": "78ef88fa3449a091e28b399011ab3ab26a880dfd9c7bdf752a3e39f96df3901b",
+        "src/riscv_recovery/finite_set.py": "c93dc47725b731aeb77badabade60ab1b27c8c5bf2c2aecf20c3830d2b934e9b",
+        "tools/ghidra/DumpRecovery.java": "6091983a239a6d82fc0daec15837ecf00e3a741d2cf183a37451b9f25cc6a5ce"
+      }
+    },
+    "replay-12.1.4": {
+      "directory": "runs/reorganization-replay-12.1.4",
+      "status": "PASS",
+      "measurement": "ARCHIVED_EXPORT_REPLAY",
+      "version": "12.1.4",
+      "revision": "8b6bbb857accdfa20dc5b2f5dea471178c2e9fbc",
+      "baseline_matches_published": true,
+      "cases": 6,
+      "t3_baseline_targets": [
+        "0x10080",
+        "0x100a0"
+      ],
+      "t3_evaluator_targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "negative_checks": {
+        "k2_nested": {
+          "status": "REFUSED",
+          "reason": "SET_LIMIT",
+          "targets": [],
+          "visited": 13
+        },
+        "budget1_nested": {
+          "status": "REFUSED",
+          "reason": "BUDGET",
+          "targets": [],
+          "visited": 2
+        },
+        "cycle": {
+          "status": "REFUSED",
+          "reason": "CYCLE",
+          "targets": [],
+          "visited": 1
+        }
+      },
+      "executed_source_hashes": {
+        "benchmarks/rv32i-edgecases/manifest.json": "0900afb8529faa3ea232c3182d21e2f0a0b4bd9cd5bf038f92761d8ad6bb86f2",
+        "benchmarks/generators/rv32i_edgecases.py": "ac2619ca81f1c0117769fae87a6733d93a046976c28f2b8fa242c6b99fc76e25",
+        "benchmarks/harness/verify_rv32i.py": "59b98ff71d6063db86b1cac36d7b49f1e62f207fbe5d677f98e8dffff0e80f43",
+        "benchmarks/harness/runner.py": "f21a656f4aa6cddf655e25e829fa87e5d74faaa6f5d39c75950c8b3a9b08e725",
+        "benchmarks/harness/cfr.py": "5963a64e1c5512c3f0fd501c6b9cfa7c35789a4d834587187ccb280f9d58c1a8",
+        "src/riscv_recovery/finite_set.py": "c93dc47725b731aeb77badabade60ab1b27c8c5bf2c2aecf20c3830d2b934e9b",
+        "tools/ghidra/DumpRecovery.java": "6091983a239a6d82fc0daec15837ecf00e3a741d2cf183a37451b9f25cc6a5ce"
+      }
+    },
+    "fresh-12.0.4": {
+      "directory": "runs/reorganization-fresh-12.0.4",
+      "status": "PASS",
+      "measurement": "FRESH_GHIDRA_ANALYSIS",
+      "version": "12.0.4",
+      "revision": "e40ed13014025f82488b1f8f7bca566894ac376b",
+      "baseline_matches_published": true,
+      "cases": 6,
+      "t3_baseline_targets": [
+        "0x10080",
+        "0x100a0"
+      ],
+      "t3_evaluator_targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "negative_checks": {
+        "k2_nested": {
+          "status": "REFUSED",
+          "reason": "SET_LIMIT",
+          "targets": [],
+          "visited": 13
+        },
+        "budget1_nested": {
+          "status": "REFUSED",
+          "reason": "BUDGET",
+          "targets": [],
+          "visited": 2
+        },
+        "cycle": {
+          "status": "REFUSED",
+          "reason": "CYCLE",
+          "targets": [],
+          "visited": 1
+        }
+      },
+      "executed_source_hashes": {
+        "benchmarks/rv32i-edgecases/manifest.json": "0900afb8529faa3ea232c3182d21e2f0a0b4bd9cd5bf038f92761d8ad6bb86f2",
+        "benchmarks/generators/rv32i_edgecases.py": "ac2619ca81f1c0117769fae87a6733d93a046976c28f2b8fa242c6b99fc76e25",
+        "benchmarks/harness/verify_rv32i.py": "59b98ff71d6063db86b1cac36d7b49f1e62f207fbe5d677f98e8dffff0e80f43",
+        "benchmarks/harness/runner.py": "f21a656f4aa6cddf655e25e829fa87e5d74faaa6f5d39c75950c8b3a9b08e725",
+        "benchmarks/harness/cfr.py": "78ef88fa3449a091e28b399011ab3ab26a880dfd9c7bdf752a3e39f96df3901b",
+        "src/riscv_recovery/finite_set.py": "c93dc47725b731aeb77badabade60ab1b27c8c5bf2c2aecf20c3830d2b934e9b",
+        "tools/ghidra/DumpRecovery.java": "6091983a239a6d82fc0daec15837ecf00e3a741d2cf183a37451b9f25cc6a5ce"
+      }
+    },
+    "fresh-12.1.4": {
+      "directory": "runs/reorganization-fresh-12.1.4",
+      "status": "PASS",
+      "measurement": "FRESH_GHIDRA_ANALYSIS",
+      "version": "12.1.4",
+      "revision": "8b6bbb857accdfa20dc5b2f5dea471178c2e9fbc",
+      "baseline_matches_published": true,
+      "cases": 6,
+      "t3_baseline_targets": [
+        "0x10080",
+        "0x100a0"
+      ],
+      "t3_evaluator_targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "negative_checks": {
+        "k2_nested": {
+          "status": "REFUSED",
+          "reason": "SET_LIMIT",
+          "targets": [],
+          "visited": 13
+        },
+        "budget1_nested": {
+          "status": "REFUSED",
+          "reason": "BUDGET",
+          "targets": [],
+          "visited": 2
+        },
+        "cycle": {
+          "status": "REFUSED",
+          "reason": "CYCLE",
+          "targets": [],
+          "visited": 1
+        }
+      },
+      "executed_source_hashes": {
+        "benchmarks/rv32i-edgecases/manifest.json": "0900afb8529faa3ea232c3182d21e2f0a0b4bd9cd5bf038f92761d8ad6bb86f2",
+        "benchmarks/generators/rv32i_edgecases.py": "ac2619ca81f1c0117769fae87a6733d93a046976c28f2b8fa242c6b99fc76e25",
+        "benchmarks/harness/verify_rv32i.py": "59b98ff71d6063db86b1cac36d7b49f1e62f207fbe5d677f98e8dffff0e80f43",
+        "benchmarks/harness/runner.py": "f21a656f4aa6cddf655e25e829fa87e5d74faaa6f5d39c75950c8b3a9b08e725",
+        "benchmarks/harness/cfr.py": "5963a64e1c5512c3f0fd501c6b9cfa7c35789a4d834587187ccb280f9d58c1a8",
+        "src/riscv_recovery/finite_set.py": "c93dc47725b731aeb77badabade60ab1b27c8c5bf2c2aecf20c3830d2b934e9b",
+        "tools/ghidra/DumpRecovery.java": "6091983a239a6d82fc0daec15837ecf00e3a741d2cf183a37451b9f25cc6a5ce"
+      }
+    }
+  },
+  "legacy": {
+    "status": "PASS",
+    "tests_successful": 110,
+    "tests_failed": 0,
+    "directory": "runs/reorganization-legacy"
+  },
+  "contracts": {
+    "status": "PASS",
+    "tests": 10,
+    "command": "python -m unittest discover -s tests -v"
+  },
+  "neat": {
+    "upstream_commit": "f169137e24c8c76595c59458e4ddcff985c2767a",
+    "finite_cfrs": 5,
+    "excluded_unknown_cases": [
+      "T7_unknown"
+    ],
+    "upstream_validator_passed": true,
+    "docker_evaluation_performed": false
+  },
+  "packaging_smoke": {
+    "replay_from_extracted_package": "PASS",
+    "contract_tests_in_extracted_package": "PASS",
+    "different_working_directory": true,
+    "path_contains_spaces": true,
+    "requires_ghidra_for_replay": false
+  },
+  "ghidra_12_1_4_release_archive_sha256": "ddac49f903da9d5bac833e5cc79395098b9c33cfd3279be5f31bd00387d2d4db",
+  "latex_main_build_exit_code": 0,
+  "notes": [
+    "Historical evidence is preserved; new measurements live in runs/.",
+    "Final contract/path validation refinements were unit-tested and package-replay-tested; fresh Ghidra runs record the exact source hashes used at their execution time."
+  ]
+}

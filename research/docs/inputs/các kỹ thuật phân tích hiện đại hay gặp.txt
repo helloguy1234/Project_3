@@ -1,0 +1,22 @@
+Các kỹ thuật phục hồi hiện đại:
+• a) Phân tích Tập giá trị (Value Set Analysis - VSA): Giới thiệu bởi Balakrishnan và Reps [9], VSA theo dõi đồng thời giá trị số nguyên và địa chỉ qua
+diễn dịch trừu tượng. Tuy nhiên, VSA gặp khó với nhánh gián tiếp do: bí danh
+con trỏ (Pointer Aliasing), cập nhật yếu (Weak Updates), và mất độ chính xác
+sớm (Over-approximation) khi đánh giá biến chỉ số thành trạng thái ⊤ (Top)
+20CHƯƠNG 3. NỀN TẢNG LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG
+[7].
+• b) Phân tích Bảng nhảy tĩnh (Static Jump Table Analysis - SJA): SJA (ISSTA 2024) vượt qua rào cản VSA nhờ hai cải tiến [7]:
+1. Miền Trừu Tượng D: Lưu cấu trúc con trỏ dưới dạng phương trình đại số
+thay vì mở rộng giá trị thành ⊤, giúp bảo toàn liên kết biến chỉ số và đích
+đến.
+2. Lan truyền hai chiều: Cập nhật ranh giới theo hai chiều tiến/lùi qua Lớp
+Tương Đương.
+Trong thực tế đồ án, để cân bằng giữa lý thuyết toàn vẹn của SJA và tính khả
+thi triển khai, hệ thống áp dụng thiết kế lai (Hybrid Approach): Kết hợp cấu trúc
+lưu trữ của SJA (AST, Miền D) với cơ chế Duyệt lùi giới hạn (Bounded Backward
+Traversal). Hệ thống lùi tối đa 3-5 khối lệnh để tìm điều kiện rẽ nhánh (Chặn bằng
+mục tiêu hoặc Chặn bằng ngưỡng). Nếu vượt ngưỡng không tìm thấy, hệ thống dừng
+an toàn để tránh làm hỏng CFG.
+Thuật toán phục hồi phân nhánh gián tiếp dựa trên SJA được thiết lập dựa trên lý
+thuyết giải quyết điểm rẽ nhánh trong dịch ngược mã nguồn của Cifuentes và Van
+Emmerik [10]. 

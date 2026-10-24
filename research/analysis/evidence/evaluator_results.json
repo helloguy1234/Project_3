@@ -1,0 +1,102 @@
+{
+  "description": "Finite-set feasibility on actual Ghidra 12.0.4 High P-code exports. No references/overrides written.",
+  "k": 8,
+  "results": [
+    {
+      "status": "REFUSED",
+      "reason": "UNSUPPORTED_INPUT",
+      "targets": [],
+      "visited": 1,
+      "case": "T0_table",
+      "site": "ram:00010020",
+      "high_opcode": "BRANCHIND",
+      "input_sha256": "a1fa1291a7a5897749bc7890137b266ec75db409191950892f5f32b8c4ed317f"
+    },
+    {
+      "status": "FINITE_UNDER_MODEL",
+      "targets": [
+        "0x10060",
+        "0x10080"
+      ],
+      "visited": 8,
+      "case": "T1_phi2",
+      "site": "ram:00010018",
+      "high_opcode": "CALLIND",
+      "input_sha256": "b9ff3d0c1cf0967f37c334bd30b256db64ceba2c2557cd298459a6ed34f46bf6",
+      "exact_match_fixture": true
+    },
+    {
+      "status": "FINITE_UNDER_MODEL",
+      "targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "visited": 13,
+      "case": "T2_phi3",
+      "site": "ram:00010028",
+      "high_opcode": "CALLIND",
+      "input_sha256": "e3ed0518320b37aac5151d6b4e4f59aa0d80a2c5760e8f3eacb99bfeab2c5107",
+      "exact_match_fixture": true
+    },
+    {
+      "status": "FINITE_UNDER_MODEL",
+      "targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "visited": 13,
+      "case": "T3_nested",
+      "site": "ram:0001002c",
+      "high_opcode": "CALLIND",
+      "input_sha256": "253d7a77984cd0aaa1fcf5ba09535fc3ece9a744bd4e07e17e5cfc77e3697bc7",
+      "exact_match_fixture": true
+    },
+    {
+      "status": "FINITE_UNDER_MODEL",
+      "targets": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "visited": 10,
+      "case": "T4_phi3_affine",
+      "site": "ram:00010030",
+      "high_opcode": "CALLIND",
+      "input_sha256": "0f60c4edae804f1560f10bb9e58e17c22a4d2ddb37e4e1bffacdb21e04367a70",
+      "exact_match_fixture": true
+    },
+    {
+      "status": "REFUSED",
+      "reason": "UNSUPPORTED_INPUT",
+      "targets": [],
+      "visited": 3,
+      "case": "T7_unknown",
+      "site": "ram:00010004",
+      "high_opcode": "CALLIND",
+      "input_sha256": "52b251b862153aea62aeecf042e8602e254f59c5165b4526c44af892b5a7870e",
+      "ground_truth_kind": "UNKNOWN_NOT_EMPTY"
+    }
+  ],
+  "negative_checks": {
+    "k2_nested": {
+      "status": "REFUSED",
+      "reason": "SET_LIMIT",
+      "targets": [],
+      "visited": 13
+    },
+    "budget1_nested": {
+      "status": "REFUSED",
+      "reason": "BUDGET",
+      "targets": [],
+      "visited": 2
+    },
+    "cycle": {
+      "status": "REFUSED",
+      "reason": "CYCLE",
+      "targets": [],
+      "visited": 1
+    }
+  }
+}

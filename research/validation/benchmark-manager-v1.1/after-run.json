@@ -1,0 +1,845 @@
+{
+  "run_id": "20261018T144608Z-run-a3163d83",
+  "directory": "D:\\BT\\Project_3\\benchmark\\runs\\20261018T144608Z-run-a3163d83",
+  "status": "PARTIAL",
+  "schema_version": 2,
+  "config": {
+    "testcase": null,
+    "mode": "run",
+    "compiler": null,
+    "optimization": null,
+    "ghidra_version": null,
+    "ghidra_home": null,
+    "extra_flags": [],
+    "analysis_mode": "baseline+project",
+    "notes": "",
+    "timeout": null,
+    "k": 8,
+    "budget": 200,
+    "output": null,
+    "expect_reference": true,
+    "profile": null
+  },
+  "cases": [
+    {
+      "case": "T0_table",
+      "binary_sha256": "520fe424af5a466ce7746b567b1fb3445753ff3ac5483513b83f98e16387b19c",
+      "site_va": "0x10020",
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "ground_truth_kind": "FINITE",
+      "high_opcode": "BRANCHIND",
+      "warning_too_many_branches": false,
+      "raw_dump_sha256": "a64206a8ca38106217f579e8936e159a71f72cf28c022d1578c0a15fe6dc76c3",
+      "graph_sha256": "a1fa1291a7a5897749bc7890137b266ec75db409191950892f5f32b8c4ed317f",
+      "baseline": {
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "classification": "Correct",
+        "missed": [],
+        "false_targets": []
+      },
+      "finite_set": {
+        "status": "REFUSED",
+        "reason": "UNSUPPORTED_INPUT",
+        "targets": [],
+        "visited": 1,
+        "ground_truth_kind": "FINITE",
+        "tp": null,
+        "fp": null,
+        "fn": null,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "classification": "NotScoredRejected"
+      },
+      "file_offsets": {
+        "site": "0x1020",
+        "groundtruth": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "baseline": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "finite_set": []
+      },
+      "project_failure": {
+        "category": "ANALYSIS_REJECTED",
+        "message": "UNSUPPORTED_INPUT"
+      }
+    },
+    {
+      "case": "T1_phi2",
+      "binary_sha256": "df777de63a4c41447a71acad4c344a18d27eea0604e0048b034d947ac37a072c",
+      "site_va": "0x10018",
+      "ground_truth": [
+        "0x10060",
+        "0x10080"
+      ],
+      "ground_truth_kind": "FINITE",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "d6c5110605677ccad07eeffda5c298d60ae9e5e1953aeaab5d104c992455e2b2",
+      "graph_sha256": "6a54c08c0344eca9bd2910886b1eaa4492a990575ef90429fa3fffcc00e8bb73",
+      "baseline": {
+        "targets": [
+          "0x10060",
+          "0x10080"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "classification": "Correct",
+        "missed": [],
+        "false_targets": []
+      },
+      "finite_set": {
+        "status": "FINITE_UNDER_MODEL",
+        "targets": [
+          "0x10060",
+          "0x10080"
+        ],
+        "visited": 8,
+        "ground_truth_kind": "FINITE",
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "classification": "Correct",
+        "missed": [],
+        "false_targets": []
+      },
+      "file_offsets": {
+        "site": "0x1018",
+        "groundtruth": [
+          "0x1060",
+          "0x1080"
+        ],
+        "baseline": [
+          "0x1060",
+          "0x1080"
+        ],
+        "finite_set": [
+          "0x1060",
+          "0x1080"
+        ]
+      }
+    },
+    {
+      "case": "T2_phi3",
+      "binary_sha256": "f8727c4315e0cf8ce520fe7b4af6e7425177b45dcf3f8b942417a48b6dfc6968",
+      "site_va": "0x10028",
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "ground_truth_kind": "FINITE",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "3ed551d3c83c9bff0c2bf8ddbdc3679d8f184bbf6137428c5918ee9b072fa06e",
+      "graph_sha256": "e3ed0518320b37aac5151d6b4e4f59aa0d80a2c5760e8f3eacb99bfeab2c5107",
+      "baseline": {
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "classification": "Correct",
+        "missed": [],
+        "false_targets": []
+      },
+      "finite_set": {
+        "status": "FINITE_UNDER_MODEL",
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "visited": 13,
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "classification": "Correct",
+        "missed": [],
+        "false_targets": []
+      },
+      "file_offsets": {
+        "site": "0x1028",
+        "groundtruth": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "baseline": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "finite_set": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ]
+      }
+    },
+    {
+      "case": "T3_nested",
+      "binary_sha256": "2ec157e4b0abff4dc9ddd8a23d2606fac2de33d97a49dccd8170c461437380d5",
+      "site_va": "0x1002c",
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "ground_truth_kind": "FINITE",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "8d79382657c1031f24050516d8a94ce3270f78d86717f10f7bbec16950e1058c",
+      "graph_sha256": "d93d6badfe36bc5ca94245111da274a830f68c50ff4d4b4352c6b103b2880e5c",
+      "baseline": {
+        "targets": [
+          "0x10080",
+          "0x100a0"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "f1": 0.8,
+        "classification": "Under",
+        "missed": [
+          "0x10060"
+        ],
+        "false_targets": []
+      },
+      "finite_set": {
+        "status": "FINITE_UNDER_MODEL",
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "visited": 13,
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "classification": "Correct",
+        "missed": [],
+        "false_targets": []
+      },
+      "file_offsets": {
+        "site": "0x102c",
+        "groundtruth": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "baseline": [
+          "0x1080",
+          "0x10a0"
+        ],
+        "finite_set": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ]
+      }
+    },
+    {
+      "case": "T4_phi3_affine",
+      "binary_sha256": "e618882d397656bc007ee07a40fd0b9489582cb8bca4e693e9d87e54cd049e08",
+      "site_va": "0x10030",
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "ground_truth_kind": "FINITE",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "87c8508109a0cbaa05e7d4c90766e5d4595b7d9f19479f87b1ace0352622b2da",
+      "graph_sha256": "0f60c4edae804f1560f10bb9e58e17c22a4d2ddb37e4e1bffacdb21e04367a70",
+      "baseline": {
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "classification": "Correct",
+        "missed": [],
+        "false_targets": []
+      },
+      "finite_set": {
+        "status": "FINITE_UNDER_MODEL",
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "visited": 10,
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "classification": "Correct",
+        "missed": [],
+        "false_targets": []
+      },
+      "file_offsets": {
+        "site": "0x1030",
+        "groundtruth": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "baseline": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "finite_set": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ]
+      }
+    },
+    {
+      "case": "T7_unknown",
+      "binary_sha256": "889752f7fd77bd524f793a62c292c1b8fc68e41f87c0e5285912ed286168d04c",
+      "site_va": "0x10004",
+      "ground_truth": [],
+      "ground_truth_kind": "UNKNOWN",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "36c43fd00acc18eed38cce02773fc676b371ebd2ee9a9356a6a8ef9eef530b62",
+      "graph_sha256": "7a950ae3ad8ab1ec7f2f144bf81adfb004f1c3483cf0196a032c9c1d815c38c5",
+      "baseline": {
+        "targets": [],
+        "ground_truth_kind": "UNKNOWN",
+        "classification": "NotScored",
+        "tp": null,
+        "fp": null,
+        "fn": null,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "finite_set": {
+        "status": "REFUSED",
+        "reason": "UNSUPPORTED_INPUT",
+        "targets": [],
+        "visited": 3,
+        "ground_truth_kind": "UNKNOWN",
+        "classification": "NotScoredRejected",
+        "tp": null,
+        "fp": null,
+        "fn": null,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "project_failure": {
+        "category": "ANALYSIS_REJECTED",
+        "message": "UNSUPPORTED_INPUT"
+      }
+    }
+  ],
+  "runtime": 14.106131100001221,
+  "failure": null,
+  "metadata": {
+    "created_utc": "2026-10-18T14:46:08.943248+00:00",
+    "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+    "invocation": [
+      "D:\\BT\\Project_3\\benchmark\\cli.py",
+      "run",
+      "--expect-reference"
+    ],
+    "effective_settings": {
+      "ghidra_home": null,
+      "ghidra_version": "12.1.4",
+      "ghidra_homes": {},
+      "tools": {
+        "gcc": null,
+        "clang": null,
+        "objdump": null,
+        "readelf": null
+      },
+      "runs_dir": "benchmark/runs",
+      "timeout": 600,
+      "compiler": "fixture",
+      "optimization": "O0",
+      "extra_flags": []
+    },
+    "testcases": {
+      "T0_table": {
+        "manifest_sha256": "4e6f964e52d79ec5ce3115c26cf010c8e0289e83e97296826308e5b84f403691",
+        "source_sha256": "067d7e0a73dd13e21df63024d4468ef3fccce028d884b16fbd1cf672b2744bd3",
+        "manifest": {
+          "schema_version": 1,
+          "id": "T0_table",
+          "name": "T0_table",
+          "description": "all listed targets reachable",
+          "kind": "fixture",
+          "fixture_id": "T0_table",
+          "binary_sha256": "520fe424af5a466ce7746b567b1fb3445753ff3ac5483513b83f98e16387b19c",
+          "source": "T0_table.asm.txt",
+          "site": "0x10020",
+          "ground_truth": {
+            "kind": "FINITE",
+            "type": "addresses",
+            "targets": [
+              "0x10060",
+              "0x10080",
+              "0x100a0"
+            ],
+            "provenance": "Pinned ELF bytes and independent fixture oracle; see benchmark/rv32i-edgecases/README.md"
+          },
+          "compilers": [
+            "fixture"
+          ],
+          "optimizations": [
+            "O0"
+          ],
+          "tags": [
+            "rv32i",
+            "controlled",
+            "pinned-fixture"
+          ],
+          "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+        }
+      },
+      "T1_phi2": {
+        "manifest_sha256": "07f79a6bbbc007da46ed1c3a42a01202da0f5b3bce629542d5365af56b3da7fd",
+        "source_sha256": "2e1d13d17a20fc30589b4fc501ae7b8df98c6fa3357b7a0b46903c3f1758fb2c",
+        "manifest": {
+          "schema_version": 1,
+          "id": "T1_phi2",
+          "name": "T1_phi2",
+          "description": "all listed targets reachable",
+          "kind": "fixture",
+          "fixture_id": "T1_phi2",
+          "binary_sha256": "df777de63a4c41447a71acad4c344a18d27eea0604e0048b034d947ac37a072c",
+          "source": "T1_phi2.asm.txt",
+          "site": "0x10018",
+          "ground_truth": {
+            "kind": "FINITE",
+            "type": "addresses",
+            "targets": [
+              "0x10060",
+              "0x10080"
+            ],
+            "provenance": "Pinned ELF bytes and independent fixture oracle; see benchmark/rv32i-edgecases/README.md"
+          },
+          "compilers": [
+            "fixture"
+          ],
+          "optimizations": [
+            "O0"
+          ],
+          "tags": [
+            "rv32i",
+            "controlled",
+            "pinned-fixture"
+          ],
+          "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+        }
+      },
+      "T2_phi3": {
+        "manifest_sha256": "ba94baee37b5164e716770175f7935697c23a32533f8dbd970adca508943b15c",
+        "source_sha256": "369d0e7b497e025d2cb0d7ae990e408c43874f4acfae5795497df2ce893115b0",
+        "manifest": {
+          "schema_version": 1,
+          "id": "T2_phi3",
+          "name": "T2_phi3",
+          "description": "all listed targets reachable",
+          "kind": "fixture",
+          "fixture_id": "T2_phi3",
+          "binary_sha256": "f8727c4315e0cf8ce520fe7b4af6e7425177b45dcf3f8b942417a48b6dfc6968",
+          "source": "T2_phi3.asm.txt",
+          "site": "0x10028",
+          "ground_truth": {
+            "kind": "FINITE",
+            "type": "addresses",
+            "targets": [
+              "0x10060",
+              "0x10080",
+              "0x100a0"
+            ],
+            "provenance": "Pinned ELF bytes and independent fixture oracle; see benchmark/rv32i-edgecases/README.md"
+          },
+          "compilers": [
+            "fixture"
+          ],
+          "optimizations": [
+            "O0"
+          ],
+          "tags": [
+            "rv32i",
+            "controlled",
+            "pinned-fixture"
+          ],
+          "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+        }
+      },
+      "T3_nested": {
+        "manifest_sha256": "7ef5ffd84d8d5e9a0ae30e18c25acb7bad10a4ffec99945bcca3baa3499a4e51",
+        "source_sha256": "d0dc813b6b788cee215d4ac92a1cf6b4dcafa9771e6e44e3628701cd97616965",
+        "manifest": {
+          "schema_version": 1,
+          "id": "T3_nested",
+          "name": "T3_nested",
+          "description": "all listed targets reachable",
+          "kind": "fixture",
+          "fixture_id": "T3_nested",
+          "binary_sha256": "2ec157e4b0abff4dc9ddd8a23d2606fac2de33d97a49dccd8170c461437380d5",
+          "source": "T3_nested.asm.txt",
+          "site": "0x1002c",
+          "ground_truth": {
+            "kind": "FINITE",
+            "type": "addresses",
+            "targets": [
+              "0x10060",
+              "0x10080",
+              "0x100a0"
+            ],
+            "provenance": "Pinned ELF bytes and independent fixture oracle; see benchmark/rv32i-edgecases/README.md"
+          },
+          "compilers": [
+            "fixture"
+          ],
+          "optimizations": [
+            "O0"
+          ],
+          "tags": [
+            "rv32i",
+            "controlled",
+            "pinned-fixture"
+          ],
+          "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+        }
+      },
+      "T4_phi3_affine": {
+        "manifest_sha256": "b3ae714d69350e3a2f1d2d7ca2c3f4c798219769c47870239e0ecd906637835e",
+        "source_sha256": "9044ebed4dae4ebd68c701709b0d1daef85165b2b1ae03fde46a2360038ebbfa",
+        "manifest": {
+          "schema_version": 1,
+          "id": "T4_phi3_affine",
+          "name": "T4_phi3_affine",
+          "description": "all listed targets reachable",
+          "kind": "fixture",
+          "fixture_id": "T4_phi3_affine",
+          "binary_sha256": "e618882d397656bc007ee07a40fd0b9489582cb8bca4e693e9d87e54cd049e08",
+          "source": "T4_phi3_affine.asm.txt",
+          "site": "0x10030",
+          "ground_truth": {
+            "kind": "FINITE",
+            "type": "addresses",
+            "targets": [
+              "0x10060",
+              "0x10080",
+              "0x100a0"
+            ],
+            "provenance": "Pinned ELF bytes and independent fixture oracle; see benchmark/rv32i-edgecases/README.md"
+          },
+          "compilers": [
+            "fixture"
+          ],
+          "optimizations": [
+            "O0"
+          ],
+          "tags": [
+            "rv32i",
+            "controlled",
+            "pinned-fixture"
+          ],
+          "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+        }
+      },
+      "T7_unknown": {
+        "manifest_sha256": "3741745fcf32c6ff16cd6512469b39688f01e0a05b4c5f5eafd3fe9675337b00",
+        "source_sha256": "144fef5fb6515e8f238a5ea4afecca90159ccea746b67c9dc91243e351d8b5a9",
+        "manifest": {
+          "schema_version": 1,
+          "id": "T7_unknown",
+          "name": "T7_unknown",
+          "description": "unknown target",
+          "kind": "fixture",
+          "fixture_id": "T7_unknown",
+          "binary_sha256": "889752f7fd77bd524f793a62c292c1b8fc68e41f87c0e5285912ed286168d04c",
+          "source": "T7_unknown.asm.txt",
+          "site": "0x10004",
+          "ground_truth": {
+            "kind": "UNKNOWN",
+            "type": "addresses",
+            "targets": [],
+            "provenance": "Pinned ELF bytes and independent fixture oracle; see benchmark/rv32i-edgecases/README.md"
+          },
+          "compilers": [
+            "fixture"
+          ],
+          "optimizations": [
+            "O0"
+          ],
+          "tags": [
+            "rv32i",
+            "controlled",
+            "pinned-fixture"
+          ],
+          "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+        }
+      }
+    },
+    "implementation_hashes": {
+      "project/src/riscv_recovery/finite_set.py": "c93dc47725b731aeb77badabade60ab1b27c8c5bf2c2aecf20c3830d2b934e9b",
+      "project/src/riscv_recovery/__init__.py": "f6a5228e90dc68c20fbc766a4a2066b366f809c8aabeb927690cacba805bd60c",
+      "benchmark/core/compiler.py": "1c490fa3a3e967afcf677acc7f42e620108d7e8166817ebca41708b64323b634",
+      "benchmark/core/config.py": "d12ecc3bd4188e5f42cf1f13015821edafa19956b593bcc408a50918fd120bfc",
+      "benchmark/core/evaluator.py": "776ddc7fcf956f256aa34716b9644a5b73c8ba9b70f7ffd4d79c8f3c1d11a175",
+      "benchmark/core/ghidra.py": "4be382a2d8fd34cff01b928332710d448577e5a1ac16d1649bca1e3804546153",
+      "benchmark/core/models.py": "ef753526e5003c1d5bdd489719bb8f65a6821ea0dcc0ca75bf73ebe2a99c0667",
+      "benchmark/core/paths.py": "0dff22cf3834da78aee12ebc7cdd6e8cf9b06ac1b44304d416744ebf500d96b4",
+      "benchmark/core/process.py": "e60416f216f074386d8c85e6b775830c3a0ef02927f8808c664c1cd8e5961397",
+      "benchmark/core/reports.py": "d2f8cf479409178e8d1a16a50b232ca30d3b34142d59b5e3243d203a378094e5",
+      "benchmark/core/runner.py": "4b0af199ba8060866d264589fcdb1431704f75f2350db9181a24afe4f9e2ee4d",
+      "benchmark/core/storage.py": "af60a11a54c0d99a8828c921faa8cdf813c7d8280ca8ce03f46c566ec1c06279",
+      "benchmark/core/testcase.py": "c92f4fc4b1ea6af9175b554bda72bfc376e7cbeac2e8cb8df0e85f0fac6ee9e4",
+      "benchmark/core/__init__.py": "ec2db0c41d0d504cb87a16e00315e05f2f8835613721b89c980290c6f70e3456",
+      "benchmark/harness/cfr.py": "9a918b529a46cd2d7e5c8c0c5c09fc3d63b01d5b06de684c3e0975e0f3839b94",
+      "benchmark/harness/runner.py": "c1d484a778348aa62f063d0c9bf9e677a38e03df0e593db50d03d2f0ea3f2f85",
+      "benchmark/harness/verify_rv32i.py": "59b98ff71d6063db86b1cac36d7b49f1e62f207fbe5d677f98e8dffff0e80f43",
+      "benchmark/harness/__init__.py": "a7092476baf0cf0e05be0b3e4398b314dc3c2dfe654475025fc9a40bd61e7854",
+      "benchmark/generators/rv32i_edgecases.py": "ac2619ca81f1c0117769fae87a6733d93a046976c28f2b8fa242c6b99fc76e25",
+      "benchmark/ghidra_scripts/DumpRecovery.java": "5d39c35ac09a9c6f2d70cdf2788eb3e4f20e0fd38f2525418c544b7686f08d13",
+      "benchmark/rv32i-edgecases/manifest.json": "0900afb8529faa3ea232c3182d21e2f0a0b4bd9cd5bf038f92761d8ad6bb86f2",
+      "benchmark/reference/baseline_results.json": "79062c5d5d92b36bffff9d867cc8544d6db1905db91de5c06f9edbffe9c6cd4a"
+    },
+    "fixtures_verified": 6,
+    "finite_cfrs": 5,
+    "compiler": {
+      "executable": null,
+      "version": null,
+      "flags": [],
+      "optimization": null,
+      "measurement": "DETERMINISTIC_BYTES_NO_COMPILER"
+    },
+    "generator_command": [
+      "C:\\Python314\\python.exe",
+      "D:\\BT\\Project_3\\benchmark\\generators\\rv32i_edgecases.py",
+      "--output",
+      "D:\\BT\\Project_3\\benchmark\\runs\\20261018T144608Z-run-a3163d83\\fixtures"
+    ],
+    "ground_truth_sha256": "18e4e60c330688d296801c4e9fd53990a59576d7aa1c6251c5e5752294f8c4b4",
+    "effective_run": {
+      "compiler": "fixture",
+      "optimization": "O0",
+      "ghidra_version": "12.1.4",
+      "timeout": 600,
+      "analysis_mode": "baseline+project"
+    },
+    "ghidra": {
+      "application.build.date": "2026-Sep-21 1613 UTC",
+      "application.build.date.short": "20260921",
+      "application.gradle.max": "",
+      "application.gradle.min": "8.5",
+      "application.java.compiler": "21",
+      "application.java.max": "",
+      "application.java.min": "21",
+      "application.layout.version": "3",
+      "application.name": "Ghidra",
+      "application.python.supported": "3.14, 3.13, 3.12, 3.11, 3.10, 3.9",
+      "application.release.marking": "",
+      "application.release.name": "PUBLIC",
+      "application.revision.ghidra": "8b6bbb857accdfa20dc5b2f5dea471178c2e9fbc",
+      "application.revision.ghidra.bin": "788632a845aed8079296b685132a565069102348",
+      "application.revision.ghidra.ext-u": "ff2fbadb140bf28b07ba2d337e4bc597204a97ac",
+      "application.version": "12.1.4",
+      "home": "D:\\BT\\Project_3\\.local\\tools\\ghidra_12.1.4_PUBLIC",
+      "command": [
+        "C:\\Program Files\\Common Files\\Oracle\\Java\\javapath\\java.EXE",
+        "-Xmx2G",
+        "-XX:ParallelGCThreads=2",
+        "-XX:CICompilerCount=2",
+        "-Djava.system.class.loader=ghidra.GhidraClassLoader",
+        "-Dfile.encoding=UTF-8",
+        "-Dapplication.settingsdir=D:\\BT\\Project_3\\benchmark\\runs\\20261018T144608Z-run-a3163d83\\ghidra\\settings",
+        "-Dapplication.cachedir=D:\\BT\\Project_3\\benchmark\\runs\\20261018T144608Z-run-a3163d83\\ghidra\\cache",
+        "-Dapplication.tempdir=D:\\BT\\Project_3\\benchmark\\runs\\20261018T144608Z-run-a3163d83\\ghidra\\temp",
+        "-cp",
+        "D:\\BT\\Project_3\\.local\\tools\\ghidra_12.1.4_PUBLIC\\Ghidra\\Framework\\Utility\\lib\\Utility.jar",
+        "ghidra.Ghidra",
+        "ghidra.app.util.headless.AnalyzeHeadless",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T144608Z-run-a3163d83\\ghidra\\project",
+        "RecoveryBaseline",
+        "-import",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T144608Z-run-a3163d83\\binary\\*.elf",
+        "-processor",
+        "RISCV:LE:32:default",
+        "-cspec",
+        "gcc",
+        "-scriptPath",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T144608Z-run-a3163d83\\implementation\\benchmark\\ghidra_scripts",
+        "-postScript",
+        "DumpRecovery.java",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T144608Z-run-a3163d83\\raw",
+        "-log",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T144608Z-run-a3163d83\\headless.log",
+        "-scriptlog",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T144608Z-run-a3163d83\\script.log",
+        "-max-cpu",
+        "2",
+        "-analysisTimeoutPerFile",
+        "60"
+      ],
+      "measurement": "FRESH_GHIDRA_ANALYSIS"
+    },
+    "matches_published_baseline_targets": true
+  },
+  "artifacts": [
+    "application.properties",
+    "binary/T0_table.elf",
+    "binary/T1_phi2.elf",
+    "binary/T2_phi3.elf",
+    "binary/T3_nested.elf",
+    "binary/T4_phi3_affine.elf",
+    "binary/T7_unknown.elf",
+    "commands.json",
+    "disassembly/T0_table.asm.txt",
+    "disassembly/T1_phi2.asm.txt",
+    "disassembly/T2_phi3.asm.txt",
+    "disassembly/T3_nested.asm.txt",
+    "disassembly/T4_phi3_affine.asm.txt",
+    "disassembly/T7_unknown.asm.txt",
+    "fixtures/T0_table.asm.txt",
+    "fixtures/T0_table.elf",
+    "fixtures/T1_phi2.asm.txt",
+    "fixtures/T1_phi2.elf",
+    "fixtures/T2_phi3.asm.txt",
+    "fixtures/T2_phi3.elf",
+    "fixtures/T3_nested.asm.txt",
+    "fixtures/T3_nested.elf",
+    "fixtures/T4_phi3_affine.asm.txt",
+    "fixtures/T4_phi3_affine.elf",
+    "fixtures/T7_unknown.asm.txt",
+    "fixtures/T7_unknown.elf",
+    "fixtures/manifest.json",
+    "generator.log",
+    "ground-truth.json",
+    "headless.log",
+    "implementation/benchmark/core/__init__.py",
+    "implementation/benchmark/core/compiler.py",
+    "implementation/benchmark/core/config.py",
+    "implementation/benchmark/core/evaluator.py",
+    "implementation/benchmark/core/ghidra.py",
+    "implementation/benchmark/core/models.py",
+    "implementation/benchmark/core/paths.py",
+    "implementation/benchmark/core/process.py",
+    "implementation/benchmark/core/reports.py",
+    "implementation/benchmark/core/runner.py",
+    "implementation/benchmark/core/storage.py",
+    "implementation/benchmark/core/testcase.py",
+    "implementation/benchmark/generators/rv32i_edgecases.py",
+    "implementation/benchmark/ghidra_scripts/DumpRecovery.java",
+    "implementation/benchmark/harness/__init__.py",
+    "implementation/benchmark/harness/cfr.py",
+    "implementation/benchmark/harness/runner.py",
+    "implementation/benchmark/harness/verify_rv32i.py",
+    "implementation/project/src/riscv_recovery/__init__.py",
+    "implementation/project/src/riscv_recovery/finite_set.py",
+    "logs/generator.stderr.txt",
+    "logs/generator.stdout.txt",
+    "logs/ghidra.stderr.txt",
+    "logs/ghidra.stdout.txt",
+    "neat/T0_table-cfr.json",
+    "neat/T0_table.elf",
+    "neat/T1_phi2-cfr.json",
+    "neat/T1_phi2.elf",
+    "neat/T2_phi3-cfr.json",
+    "neat/T2_phi3.elf",
+    "neat/T3_nested-cfr.json",
+    "neat/T3_nested.elf",
+    "neat/T4_phi3_affine-cfr.json",
+    "neat/T4_phi3_affine.elf",
+    "neat/export-manifest.json",
+    "raw/T0_table.elf.dump.txt",
+    "raw/T0_table.elf.target.json",
+    "raw/T1_phi2.elf.dump.txt",
+    "raw/T1_phi2.elf.target.json",
+    "raw/T2_phi3.elf.dump.txt",
+    "raw/T2_phi3.elf.target.json",
+    "raw/T3_nested.elf.dump.txt",
+    "raw/T3_nested.elf.target.json",
+    "raw/T4_phi3_affine.elf.dump.txt",
+    "raw/T4_phi3_affine.elf.target.json",
+    "raw/T7_unknown.elf.dump.txt",
+    "raw/T7_unknown.elf.target.json",
+    "results.json",
+    "run.json",
+    "script.log",
+    "summary.md",
+    "testcases/T0_table/T0_table.asm.txt",
+    "testcases/T0_table/testcase.json",
+    "testcases/T1_phi2/T1_phi2.asm.txt",
+    "testcases/T1_phi2/testcase.json",
+    "testcases/T2_phi3/T2_phi3.asm.txt",
+    "testcases/T2_phi3/testcase.json",
+    "testcases/T3_nested/T3_nested.asm.txt",
+    "testcases/T3_nested/testcase.json",
+    "testcases/T4_phi3_affine/T4_phi3_affine.asm.txt",
+    "testcases/T4_phi3_affine/testcase.json",
+    "testcases/T7_unknown/T7_unknown.asm.txt",
+    "testcases/T7_unknown/testcase.json",
+    "verification.json"
+  ]
+}

@@ -1,0 +1,382 @@
+{
+  "run_id": "20261018T145904Z-run-6b68c618",
+  "directory": "D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618",
+  "status": "PASS",
+  "schema_version": 2,
+  "config": {
+    "testcase": "S3_nested_assembled",
+    "mode": "run",
+    "compiler": "clang",
+    "optimization": "O2",
+    "ghidra_version": null,
+    "ghidra_home": null,
+    "extra_flags": [
+      "--ld-path=/usr/bin/riscv64-unknown-elf-ld"
+    ],
+    "analysis_mode": "baseline+project",
+    "notes": "Real WSL Clang assembly driver with explicit RISC-V GNU linker",
+    "timeout": null,
+    "k": 8,
+    "budget": 200,
+    "output": null,
+    "expect_reference": false,
+    "profile": null
+  },
+  "cases": [
+    {
+      "case": "S3_nested_assembled",
+      "binary_sha256": "21cac21e572b24eb970c9bb46cb66cce3a24931b5ca62a6834e190fd2c400fa6",
+      "site_va": "0x1002c",
+      "ground_truth": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "ground_truth_kind": "FINITE",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "d740c90ae906f8fcd608044bfa9de17d21e0fb98aef0c9c44ec0331ae6b8540a",
+      "graph_sha256": "16ec05660fd9ada0679ba713936bfaf78b808e940e6e6046eb3045494ad9f3fc",
+      "baseline": {
+        "targets": [
+          "0x10080",
+          "0x100a0"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "f1": 0.8,
+        "classification": "Under",
+        "missed": [
+          "0x10060"
+        ],
+        "false_targets": []
+      },
+      "finite_set": {
+        "status": "FINITE_UNDER_MODEL",
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "visited": 12,
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "classification": "Correct",
+        "missed": [],
+        "false_targets": []
+      },
+      "file_offsets": {
+        "site": "0x102c",
+        "groundtruth": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "baseline": [
+          "0x1080",
+          "0x10a0"
+        ],
+        "finite_set": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ]
+      }
+    }
+  ],
+  "runtime": 31.92331230000127,
+  "failure": null,
+  "metadata": {
+    "created_utc": "2026-10-18T14:59:04.300286+00:00",
+    "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+    "invocation": [
+      "D:\\BT\\Project_3\\benchmark\\cli.py",
+      "run",
+      "S3_nested_assembled",
+      "--compiler",
+      "clang",
+      "--opt",
+      "O2",
+      "--extra-flag=--ld-path=/usr/bin/riscv64-unknown-elf-ld",
+      "--notes",
+      "Real WSL Clang assembly driver with explicit RISC-V GNU linker"
+    ],
+    "effective_settings": {
+      "ghidra_home": null,
+      "ghidra_version": "12.1.4",
+      "ghidra_homes": {},
+      "tools": {
+        "gcc": "/usr/bin/riscv64-unknown-elf-gcc",
+        "clang": "/usr/bin/clang",
+        "objdump": "/usr/bin/riscv64-unknown-elf-objdump",
+        "readelf": "/usr/bin/readelf"
+      },
+      "toolchain": {
+        "backend": "wsl",
+        "distribution": "kali-linux"
+      },
+      "runs_dir": "benchmark/runs",
+      "timeout": 600,
+      "compiler": "fixture",
+      "optimization": "O0",
+      "extra_flags": []
+    },
+    "testcases": {
+      "S3_nested_assembled": {
+        "manifest_sha256": "0a83f66202270dac0c75ef2004c068e61055778b2018479abe3a00904e8ed59d",
+        "source_sha256": "172c334b84caecd3e62161af4daf764b72a9a1667cd1b12a4542cfa791579af4",
+        "manifest": {
+          "schema_version": 1,
+          "id": "S3_nested_assembled",
+          "name": "Assembler/toolchain smoke for controlled nested merge",
+          "kind": "source",
+          "source": "source.S",
+          "description": "Assembly-source variant of the controlled nested-merge experiment. Separate binary/testcase identity; not evidence of compiler-generated C pattern prevalence.",
+          "site_type": "label",
+          "site": "jump_site",
+          "ground_truth": {
+            "kind": "FINITE",
+            "type": "labels",
+            "targets": [
+              "target_0",
+              "target_1",
+              "target_2"
+            ],
+            "provenance": "Three independent a0/a1 branches assign the listed code labels. Validate emitted ELF with the independent RV32I byte oracle; this does not modify T3_nested."
+          },
+          "compilers": [
+            "gcc",
+            "clang"
+          ],
+          "optimizations": [
+            "O0",
+            "O2"
+          ],
+          "tags": [
+            "rv32i",
+            "controlled",
+            "toolchain-smoke",
+            "assembly-source"
+          ],
+          "notes": "Assembler path through the compiler driver. -O flags do not turn this assembly into a C optimizer benchmark. Clang may need --ld-path pointing to the RISC-V GNU linker."
+        }
+      }
+    },
+    "implementation_hashes": {
+      "project/src/riscv_recovery/finite_set.py": "c93dc47725b731aeb77badabade60ab1b27c8c5bf2c2aecf20c3830d2b934e9b",
+      "project/src/riscv_recovery/__init__.py": "f6a5228e90dc68c20fbc766a4a2066b366f809c8aabeb927690cacba805bd60c",
+      "benchmark/core/compiler.py": "f0e83be0fc9ba1a23ba0bd13052f95aa9b26d78d64fbecf1d0af500207de7a99",
+      "benchmark/core/config.py": "11167a329c293426c3c2b13a124a2798b2cdbec3c71f3baa4af234da4f8ce119",
+      "benchmark/core/evaluator.py": "776ddc7fcf956f256aa34716b9644a5b73c8ba9b70f7ffd4d79c8f3c1d11a175",
+      "benchmark/core/ghidra.py": "4be382a2d8fd34cff01b928332710d448577e5a1ac16d1649bca1e3804546153",
+      "benchmark/core/models.py": "ef753526e5003c1d5bdd489719bb8f65a6821ea0dcc0ca75bf73ebe2a99c0667",
+      "benchmark/core/paths.py": "0dff22cf3834da78aee12ebc7cdd6e8cf9b06ac1b44304d416744ebf500d96b4",
+      "benchmark/core/process.py": "e60416f216f074386d8c85e6b775830c3a0ef02927f8808c664c1cd8e5961397",
+      "benchmark/core/reports.py": "d2f8cf479409178e8d1a16a50b232ca30d3b34142d59b5e3243d203a378094e5",
+      "benchmark/core/runner.py": "7bf4cf6a2f337bceca7ccea5272e46d5cffb42d2a7fc1862092f7b4a0133a151",
+      "benchmark/core/storage.py": "af60a11a54c0d99a8828c921faa8cdf813c7d8280ca8ce03f46c566ec1c06279",
+      "benchmark/core/testcase.py": "c92f4fc4b1ea6af9175b554bda72bfc376e7cbeac2e8cb8df0e85f0fac6ee9e4",
+      "benchmark/core/toolchain.py": "4e6b7ac2216bdfd8f50fc4a4b334f8f765ebd3601c119d382267c723aa893a19",
+      "benchmark/core/__init__.py": "ec2db0c41d0d504cb87a16e00315e05f2f8835613721b89c980290c6f70e3456",
+      "benchmark/harness/cfr.py": "9a918b529a46cd2d7e5c8c0c5c09fc3d63b01d5b06de684c3e0975e0f3839b94",
+      "benchmark/harness/runner.py": "c1d484a778348aa62f063d0c9bf9e677a38e03df0e593db50d03d2f0ea3f2f85",
+      "benchmark/harness/verify_rv32i.py": "59b98ff71d6063db86b1cac36d7b49f1e62f207fbe5d677f98e8dffff0e80f43",
+      "benchmark/harness/__init__.py": "a7092476baf0cf0e05be0b3e4398b314dc3c2dfe654475025fc9a40bd61e7854",
+      "benchmark/generators/rv32i_edgecases.py": "ac2619ca81f1c0117769fae87a6733d93a046976c28f2b8fa242c6b99fc76e25",
+      "benchmark/ghidra_scripts/DumpRecovery.java": "5d39c35ac09a9c6f2d70cdf2788eb3e4f20e0fd38f2525418c544b7686f08d13",
+      "benchmark/configs/rv32i.ld": "7e165ca53c3bec9aeb05b427547d7265dd109fa6e09d5527ca11c491282231c6",
+      "benchmark/rv32i-edgecases/manifest.json": "0900afb8529faa3ea232c3182d21e2f0a0b4bd9cd5bf038f92761d8ad6bb86f2",
+      "benchmark/reference/baseline_results.json": "79062c5d5d92b36bffff9d867cc8544d6db1905db91de5c06f9edbffe9c6cd4a"
+    },
+    "compiler": {
+      "executable": "/usr/bin/clang",
+      "version": "Debian clang version 21.1.8 (7+b1)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/lib/llvm-21/bin\n",
+      "flags": [
+        "--target=riscv32-unknown-elf",
+        "-march=rv32i",
+        "-mabi=ilp32",
+        "-O2",
+        "-ffreestanding",
+        "-nostdlib",
+        "-fno-pic",
+        "-fno-pie",
+        "-Wl,-e,_start",
+        "-Wl,-Ttext=0x10000",
+        "-Wl,--build-id=none",
+        "-T",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\implementation\\benchmark\\configs\\rv32i.ld",
+        "--ld-path=/usr/bin/riscv64-unknown-elf-ld",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\source\\source.S",
+        "-o",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\fixtures\\S3_nested_assembled.elf"
+      ],
+      "backend": "wsl",
+      "distribution": "kali-linux",
+      "optimization": "O2",
+      "command": [
+        "C:\\Windows\\system32\\wsl.exe",
+        "--distribution",
+        "kali-linux",
+        "--cd",
+        "/mnt/d/BT/Project_3",
+        "--exec",
+        "/usr/bin/clang",
+        "--target=riscv32-unknown-elf",
+        "-march=rv32i",
+        "-mabi=ilp32",
+        "-O2",
+        "-ffreestanding",
+        "-nostdlib",
+        "-fno-pic",
+        "-fno-pie",
+        "-Wl,-e,_start",
+        "-Wl,-Ttext=0x10000",
+        "-Wl,--build-id=none",
+        "-T",
+        "/mnt/d/BT/Project_3/benchmark/runs/20261018T145904Z-run-6b68c618/implementation/benchmark/configs/rv32i.ld",
+        "--ld-path=/usr/bin/riscv64-unknown-elf-ld",
+        "/mnt/d/BT/Project_3/benchmark/runs/20261018T145904Z-run-6b68c618/source/source.S",
+        "-o",
+        "/mnt/d/BT/Project_3/benchmark/runs/20261018T145904Z-run-6b68c618/fixtures/S3_nested_assembled.elf"
+      ]
+    },
+    "ground_truth_validation": "User-declared manifest; symbols and executable file mappings checked; not a reachability proof",
+    "ground_truth_sha256": "6e48e6e1b4444a7326e1e0ec24bd19c0f3b296f9a06da12a13775a4e3139e406",
+    "effective_run": {
+      "compiler": "clang",
+      "optimization": "O2",
+      "ghidra_version": "12.1.4",
+      "timeout": 600,
+      "analysis_mode": "baseline+project"
+    },
+    "ghidra": {
+      "application.build.date": "2026-Sep-21 1613 UTC",
+      "application.build.date.short": "20260921",
+      "application.gradle.max": "",
+      "application.gradle.min": "8.5",
+      "application.java.compiler": "21",
+      "application.java.max": "",
+      "application.java.min": "21",
+      "application.layout.version": "3",
+      "application.name": "Ghidra",
+      "application.python.supported": "3.14, 3.13, 3.12, 3.11, 3.10, 3.9",
+      "application.release.marking": "",
+      "application.release.name": "PUBLIC",
+      "application.revision.ghidra": "8b6bbb857accdfa20dc5b2f5dea471178c2e9fbc",
+      "application.revision.ghidra.bin": "788632a845aed8079296b685132a565069102348",
+      "application.revision.ghidra.ext-u": "ff2fbadb140bf28b07ba2d337e4bc597204a97ac",
+      "application.version": "12.1.4",
+      "home": "D:\\BT\\Project_3\\.local\\tools\\ghidra_12.1.4_PUBLIC",
+      "command": [
+        "C:\\Program Files\\Common Files\\Oracle\\Java\\javapath\\java.EXE",
+        "-Xmx2G",
+        "-XX:ParallelGCThreads=2",
+        "-XX:CICompilerCount=2",
+        "-Djava.system.class.loader=ghidra.GhidraClassLoader",
+        "-Dfile.encoding=UTF-8",
+        "-Dapplication.settingsdir=D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\ghidra\\settings",
+        "-Dapplication.cachedir=D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\ghidra\\cache",
+        "-Dapplication.tempdir=D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\ghidra\\temp",
+        "-cp",
+        "D:\\BT\\Project_3\\.local\\tools\\ghidra_12.1.4_PUBLIC\\Ghidra\\Framework\\Utility\\lib\\Utility.jar",
+        "ghidra.Ghidra",
+        "ghidra.app.util.headless.AnalyzeHeadless",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\ghidra\\project",
+        "RecoveryBaseline",
+        "-import",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\binary\\*.elf",
+        "-processor",
+        "RISCV:LE:32:default",
+        "-cspec",
+        "gcc",
+        "-scriptPath",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\implementation\\benchmark\\ghidra_scripts",
+        "-postScript",
+        "DumpRecovery.java",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\raw",
+        "0x1002c",
+        "-log",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\headless.log",
+        "-scriptlog",
+        "D:\\BT\\Project_3\\benchmark\\runs\\20261018T145904Z-run-6b68c618\\script.log",
+        "-max-cpu",
+        "2",
+        "-analysisTimeoutPerFile",
+        "60"
+      ],
+      "measurement": "FRESH_GHIDRA_ANALYSIS"
+    },
+    "matches_published_baseline_targets": false,
+    "independent_validation": {
+      "artifact": "independent-verification.json",
+      "sha256": "101f2443bdf0974eac52fb5ca8d47c3926ea9ca47530278d04465730b3439d90",
+      "oracle": "benchmark/harness/verify_rv32i.py",
+      "input_pairs": 25,
+      "status": "PASS_FINITE_INPUT_PARTITION"
+    }
+  },
+  "artifacts": [
+    "application.properties",
+    "binary/S3_nested_assembled.elf",
+    "commands.json",
+    "disassembly/S3_nested_assembled.txt",
+    "fixtures/S3_nested_assembled.elf",
+    "fixtures/manifest.json",
+    "ground-truth.json",
+    "headless.log",
+    "implementation/benchmark/configs/rv32i.ld",
+    "implementation/benchmark/core/__init__.py",
+    "implementation/benchmark/core/compiler.py",
+    "implementation/benchmark/core/config.py",
+    "implementation/benchmark/core/evaluator.py",
+    "implementation/benchmark/core/ghidra.py",
+    "implementation/benchmark/core/models.py",
+    "implementation/benchmark/core/paths.py",
+    "implementation/benchmark/core/process.py",
+    "implementation/benchmark/core/reports.py",
+    "implementation/benchmark/core/runner.py",
+    "implementation/benchmark/core/storage.py",
+    "implementation/benchmark/core/testcase.py",
+    "implementation/benchmark/core/toolchain.py",
+    "implementation/benchmark/generators/rv32i_edgecases.py",
+    "implementation/benchmark/ghidra_scripts/DumpRecovery.java",
+    "implementation/benchmark/harness/__init__.py",
+    "implementation/benchmark/harness/cfr.py",
+    "implementation/benchmark/harness/runner.py",
+    "implementation/benchmark/harness/verify_rv32i.py",
+    "implementation/project/src/riscv_recovery/__init__.py",
+    "implementation/project/src/riscv_recovery/finite_set.py",
+    "independent-verification.json",
+    "logs/compile.stderr.txt",
+    "logs/compile.stdout.txt",
+    "logs/compiler-version.stderr.txt",
+    "logs/compiler-version.stdout.txt",
+    "logs/disassembly.stderr.txt",
+    "logs/disassembly.stdout.txt",
+    "logs/ghidra.stderr.txt",
+    "logs/ghidra.stdout.txt",
+    "logs/objdump-capabilities.stderr.txt",
+    "logs/objdump-capabilities.stdout.txt",
+    "logs/symbols.stderr.txt",
+    "logs/symbols.stdout.txt",
+    "raw/S3_nested_assembled.elf.dump.txt",
+    "raw/S3_nested_assembled.elf.target.json",
+    "results.json",
+    "run.json",
+    "script.log",
+    "source/source.S",
+    "source/testcase.json",
+    "summary.md",
+    "testcases/S3_nested_assembled/source.S",
+    "testcases/S3_nested_assembled/testcase.json"
+  ]
+}

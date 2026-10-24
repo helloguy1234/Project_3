@@ -1,0 +1,206 @@
+001 BÁO CÁO KHẢO SÁT VÀ ĐỊNH HƯỚNG ĐỀ TÀI
+002 Phục hồi nhánh gián tiếp trên RISC-V
+và hướng xử lý nhiều giá trị đích tại điểm hội tụ
+003 Tóm tắt ý tưởng bằng một câu / Báo cáo này tổng hợp kết quả khảo sát project RISC-V-disassembler và mã nguồn Ghidra, nhưng được viết lại theo hướng dễ đọc hơn. Trọng tâm của đề tài là một tình huống đơn giản về mặt ý tưởng: khi nhiều đường thực thi cùng dẫn tới một lệnh nhảy gián tiếp, địa chỉ đích có thể có nhiều khả năng. Thay vì làm mất thông tin và chuyển thành “không biết”, phương pháp đề xuất giữ một tập nhỏ các giá trị đích có thể xảy ra, sau đó dùng tập đó để khôi phục các cạnh còn thiếu trong đồ thị luồng điều khiển.
+004 1. Mục tiêu, bối cảnh và cách đọc báo cáo
+005 Báo cáo được xây dựng từ hai khảo sát đầu vào: một khảo sát repository RISC-V-disassembler của project cũ và một khảo sát mã nguồn Ghidra. Mục tiêu không chỉ là liệt kê chức năng, mà là tìm một vấn đề đủ hẹp để triển khai trong đồ án cá nhân, đồng thời vẫn có chiều sâu để phát triển thành hướng nghiên cứu lớn hơn sau này.
+006 Ba câu hỏi xuyên suốt báo cáo là: (1) project cũ có thể tái sử dụng những gì; (2) Ghidra đang xử lý nhánh gián tiếp như thế nào và còn điểm nào đáng kiểm chứng; và (3) phương pháp “giữ một tập hữu hạn các giá trị đích” có thể trở thành đóng góp nghiên cứu cụ thể ra sao.
+007 Các nhận định về hiện trạng mã nguồn được kế thừa từ hai bản khảo sát [1, 2]. Với Ghidra, khảo sát trước đó cố định snapshot ngày 08/10/2026 tại commit 918d44ebc2962a53d23eeee52b8f44c7816e7815. Vì vậy, khi báo cáo nói đến giới hạn của Ghidra, cần hiểu đó là giới hạn quan sát được trong snapshot này, không phải khẳng định cho mọi phiên bản.
+008 1.1. Bài toán đang nghiên cứu là gì?
+009 Trong chương trình bình thường, một lệnh nhảy trực tiếp chứa sẵn địa chỉ đích hoặc cho phép công cụ suy ra đích ngay từ lệnh. Nhảy gián tiếp khác ở chỗ địa chỉ đích được tính trong lúc chạy và nằm trong thanh ghi hoặc bộ nhớ. Vì thế, khi chỉ nhìn mã nhị phân tĩnh, công cụ phải suy luận xem lệnh đó có thể nhảy tới những địa chỉ nào.
+010 Ví dụ cốt lõi của toàn bộ đề tài / Ví dụ: / if (cond) target = A; / else      target = B; / goto *target; /  / Tại lệnh nhảy cuối cùng, target không có một giá trị duy nhất. Nó có thể là A hoặc B. Nếu bộ phân tích chỉ cho phép mỗi biến có một giá trị, hai kết quả khác nhau rất dễ bị gộp thành Unknown. Đề tài muốn giữ lại thông tin {A, B} thay vì làm mất nó.
+011 Trên RISC-V, lệnh thường xuất hiện trong bài toán này là jalr. Tuy nhiên, jalr không phải lúc nào cũng có cùng ý nghĩa. Tùy cách dùng, nó có thể biểu diễn một nhảy gián tiếp, một lời gọi hàm gián tiếp hoặc một lệnh trở về. Khi Ghidra nâng lệnh lên P-code, ba trường hợp này thường được biểu diễn khác nhau bằng BRANCHIND, CALLIND và RETURN. Phạm vi đề tài ưu tiên BRANCHIND, tức trường hợp nhảy tới một địa chỉ được tính toán mà chưa phục hồi đầy đủ đích.
+012 1.2. Phạm vi kỹ thuật ban đầu
+013 Kiến trúc: RV32I - tập lệnh cơ bản 32-bit của RISC-V.
+014 Định dạng file: ELF32 little-endian.
+015 Phạm vi phân tích: trong một hàm (intraprocedural), chưa đi sâu qua nhiều lời gọi hàm.
+016 Đối tượng chính: computed/indirect jump được biểu diễn thành BRANCHIND trong Ghidra.
+017 Mục tiêu: phục hồi một tập đích có thể xảy ra và bổ sung thông tin luồng điều khiển một cách có kiểm soát.
+018 2. Các khái niệm cần biết trước khi đọc phần phân tích
+019 Phần này cung cấp context cho các thuật ngữ xuất hiện lặp lại trong báo cáo. Các khái niệm dưới đây không phải là những phần độc lập của đề tài; chúng nằm trên cùng một chuỗi xử lý, từ file nhị phân đầu vào tới việc dựng lại các cạnh của chương trình.
+020 Khái niệm | Hiểu đơn giản | Vai trò trong báo cáo
+021 RISC-V / RV32I | RISC-V là kiến trúc tập lệnh; RV32I là tập lệnh cơ bản 32-bit. | Là kiến trúc mục tiêu của project và bộ kiểm thử.
+022 ELF | Định dạng file thực thi chứa mã máy, section, symbol và metadata. | Là dữ liệu đầu vào mà project đọc trước khi giải mã lệnh.
+023 Disassembler | Công cụ đổi mã máy thành lệnh assembly dễ đọc hơn. | Là chức năng ban đầu của project cũ.
+024 CFG | Đồ thị luồng điều khiển: node là vùng/lệnh, cạnh biểu diễn khả năng chương trình chuyển từ nơi này sang nơi khác. | Nếu chưa biết đích của nhảy gián tiếp, CFG sẽ bị thiếu cạnh.
+025 Indirect branch | Lệnh nhảy mà đích được lấy từ một giá trị tính toán, thay vì địa chỉ cố định viết ngay trong lệnh. | Là bài toán trung tâm của đề tài.
+026 Jump table | Một bảng trong bộ nhớ chứa địa chỉ hoặc offset tới các nhánh của switch. | Là dạng indirect branch phổ biến mà project cũ đã xử lý một phần.
+027 P-code | Biểu diễn trung gian của Ghidra, đơn giản hóa sự khác biệt giữa các kiến trúc máy. | Là lớp mà extension Ghidra sẽ phân tích, thay vì thao tác trực tiếp trên assembly.
+028 MULTIEQUAL | Phép hợp nhất nhiều giá trị đến từ các đường điều khiển khác nhau, tương tự PHI trong SSA. | Là dấu hiệu trực tiếp của bài toán nhiều đường đi.
+029 Ground truth | Tập đích đúng đã biết trước cho mỗi ca kiểm thử. | Dùng để đo công cụ tìm đúng, thừa hay thiếu bao nhiêu đích.
+030 2.1. Semantic AST, State và Varnode là gì?
+031 Project cũ không chỉ in ra tên lệnh như addi, lw hay jalr. Decoder còn tạo một semantic AST - tức một cây biểu thức mô tả ý nghĩa của lệnh đối với dữ liệu. Ví dụ, thay vì chỉ biết có lệnh addi, bộ phân tích có thể lưu ý nghĩa gần với “x5 = x6 + 4”. Cây này giúp các bước sau lần ngược xem một địa chỉ đích được tạo ra từ đâu.
+032 State trong project là trạng thái phân tích trừu tượng, không phải trạng thái CPU thật khi chương trình đang chạy. Có thể hình dung nó như một bảng ánh xạ: mỗi thanh ghi hiện đang được biết bằng biểu thức nào. Ví dụ State có thể lưu x5 → (x6 + 4). Khi cần biết x5, resolver thay x5 bằng biểu thức đó và tiếp tục phân tích.
+033 Trong Ghidra P-code, khái niệm thường gặp tương ứng là Varnode. Varnode là một đơn vị biểu diễn giá trị hoặc vị trí lưu giá trị trong P-code. Nó không nhất thiết tương ứng trực tiếp với một biến trong source code; nó có thể đại diện cho thanh ghi, hằng số, vùng bộ nhớ hoặc giá trị tạm do decompiler tạo ra.
+034 2.2. Join, predecessor và Unknown là gì?
+035 Predecessor của một điểm trong CFG là khối điều khiển có thể đi vào điểm đó. Nếu một khối có hai predecessor, nghĩa là có ít nhất hai đường thực thi có thể hội tụ tại đây.
+036 Join là thao tác gộp thông tin từ các đường đi đó. Vấn đề của project hiện tại là phép join khá mất thông tin: nếu hai đường cùng cho một biểu thức thì giữ lại, nhưng nếu một đường cho A và đường kia cho B thì kết quả trở thành Unknown. Unknown ở đây nghĩa là bộ phân tích không còn đủ thông tin để xác định giá trị, chứ không có nghĩa giá trị runtime thực sự tùy ý.
+037 Khác biệt quan trọng nhất giữa cách cũ và hướng mới / Đường 1: target = A / Đường 2: target = B /  / Cách hiện tại: join(A, B) → Unknown / Hướng đề xuất: join({A}, {B}) → {A, B}
+038 3. Hiện trạng project RISC-V-disassembler và phần có thể kế thừa
+039 3.1. Project hiện đã làm được gì?
+040 RISC-V-disassembler là project Java 21, ban đầu tập trung vào giải mã mã máy RV32I thành assembly. Sau đó project đã phát triển thêm khả năng khám phá mã theo luồng điều khiển, dựng CFG và thử phục hồi một số mẫu jump table. Vì vậy, project hiện không còn chỉ là một disassembler đơn thuần; nó đã có một pipeline phân tích tĩnh nhỏ có thể dùng làm môi trường thử nghiệm cho đề tài mới.
+041 Chuỗi xử lý chính của project cũ / ELF /  ↓ đọc file và vùng mã / BinaryImage /  ↓ chuẩn hóa dữ liệu nhị phân / ResolvedProgram /  ↓ xác định thông tin chương trình có thể dùng / CodeDiscoveryEngine /  ↓ lần theo luồng điều khiển và tìm code / DiscoveredProgram /  ↓ / assembly / JSON / CFG
+042 BinaryImage có thể hiểu là lớp biểu diễn thống nhất của dữ liệu nhị phân sau khi đọc ELF. ResolvedProgram bổ sung các thông tin đã được giải quyết từ file như vùng code hoặc symbol cần thiết. CodeDiscoveryEngine là bộ phận quyết định địa chỉ nào sẽ được xem là code và địa chỉ nào cần tiếp tục được khám phá. DiscoveredProgram là kết quả tổng hợp để các chức năng xuất assembly, JSON hoặc CFG sử dụng.
+043 3.2. Những thành phần có giá trị cho đề tài mới
+044 Thành phần | Nó đang làm gì? | Cách kế thừa
+045 Bộ đọc ELF, BinaryImage, decoder RV32I | Chuẩn bị byte/lệnh và thông tin chương trình để phân tích. | Giữ làm hạ tầng thử nghiệm độc lập, không cần xây lại từ đầu.
+046 Semantic AST | Biểu diễn ý nghĩa của lệnh dưới dạng cây biểu thức. | Dùng để thử ý tưởng tập hữu hạn trước khi chuyển sang P-code.
+047 CFG và discovery | Theo dõi các cạnh điều khiển đã biết và tiếp tục khám phá các địa chỉ mới. | Dùng để quan sát việc phục hồi thêm target có làm CFG đầy đủ hơn hay không.
+048 State và phép thế biểu thức | Lưu biểu thức hiện biết của thanh ghi và thay thế khi lần ngược dữ liệu. | Cần sửa để không làm mất nhiều giá trị tại điểm hội tụ.
+049 IndirectBranchResolver | Nhận dạng một số cấu trúc jump table, tìm cận và đọc target. | Dùng làm baseline để so sánh với phương pháp mới.
+050 Sample, unit test, integration test | Kiểm tra các mẫu bảng nhảy đã hỗ trợ. | Mở rộng thành benchmark có ground truth và ca âm phải từ chối.
+051 Một lưu ý từ khảo sát là README/TODO chưa theo kịp code: tài liệu vẫn có chỗ mô tả chưa hỗ trợ jalr recovery, trong khi resolver, sample và test đã tồn tại. Do đó, báo cáo lấy mã nguồn và lịch sử commit trong khảo sát [1] làm nguồn chính để mô tả hiện trạng.
+052 3.3. Resolver hiện tại phục hồi jump table như thế nào?
+053 Mẫu chính mà resolver tìm kiếm có dạng LOAD(Base + Index × Scale). Có thể đọc công thức này theo cách sau: Base là địa chỉ đầu bảng; Index là số thứ tự phần tử; Scale là kích thước mỗi entry, ví dụ 4 byte; LOAD đọc giá trị nằm tại phần tử đó.
+054 Context của mẫu LOAD(Base + Index × Scale) / switch(i) { /   case 0: ... /   case 1: ... /   case 2: ... / } /  / Một dạng mã máy điển hình: / 1) kiểm tra i có nằm trong khoảng hợp lệ hay không / 2) address = table_base + i * 4 / 3) target  = MEMORY[address] / 4) jalr target
+055 Resolver còn tìm một cận trên cho Index để biết cần đọc bao nhiêu entry. Sau đó nó đọc từng word trong bảng và coi word đó là địa chỉ đích tuyệt đối. Cách này phù hợp với sample hiện tại, nhưng chưa bao quát bảng chứa offset tương đối - tức entry chỉ lưu độ lệch, rồi target thật được tính bằng base + offset.
+056 3.4. Giới hạn nhiều đường đi của project
+057 Đây là giới hạn liên quan trực tiếp tới đề tài. buildState() hiện truy ngược một số lượng lệnh hữu hạn và khi gặp nhiều predecessor chỉ chọn một predecessor để đi tiếp. Điều đó có nghĩa quá trình dựng State chưa thật sự khám phá đồng thời tất cả các đường có liên quan.
+058 Bên cạnh đó, State.join() chỉ bảo toàn thông tin khi hai phía giống nhau. Nếu hai đường đưa target về hai biểu thức khác nhau, kết quả bị hạ xuống Unknown. Vì vậy, dù tập đích thực tế rất nhỏ - chẳng hạn chỉ {A, B} - thông tin vẫn có thể biến mất trước khi resolver kịp sử dụng.
+059 Chỉ sửa State.join() thành phép hợp tập chưa đủ. Nếu buildState() vẫn chỉ chọn một predecessor, bộ phân tích vẫn không thu được đầy đủ các giá trị cần hợp. Vì vậy hướng nghiên cứu phải đồng thời xem xét cách đi qua các đường dữ liệu liên quan và cách biểu diễn nhiều giá trị tại điểm hội tụ.
+060 Các sample hiện có chủ yếu là assembly viết tay. Chúng hữu ích để kiểm soát cấu trúc, nhưng chưa đủ để kết luận công cụ hoạt động tốt trên mã do GCC/Clang và các mức tối ưu khác nhau sinh ra. Vì thế project cũ phù hợp nhất với vai trò hạ tầng thử nghiệm và baseline, chứ chưa nên được xem là một implementation đầy đủ của SJA [1, 4].
+061 4. Ghidra xử lý indirect branch như thế nào?
+062 4.1. Từ lệnh RISC-V tới P-code
+063 Ghidra không phân tích mọi kiến trúc bằng logic riêng hoàn toàn. Trước hết, ngữ nghĩa lệnh máy được mô tả bằng SLEIGH và được nâng thành P-code. P-code là biểu diễn trung gian của Ghidra: các lệnh phức tạp của kiến trúc được chuyển thành các thao tác đơn giản hơn để decompiler và các thuật toán phân tích cùng sử dụng.
+064 Vị trí của P-code trong Ghidra / RISC-V machine instruction /         ↓ SLEIGH mô tả ngữ nghĩa /       P-code /         ↓ / BRANCHIND / CALLIND / RETURN /         ↓ / jump-table / indirect-flow recovery
+065 BRANCHIND nghĩa là nhảy gián tiếp tới một địa chỉ tính toán. CALLIND là gọi hàm gián tiếp. RETURN là trở về từ hàm. Việc tách ba loại này quan trọng vì Ghidra không xử lý tất cả theo cùng một pipeline. Báo cáo tập trung vào BRANCHIND.
+066 4.2. Pipeline phục hồi jump table
+067 Pipeline rút gọn từ khảo sát mã nguồn Ghidra / SLEIGH /   → P-code BRANCHIND /   → recoverJumpTables() /   → recoverJumpTable() /   → tạo/đơn giản hóa partial function cần thiết /   → recoverAddresses() / recoverModel() /   → nếu thành công: tạo danh sách target
+068 Thành phần | Ý nghĩa dễ hiểu
+069 flow.cc | Theo dõi luồng phân tích, thu thập các BRANCHIND cần xử lý và gọi bước recovery.
+070 funcdata_block.cc | Chuẩn bị phần dữ liệu/hàm cần cho phân tích, thực hiện một số kiểm tra và đơn giản hóa trước khi tìm jump table.
+071 jumptable.cc / jumptable.hh | Chứa các model phục hồi jump table và logic suy luận target.
+072 FindUnrecoveredSwitchesScript.java | Tìm các computed jump mà Ghidra chưa có reference đích tốt.
+073 SwitchOverride.java | Minh họa cách ghi thông tin target/override trở lại chương trình khi người dùng hoặc công cụ đã biết target.
+074 Điểm cần nhấn mạnh là Ghidra đã có backward data-flow analysis, đơn giản hóa biểu thức và suy luận miền giá trị. Vì vậy đề tài không nên tuyên bố rằng mình “bổ sung phân tích ngược cho Ghidra”. Đóng góp phải cụ thể hơn: xử lý tốt hơn một lớp biểu thức nhiều đường đi mà model hiện có có thể bỏ sót.
+075 4.3. JumpBasic, JumpBasic2 và MULTIEQUAL
+076 JumpBasic là một model dùng để nhận ra cấu trúc tính địa chỉ nhảy từ một biến lựa chọn có miền đủ nhỏ. Nó cố gắng lần ngược từ BRANCHIND về biến quyết định, đồng thời dùng các điều kiện chặn để suy ra miền giá trị.
+077 JumpBasic2 là model bổ sung cho một cấu trúc nhiều đường đi cụ thể. Trong cấu trúc này, một đường có thể tạo ra giá trị mặc định, đường còn lại tính target từ biến lựa chọn; sau đó hai đường hợp lại trước BRANCHIND.
+078 Tại điểm hợp nhất đó, P-code/SSA sử dụng MULTIEQUAL. Về ý nghĩa, MULTIEQUAL không phải lệnh CPU và cũng không phải phép tính runtime. Nó là cách IR nói rằng “giá trị ở đây phụ thuộc vào predecessor nào vừa được thực thi”. Nếu đường trái cho A và đường phải cho B, MULTIEQUAL biểu diễn hai khả năng này cùng lúc.
+079 MULTIEQUAL trong context của indirect branch /         path 1: target = A /               \ /                MULTIEQUAL(A, B) /               / /         path 2: target = B /                     ↓ /                 BRANCHIND /  / Ngữ nghĩa cần quan tâm: possibleTargets = {A, B}
+080 Khảo sát source của JumpBasic2 cho thấy phần chuẩn hóa được viết cho một cấu trúc hai đầu vào cụ thể. Đây là lý do hợp lý để đặt giả thuyết rằng các hợp nhất ba nhánh, hợp nhất lồng nhau hoặc biểu thức sau hợp nhất có thể là vùng cần khảo sát thêm. Tuy nhiên đây mới là giả thuyết, chưa phải kết luận rằng Ghidra chắc chắn thất bại. Các bước simplification trước đó có thể biến đổi P-code và giúp model hiện tại vẫn thành công.
+081 4.4. Các trường hợp thất bại khác và cách diễn giải cảnh báo
+082 Một BRANCHIND có thể không phục hồi được vì nhiều lý do: biểu thức phụ thuộc CALLOTHER mà model chưa hiểu, miền chỉ số quá lớn, hoặc không khớp cấu trúc mà các model hiện tại nhận dạng. Cảnh báo “Too many branches” vì thế không nên được hiểu máy móc là chương trình thật sự có quá nhiều target; nó có thể chỉ phản ánh việc Ghidra không tìm được model phù hợp.
+083 Do đó, nghiên cứu không nên lấy số lượng cảnh báo làm bằng chứng chính. Với mỗi ca, cần biết tập đích đúng là gì và so sánh trực tiếp với tập target mà Ghidra phục hồi.
+084 5. Đề tài đề xuất: giữ một tập hữu hạn các giá trị đích
+085 5.1. Diễn giải đề tài theo cách dễ hiểu
+086 Tên học thuật có thể dùng là: “Phân tích tập giá trị hữu hạn nhằm cải thiện phục hồi nhánh gián tiếp đa đường đi trên RISC-V”. Diễn giải đơn giản hơn: khi một indirect branch có vài địa chỉ đích có thể xảy ra, bộ phân tích cố giữ lại tất cả các khả năng đó thay vì biến chúng thành Unknown.
+087 Ý tưởng thuật toán ở mức trực quan / Hiện tại: /   path 1 → A /   path 2 → B /   join   → Unknown /  / Đề xuất: /   path 1 → {A} /   path 2 → {B} /   join   → {A, B} /  / Sau đó BRANCHIND có thể được gắn hai cạnh CFG: → A và → B.
+088 5.2. “Tập hữu hạn” ở đây thực sự là gì?
+089 Mỗi thanh ghi hoặc Varnode không còn bị ép phải có đúng một biểu thức. Thay vào đó, analyzer có thể giữ một tập nhỏ các biểu thức hoặc giá trị khả dĩ. Ví dụ x5 có thể được biểu diễn thành {0x401000, 0x401040}. Khi một phép toán được áp dụng, evaluator áp dụng phép toán đó lên từng phần tử rồi hợp các kết quả.
+090 Tập phải có giới hạn để tránh số lượng trạng thái tăng quá nhanh. Gọi K là số phần tử tối đa cho phép. Nếu phép hợp tạo nhiều hơn K khả năng, analyzer dừng mở rộng tập đó và trả về trạng thái không đủ thông tin. K vì vậy không chỉ là tham số kỹ thuật; nó là một biến thực nghiệm để đo sự đánh đổi giữa khả năng phục hồi và chi phí chạy.
+091 Vai trò của ngưỡng K / Ví dụ K = 4: / {A} ∪ {B, C} = {A, B, C}      → vẫn xử lý / {A, B, C} ∪ {D, E} = 5 giá trị → vượt K, chuyển sang Unknown/TOP
+092 5.3. Evaluator hoạt động như thế nào?
+093 Evaluator là bộ đánh giá biểu thức. Nó bắt đầu từ giá trị dùng làm target của BRANCHIND rồi lần ngược xem giá trị đó được định nghĩa bởi phép toán nào. Nếu gặp COPY thì đi theo nguồn; nếu gặp cộng/trừ hằng thì áp dụng phép toán lên từng phần tử; nếu gặp MULTIEQUAL thì lấy hợp các tập đến từ các đầu vào.
+094 Ví dụ, nếu MULTIEQUAL cho {A, B}, sau đó P-code cộng thêm 4 vào target, evaluator cho {A+4, B+4}. Cách này quan trọng vì target thường không xuất hiện trực tiếp ngay tại MULTIEQUAL; nó có thể tiếp tục qua một chuỗi biến đổi số học trước khi tới BRANCHIND.
+095 Analyzer cần phân biệt “chưa có dữ liệu” với “đã thử nhưng không biết”. Nếu gặp toán tử chưa hỗ trợ, phụ thuộc ra ngoài phạm vi hoặc vượt ngân sách, kết quả phải được đánh dấu là không đầy đủ. MVP không nên ghi một tập target thiếu như thể đó là kết quả hoàn chỉnh.
+096 5.4. Vì sao tập hữu hạn không tự động bảo đảm kết quả đúng?
+097 Phép hợp đơn giản có thể giữ lại một giá trị đến từ đường đi thực tế không bao giờ xảy ra cùng các điều kiện hiện tại. Khi đó analyzer sinh thêm target thừa. Ngược lại, nếu gặp toán tử chưa hỗ trợ và phải dừng, analyzer có thể thiếu target. Vì vậy phương pháp phải được đánh giá bằng ground truth thay vì chỉ nhìn xem nó trả về được một tập hay không.
+098 Trong ngữ cảnh nghiên cứu, precision cao nghĩa là ít target thừa; recall cao nghĩa là ít bỏ sót target thật. Khái niệm sound thường được dùng theo nghĩa không bỏ sót hành vi khả thi dưới các giả định của mô hình. Báo cáo hiện chưa có cơ sở khẳng định toàn bộ analyzer là sound; mục tiêu ban đầu là đo chính xác các loại đúng, thừa và thiếu.
+099 5.5. Phạm vi MVP và phần mở rộng
+100 Hạng mục | Phạm vi và ngữ nghĩa
+101 Đầu vào | RV32I, ELF32 little-endian; tập trung BRANCHIND trong một hàm.
+102 MVP | Hằng số, COPY, MULTIEQUAL; cộng/trừ hằng; dịch hoặc nhân hằng; mở rộng dấu và mở rộng bằng 0. Đây là các phép đủ để kiểm tra ý tưởng cốt lõi trên biểu thức địa chỉ.
+103 Kiểm soát chi phí | Giới hạn K, độ sâu phân tích, số P-code operation; phát hiện chu trình và dừng an toàn khi vượt ngân sách.
+104 Mở rộng sau MVP | LOAD từ bộ nhớ tĩnh chỉ đọc, bảng chứa offset tương đối, hợp nhất lồng sâu hơn, thêm ràng buộc nhánh cục bộ để loại bớt đường bất khả thi.
+105 Ngoài phạm vi ban đầu | CALLIND tổng quát; phụ thuộc CALL/CALLOTHER chưa có model; phân tích liên thủ tục; heap/alias phức tạp; bảng bị sửa khi chạy; mã tự sửa.
+106 Riêng với jalr, ngữ nghĩa địa chỉ đích có bước xóa bit thấp nhất. Khi hiện thực evaluator, cần giữ đúng ngữ nghĩa này hoặc xác nhận bước nâng/đơn giản hóa P-code đã biểu diễn tương đương. Độ rộng bit, signed/unsigned và sign extension cũng phải được giữ chính xác vì sai một bước có thể biến target thành địa chỉ khác.
+107 5.6. Cách tích hợp kết quả trở lại Ghidra
+108 Extension dự kiến không thay thế toàn bộ decompiler. Nó chạy sau phân tích nền của Ghidra: tìm site BRANCHIND phù hợp, lấy biểu thức P-code của target, chạy evaluator tập hữu hạn, kiểm tra các ứng viên rồi ghi thêm reference/override nếu kết quả đạt điều kiện.
+109 Luồng tích hợp dự kiến / BRANCHIND chưa đủ target /         ↓ / lấy P-code định nghĩa target /         ↓ / finite-set evaluator /         ↓ / kiểm tra địa chỉ / trạng thái kết quả /         ↓ / ghi COMPUTED_JUMP reference / JumpTable override /         ↓ / yêu cầu Ghidra phân tích lại
+110 Reference có thể hiểu là liên kết mà Ghidra ghi nhận giữa lệnh nhảy và địa chỉ đích. Override là metadata dùng để nói cho Ghidra biết một computed jump nên được hiểu với tập target cụ thể. Các script đã có trong Ghidra là ví dụ kỹ thuật cho bước ghi kết quả; phần nghiên cứu nằm chủ yếu ở việc suy ra target, không phải ở thao tác thêm reference.
+111 Một địa chỉ nằm trong vùng executable chỉ là điều kiện lọc cơ bản, chưa chứng minh địa chỉ đó là target đúng. Nếu tập kết quả chưa hoàn chỉnh hoặc có ứng viên không hợp lệ, MVP nên báo nguyên nhân và không ghi kết quả như thể đã phục hồi thành công.
+112 6. Câu hỏi nghiên cứu, lựa chọn phạm vi và lộ trình
+113 6.1. Ba câu hỏi nghiên cứu chính
+114 RQ1 - Khi thay cách gộp “khác nhau → Unknown” bằng một tập hữu hạn các khả năng, số target phục hồi đúng trên các cấu trúc multi-path tăng bao nhiêu so với resolver cũ và Ghidra baseline?
+115 RQ2 - Các giới hạn như K, độ sâu truy ngược và số phép toán tối đa ảnh hưởng thế nào tới precision, recall và thời gian chạy?
+116 RQ3 - Những loại biểu thức nào vẫn không thể phục hồi bằng phân tích cục bộ trong một hàm, và nguyên nhân thất bại nằm ở đâu?
+117 6.2. Vai trò của các hướng nghiên cứu khác
+118 Hướng | Nên hiểu vai trò như thế nào
+119 Phân tích cận/miền giá trị mạnh hơn | Có thể giúp biết index hợp lệ từ đâu đến đâu và loại đường bất khả thi. Đây là hướng có chiều sâu riêng; chỉ nên bổ sung khi thực nghiệm cho thấy cần.
+120 Bảng nhảy tương đối và relocation ELF | Mở rộng để xử lý entry là offset thay vì địa chỉ tuyệt đối. Đây cũng là phương án đề tài thay thế nếu khoảng trống MULTIEQUAL/multi-path không được xác nhận.
+121 Benchmark RISC-V có ground truth | Không chỉ là phần phụ. Đây là thành phần bắt buộc để chứng minh công cụ thực sự phục hồi đúng hơn.
+122 Differential / metamorphic testing | Tạo các biến thể tương đương về ngữ nghĩa nhưng khác hình dạng biểu thức, từ đó phát hiện analyzer quá phụ thuộc vào pattern.
+123 Các việc như thêm RV32M/RV32C, cải thiện giao diện hoặc xuất Graphviz có giá trị sản phẩm nhưng chưa trực tiếp trả lời câu hỏi nghiên cứu. Ngược lại, function pointer và virtual dispatch tổng quát kéo theo alias, heap và liên thủ tục nên quá rộng cho bản đầu.
+124 6.3. Lộ trình triển khai có điều kiện
+125 Giai đoạn | Cần làm gì? | Điều kiện để chuyển bước
+126 1. Xác minh khoảng trống | Tạo microbenchmark RV32I cho các cấu trúc normal, 2-input, 3-input, nested merge; chạy Ghidra và lưu P-code/target. | Có ít nhất một lớp ca mà Ghidra thiếu target trong khi ground truth rõ và P-code vẫn chứa đủ dữ liệu để phương pháp mới có thể giải.
+127 2. Làm evaluator độc lập | Triển khai finite-set domain và evaluator trên project cũ hoặc prototype nhỏ. | Giải đúng ca dương đại diện và từ chối đúng ca ngoài phạm vi.
+128 3. Tích hợp Ghidra | Đọc P-code của site, chạy evaluator, ghi reference/override rồi re-analyze. | Kết quả trước/sau có thể tái lập và đối chiếu với ground truth.
+129 4. Mở rộng và đánh giá | Thêm LOAD tĩnh, relative table, constraint hoặc nested merge khi cần. | Mỗi phần mở rộng phải đo được đóng góp và chi phí riêng.
+130 Điểm quan trọng của lộ trình là không xây extension lớn trước khi xác minh khoảng trống. Nếu Ghidra hiện tại đã giải tốt toàn bộ lớp MULTIEQUAL mà ta định nghiên cứu, cần đổi lớp biểu thức hoặc chuyển sang hướng relative jump table/relocation thay vì cố giữ tên đề tài.
+131 7. Thiết kế thực nghiệm và cách đánh giá
+132 7.1. Microbenchmark là gì và tại sao cần dùng?
+133 Microbenchmark ở đây là một chương trình rất nhỏ, được viết để cô lập đúng một cấu trúc cần kiểm tra. Ví dụ một binary chỉ chứa một jump table hai nhánh, một binary khác chứa MULTIEQUAL ba đầu vào. Cách này giúp biết chính xác analyzer thất bại vì cấu trúc nào, thay vì quan sát một chương trình lớn có quá nhiều yếu tố xen vào.
+134 Ground truth là tập target đúng của chính binary được đo, không chỉ là target nhìn từ source code. Compiler có thể tối ưu, gộp hoặc loại bỏ nhánh, nên source và binary cuối cùng không phải lúc nào cũng giữ nguyên hình dạng.
+135 7.2. Bộ ca kiểm thử đề xuất
+136 Nhóm | Cấu trúc kiểm thử | Mục tiêu
+137 T0 | Jump table tuyệt đối thông thường, một đường tính target. | Ca đối chứng: bảo đảm cấu hình Ghidra và baseline hoạt động.
+138 T1 | Hợp nhất hai giá trị trước BRANCHIND. | Kiểm tra MULTIEQUAL hai đầu vào và finite-set join.
+139 T2 | Hợp nhất ba giá trị. | Kiểm tra khả năng vượt khỏi cấu trúc hai đầu vào chuyên biệt.
+140 T3 | MULTIEQUAL lồng nhau. | Đo độ sâu và khả năng hợp nhiều tầng.
+141 T4 | Hợp nhất rồi cộng/dịch/nhân hằng. | Kiểm tra evaluator lan truyền tập qua biểu thức số học.
+142 T5 | Target đi qua LOAD từ bảng tĩnh. | Phần mở rộng đọc bộ nhớ tĩnh.
+143 T6 | Jump table chứa offset tương đối. | Phần mở rộng target = base + offset.
+144 T7 | Target phụ thuộc CALL/CALLOTHER. | Ca âm: analyzer phải biết từ chối nếu chưa có model.
+145 T8 | Target lấy từ bộ nhớ có thể bị sửa khi chạy. | Ca âm: tránh đoán target tĩnh không an toàn.
+146 Sau các sample assembly kiểm soát được cấu trúc, có thể mở rộng sang code C/C++ biên dịch bằng GCC và Clang, nhiều mức tối ưu, và PIC khi phù hợp. Khi đó mỗi ca cần lưu compiler, phiên bản, cờ biên dịch và binary cụ thể để thực nghiệm có thể tái lập.
+147 7.3. Dữ liệu cần lưu cho mỗi site
+148 Source hoặc assembly và binary thực tế.
+149 Compiler, phiên bản và cờ biên dịch.
+150 Địa chỉ lệnh/site BRANCHIND đang đo.
+151 Raw P-code và High P-code liên quan tới biểu thức target.
+152 Ground truth - tập target đúng.
+153 Target/reference mà Ghidra baseline phục hồi.
+154 Target mà resolver cũ và phương pháp mới phục hồi.
+155 Cảnh báo, lý do từ chối, thời gian chạy và tham số K.
+156 7.4. Precision, Recall và F1 có ý nghĩa gì trong bài này?
+157 Với mỗi site, gọi G là tập target đúng và R là tập target công cụ trả về. Một target vừa nằm trong R vừa nằm trong G là TP (đích đúng). Target nằm trong R nhưng không có trong G là FP (đích thừa). Target nằm trong G nhưng công cụ không trả về là FN (đích thiếu).
+158 Các chỉ số chính / Precision = TP / (TP + FP) / Recall    = TP / (TP + FN) / F1        = 2 × Precision × Recall / (Precision + Recall) /  / Precision cao → ít thêm sai target. / Recall cao    → ít bỏ sót target thật.
+159 Ngoài ba chỉ số trên, nên báo tỷ lệ exact-match - tức số site mà công cụ phục hồi đúng toàn bộ tập target, không thừa và không thiếu; tỷ lệ kết quả rỗng/từ chối; và thời gian trên mỗi site. Nếu mẫu số bằng 0, ghi N/A thay vì ép về 0.
+160 Ablation là cách tắt từng thành phần để xem nó đóng góp bao nhiêu. Ví dụ chạy baseline, sau đó + finite-set join, rồi + nested merge, + static LOAD, + branch constraint. Cách này cho biết cải thiện đến từ phần nào thay vì chỉ so hai hệ thống “cũ” và “mới” như một hộp đen.
+161 8. Kết luận và kiến nghị
+162 Hai khảo sát trước cùng dẫn tới một hướng hợp lý: nghiên cứu cách giữ nhiều giá trị đích tại điểm hội tụ dữ liệu để cải thiện indirect branch recovery trên RISC-V. Project cũ cung cấp hạ tầng ELF, decoder, semantic AST, State, CFG, resolver và test để dựng prototype; Ghidra cung cấp P-code, pipeline recovery và cơ chế ghi target trở lại chương trình.
+163 Phần cốt lõi của đề tài không phải “xử lý MULTIEQUAL” theo nghĩa riêng lẻ. MULTIEQUAL là cấu trúc IR cho thấy nhiều đường dữ liệu đang hội tụ. Đóng góp thuật toán được đề xuất là một finite-set domain/evaluator có giới hạn, cho phép bảo toàn một số khả năng như {A, B, C} thay vì làm chúng biến thành Unknown.
+164 Bước ưu tiên tiếp theo là xây microbenchmark RV32I và xác minh khoảng trống thật trên Ghidra. Chỉ khi có ca mà Ghidra thiếu target, ground truth rõ và P-code vẫn đủ thông tin, mới nên chốt lớp bài toán và đầu tư vào extension. Cách tiếp cận này giúp đồ án có câu hỏi nghiên cứu rõ, không phụ thuộc vào một nhận định chưa kiểm chứng về Ghidra.
+165 Phụ lục A. Bảng thuật ngữ và đối tượng thường gặp
+166 Bảng này dùng như phần tra cứu nhanh. Các thuật ngữ quan trọng đã được giải thích tại lần xuất hiện đầu tiên; phụ lục gom lại để người đọc không cần nhớ toàn bộ từ đầu.
+167 Thuật ngữ | Giải thích trong context của đề tài
+168 Abstract interpretation | Phân tích chương trình bằng các giá trị trừu tượng thay vì chạy với mọi giá trị cụ thể. Trong đề tài, tập hữu hạn là một dạng miền trừu tượng đơn giản.
+169 Baseline | Phương pháp đối chứng để biết phương pháp mới cải thiện bao nhiêu. Có thể là resolver hiện tại hoặc Ghidra không có extension.
+170 BRANCHIND | P-code op biểu diễn nhảy gián tiếp. Đây là đối tượng chính của đề tài.
+171 CALLIND | P-code op biểu diễn gọi hàm gián tiếp. Ban đầu nằm ngoài phạm vi.
+172 CALLOTHER | P-code op dùng cho ngữ nghĩa đặc biệt/user-defined mà decompiler không biểu diễn bằng op chuẩn. Nếu target phụ thuộc nó, analyzer có thể phải từ chối.
+173 CFG | Control-Flow Graph - đồ thị các khả năng chuyển điều khiển giữa các khối/lệnh.
+174 Computed jump | Cách gọi chung cho lệnh nhảy có đích được tính toán.
+175 Evaluator | Bộ lần theo và tính tập giá trị có thể của biểu thức target.
+176 Finite-set domain | Cách biểu diễn một giá trị bằng một tập nhỏ các khả năng, ví dụ {A, B}, có giới hạn K.
+177 Ground truth | Kết quả đúng dùng làm chuẩn đối chiếu.
+178 IndirectBranchResolver | Module của project cũ dùng để nhận dạng và phục hồi một số indirect branch/jump table.
+179 Intraprocedural | Phân tích giới hạn trong một hàm, không theo sâu qua các hàm khác.
+180 jalr | Lệnh RISC-V nhảy và ghi địa chỉ trở về; tùy operands/context có thể đóng vai trò jump, call hoặc return.
+181 Join | Phép gộp trạng thái khi nhiều đường điều khiển hội tụ.
+182 JumpBasic / JumpBasic2 | Các model trong Ghidra dùng để nhận dạng và phục hồi một số hình dạng jump table/indirect branch.
+183 Jump table | Bảng chứa địa chỉ hoặc offset tới các case của cấu trúc điều khiển như switch.
+184 K | Số phần tử tối đa analyzer cho phép trong một tập giá trị trước khi dừng/mất chính xác.
+185 MULTIEQUAL | P-code op/SSA PHI: chọn giá trị tương ứng với predecessor đã đi vào block; trong phân tích tĩnh nó biểu diễn nhiều khả năng hội tụ.
+186 P-code | IR của Ghidra dùng để phân tích thống nhất nhiều kiến trúc.
+187 PIC | Position-Independent Code - mã được thiết kế để hoạt động khi được nạp ở các địa chỉ khác nhau; thường làm xuất hiện các kiểu tính địa chỉ/offset cần chú ý.
+188 Predecessor | Block có cạnh điều khiển đi vào block hiện tại.
+189 Reference | Liên kết mà Ghidra ghi giữa một instruction/data và địa chỉ liên quan; với computed jump, reference tới target giúp CFG/decompiler hiểu luồng.
+190 Relocation | Thông tin ELF/linker dùng để điều chỉnh địa chỉ khi link/load. Có thể quan trọng với bảng offset/địa chỉ tương đối.
+191 Semantic AST | Cây biểu thức mô tả ngữ nghĩa dữ liệu của lệnh trong project cũ.
+192 SLEIGH | Ngôn ngữ/mô tả của Ghidra dùng để định nghĩa instruction encoding và semantics cho kiến trúc.
+193 SSA / PHI | Static Single Assignment; PHI hợp nhất các phiên bản giá trị từ nhiều predecessor. MULTIEQUAL là biểu diễn tương ứng trong P-code.
+194 State | Bản đồ trạng thái trừu tượng của analyzer, ví dụ thanh ghi → biểu thức; không phải snapshot CPU thật.
+195 Target/site | Target là địa chỉ đích có thể nhảy tới; site là vị trí lệnh indirect branch đang được phân tích.
+196 Unknown / TOP | Trạng thái analyzer không còn biết giá trị đủ chính xác. Không có nghĩa runtime có thể nhận mọi giá trị theo nghĩa vật lý.
+197 Varnode | Đơn vị giá trị/lưu trữ trong P-code; có thể đại diện thanh ghi, hằng, memory hoặc temporary.
+198 Tài liệu tham khảo
+199 Danh mục dưới đây được kế thừa từ báo cáo tổng hợp ban đầu; bản chỉnh sửa này chủ yếu diễn giải lại context và thuật ngữ, không bổ sung kết quả thực nghiệm mới.
+200 [1] Báo cáo khảo sát RISC-V-disassembler. Bản khảo sát repository helloguy1234/RISC-V-disassembler; tập trung vào IndirectBranchResolver, State, discovery, test và sample.
+201 [2] Báo cáo khảo sát mã nguồn Ghidra và xác định hướng Indirect Branch Recovery khả thi cho RISC-V. Snapshot Ghidra 918d44ebc2962a53d23eeee52b8f44c7816e7815, 08/10/2026.
+202 [3] NSA Ghidra. Các thành phần được dẫn trong khảo sát: riscv.rv32i.sinc; flow.cc; funcdata_block.cc; jumptable.cc/.hh; FindUnrecoveredSwitchesScript.java; SwitchOverride.java; Advanced Class, phần “Fixing Switch Statements”.
+203 [4] Nguyen, H.; Priyadarshan, S.; Sekar, R. (2024). Scalable, Sound, and Accurate Jump Table Analysis. ISSTA 2024. DOI: 10.1145/3650212.3680301.
+204 [5] Cifuentes, C.; Van Emmerik, M. (2001). Recovery of jump table case statements from binary code. Science of Computer Programming, 40(2–3), 171–188. DOI: 10.1016/S0167-6423(01)00014-4.
+205 [6] Nelson, T. và cộng sự (2026). NEAT: A Benchmark for Indirect Control Flow Recovery. SAS 2026; cùng repository SUNBench25, tham khảo cách tổ chức microbenchmark và ground truth.

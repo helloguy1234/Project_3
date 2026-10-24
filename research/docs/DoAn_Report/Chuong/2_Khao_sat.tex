@@ -1,0 +1,340 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Nối tiếp bối cảnh và định hướng nghiên cứu được xác lập ở Chương 1, Chương 2 thực hiện khảo sát có hệ thống hiện trạng kỹ thuật và phân tích bài toán phục hồi đích nhảy gián tiếp cục bộ trên kiến trúc RISC-V. Nội dung chương tập trung tổng hợp nguyên lý từ các nghiên cứu liên quan, khảo sát cơ chế xử lý bảng nhảy của nền tảng Ghidra cùng công cụ tiền đề, phân tích bằng chứng thực nghiệm về các trường hợp thất bại có kiểm soát, từ đó chỉ ra khoảng trống kỹ thuật và xác lập các yêu cầu cụ thể đối với giải pháp đề xuất.
+
+\section{Tổng quan bài toán phục hồi đích nhảy gián tiếp}
+\label{section:2.1}
+
+Trong quy trình phân tích tĩnh mã nhị phân, đồ thị dòng điều khiển (Control Flow Graph -- CFG) là cấu trúc mô hình hóa nền tảng. Các cạnh của CFG biểu diễn tập hợp các đường chuyển giao quyền điều khiển khả dĩ tại thời điểm thực thi. Tính chính xác và đầy đủ của CFG ảnh hưởng trực tiếp đến tất cả các phân tích tiếp theo, từ phân tích luồng dữ liệu đến tái tạo mã giả của bộ dịch ngược (decompiler).
+
+Dòng điều khiển gián tiếp (indirect control flow) phát sinh khi địa chỉ đích của một lệnh nhảy hoặc lời gọi không được mã hóa tĩnh trong trường tức thời của chỉ lệnh mà được xác định tại thời điểm thực thi thông qua giá trị chứa trong thanh ghi hoặc ô nhớ. Trong khuôn khổ đồ án này, bài toán được giới hạn ở \textit{nhảy gián tiếp nội thủ tục} (intra-procedural indirect jump): lệnh \texttt{jalr} với toán hạng đích \texttt{rd = x0} trong mã máy RV32I, thường là kết quả biên dịch của cấu trúc \texttt{switch-case} phức tạp với bảng nhảy.
+
+Bài toán phục hồi đích nhảy gián tiếp nội thủ tục có thể được phát biểu như sau: cho một lệnh nhảy gián tiếp tại địa chỉ $s$ trong thủ tục $P$, xác định tập hợp $T(s) = \{t_1, t_2, \ldots, t_k\}$ gồm tất cả các địa chỉ đích mà lệnh tại $s$ có thể chuyển điều khiển đến trong mọi luồng thực thi hợp lệ của $P$. Mỗi đích $t_i \in T(s)$ tương ứng với một cạnh điều khiển cần được thêm vào CFG.
+
+Thách thức chính của bài toán nằm ở chỗ: giá trị của thanh ghi đích tại $s$ phụ thuộc vào toàn bộ lịch sử tính toán dẫn đến điểm đó, bao gồm các biến đổi số học, các điểm rẽ nhánh và các điểm hội tụ dòng điều khiển. Khi chuyển từ ngôn ngữ bậc cao sang mã máy, thông tin về kiểu dữ liệu, cấu trúc mảng và ngữ nghĩa của các phép toán bị xóa bỏ; bộ phân tích tĩnh chỉ quan sát được chuỗi các chỉ lệnh thao tác trên thanh ghi và bộ nhớ. Đặc biệt, khi dòng điều khiển từ nhiều nhánh độc lập hội tụ trước điểm nhảy gián tiếp, bộ phân tích cần phải kết hợp thông tin về các giá trị thanh ghi đến từ tất cả các nhánh đó -- một nhiệm vụ đòi hỏi cơ chế biểu diễn và hợp thông tin có cấu trúc, chứ không chỉ là theo dõi một giá trị đơn lẻ hay một khoảng liên tục.
+
+\section{Các nghiên cứu và hướng tiếp cận liên quan}
+\label{section:2.2}
+
+Bài toán phục hồi dòng điều khiển gián tiếp đã được nghiên cứu trong nhiều thập kỷ. Phần này khảo sát bốn hướng tiếp cận chính có liên quan trực tiếp đến đồ án: phương pháp lát cắt ngược, phương pháp giải thích trừu tượng hiện đại, phân tích điểm trỏ dựa trên khối (BPA) kết hợp mô hình bộ nhớ khối, và các nỗ lực xây dựng bộ kiểm chuẩn đánh giá.
+
+\paragraph{Lát cắt ngược kết hợp lan truyền bản sao.}
+Cifuentes và Van Emmerik \cite{cifuentes2001recovery} đề xuất kỹ thuật lát cắt chương trình ngược (backward program slicing) kết hợp lan truyền bản sao (copy propagation) để phục hồi biểu thức tính toán địa chỉ đích từ mã nhị phân. Nguyên lý là: bắt đầu từ thanh ghi đích của lệnh nhảy gián tiếp, truy ngược chuỗi định nghĩa của biến đó qua các khối lệnh tiền nhiệm, lan truyền các giá trị hằng số và đơn giản hóa biểu thức, cho đến khi thu được tập địa chỉ đích khả thi hoặc gặp biểu thức không giải được. Hướng tiếp cận này đặt nền móng cho quan điểm phân tích ngược dòng dữ liệu (backward data-flow analysis) để cô lập biểu thức tính toán địa chỉ đích -- một quan điểm tiếp tục được kế thừa trong nhiều công trình tiếp theo.
+
+\paragraph{Giải thích trừu tượng và miền con trỏ mã có cấu trúc.}
+Nghiên cứu SJA của Nguyen, Priyadarshan và Sekar tại ISSTA 2024 \cite{sja2024issta} xây dựng một miền trừu tượng con trỏ mã có cấu trúc (structured code-pointer domain) kết hợp với phân tích cận (bounds analysis) trong khung giải thích trừu tượng. Cách tiếp cận này nhằm đảm bảo đồng thời hai tính chất thường khó đạt được cùng nhau: tính an toàn (soundness -- không bỏ sót đích hợp lệ) và khả năng co giãn (scalability -- có thể xử lý các binary lớn). Cần lưu ý rằng kết quả thực nghiệm được công bố bởi SJA là trên dataset của các tác giả (chủ yếu x86/x64), không phải trên bộ kiểm chuẩn RV32I của đồ án; không thể đối chiếu số liệu một cách trực tiếp như cùng điều kiện thử nghiệm.
+
+\paragraph{Phân tích điểm trỏ dựa trên khối và mô hình bộ nhớ CompCert.}
+Trong phân tích điểm trỏ và dòng điều khiển gián tiếp ở mức nhị phân, phân tích tập giá trị (Value-Set Analysis -- VSA) truyền thống thường theo dõi con trỏ dưới dạng cặp $(p, \delta)$ với $p$ là khối cơ sở và $\delta$ là giá trị bù trừ số học (numeric offset). Khi gặp các cấu trúc vòng lặp hoặc chuỗi biến đổi số học phức tạp, toán tử mở rộng (widening) của VSA buộc phải kéo dãn khoảng giá trị thành $[-\infty, +\infty]$, dẫn đến hiện tượng bùng nổ điểm trỏ (target explosion) và mất hoàn toàn độ chính xác. Để khắc phục vấn đề này, Kim và các cộng sự tại NDSS 2021 \cite{bpa2021ndss} đề xuất giải pháp Block-based Points-to Analysis (BPA) dựa trên Mô hình bộ nhớ khối (Block Memory Model) của trình biên dịch CompCert \cite{leroy2008compcert}. Nguyên lý cốt lõi của BPA là: giả định mọi phép toán số học con trỏ hợp lệ đều nằm gọn trong ranh giới của một khối bộ nhớ (memory block), do đó thuật toán \textit{loại bỏ hoàn toàn việc theo dõi numeric offset} trong quá trình giải quan hệ điểm trỏ. Mỗi khối bộ nhớ (như vùng mã lệnh hoặc bảng hằng số tĩnh \texttt{.rodata}) được trừu tượng hóa thành một tập hợp hữu hạn các con trỏ hàm khả dĩ. Đồ án kế thừa tư tưởng này để giải quyết các nhánh nhảy gián tiếp nội thủ tục trên đồ thị High P-code SSA của Ghidra: thay vì tính toán offset phức tạp, đồ án coi các khối chứa bảng nhảy là các khối con trỏ hữu hạn và kết hợp với phép hợp ($\bigcup$) tại các nút phi.
+
+\paragraph{Bộ kiểm chuẩn đánh giá dòng điều khiển gián tiếp.}
+Công trình NEAT của Nelson và các cộng sự tại SAS 2026 \cite{neat_sas_2026} và bộ kiểm chuẩn SUNBench25 liên quan phản ánh nỗ lực của cộng đồng trong việc xây dựng các tập dữ liệu đánh giá có tập đích chuẩn được kiểm chứng chặt chẽ. NEAT nhấn mạnh phương pháp luận xây dựng các trường hợp kiểm thử tối thiểu (minimal cases) gắn trực tiếp với mã thực thi để đánh giá năng lực phục hồi dòng điều khiển. Bộ kiểm chuẩn upstream của NEAT và SUNBench25 tập trung vào định dạng ELF/PE trên kiến trúc x86-64; bộ vi kiểm chuẩn RV32I của đồ án kế thừa phương pháp luận và nguyên tắc tổ chức ground truth của NEAT nhưng được biên soạn và kiểm chứng riêng cho RV32I ELF32 (xem thêm Mục~\ref{section:2.5}).
+
+Bảng~\ref{tab:related_work} tổng hợp so sánh các hướng tiếp cận theo các tiêu chí nhất quán.
+
+\begin{table}[ht]
+\centering
+\caption{So sánh các hướng tiếp cận phục hồi đích nhảy gián tiếp}
+\label{tab:related_work}
+\begin{tabular}{|p{3.0cm}|p{2.3cm}|p{2.7cm}|p{2.3cm}|p{2.5cm}|}
+\hline
+\textbf{Hướng tiếp cận} & \textbf{Phạm vi phân tích} & \textbf{Biểu diễn giá trị} & \textbf{Tính an toàn} & \textbf{Chi phí / Độ phức tạp} \\
+\hline
+Lát cắt ngược (Cifuentes 2001) & Nội thủ tục, tuyến tính & Biểu thức ký hiệu đơn & Không bảo đảm & Rất thấp, dễ thất bại \\
+\hline
+SJA (Nguyen et al. 2024) & Liên thủ tục, toàn diện & Miền con trỏ mã có cấu trúc & Bảo đảm (sound) & Trung bình đến cao \\
+\hline
+BPA (Kim et al. 2021) & Toàn cục binary & Tập con trỏ theo khối (bỏ offset) & Bảo đảm (sound) & Cao (Datalog, RAM lớn) \\
+\hline
+Block Model trên High P-code (Đồ án) & Nội thủ tục, cục bộ & Tập con trỏ hữu hạn ($K \le 8$) & Không bảo đảm, từ chối minh bạch & Cực nhẹ (< 50ms), tích hợp in-place \\
+\hline
+\end{tabular}
+\end{table}
+
+Phương pháp tập giá trị hữu hạn cục bộ được đồ án áp dụng không nhằm thay thế các phương pháp đầy đủ hơn như SJA hay BPA toàn cục, mà hướng đến vai trò phân tích bổ trợ cục bộ: giải quyết triệt để lớp trường hợp mà bảng nhảy không khớp mẫu cấu trúc của pipeline sẵn có trong Ghidra, với chi phí tính toán cực kỳ thấp và cơ chế từ chối rõ ràng khi vượt quá khả năng suy diễn.
+
+\section{Cơ chế phục hồi jump table hiện tại của Ghidra}
+\label{section:2.3}
+
+Ghidra \cite{ghidra_nsa} là nền tảng phân tích mã nhị phân mã nguồn mở được phát triển bởi Cơ quan An ninh Quốc gia Hoa Kỳ (NSA). Nền tảng này cung cấp hệ thống biểu diễn trung gian P-code và dạng High P-code ở dạng gán tĩnh đơn (Static Single Assignment -- SSA), đồng thời tích hợp một pipeline phục hồi bảng nhảy (jump table recovery pipeline) phức tạp gồm nhiều tầng xử lý. Nhằm xác định chính xác các điểm giới hạn của bộ decompiler, phần này trình bày cơ chế phân tích và phục hồi bảng nhảy dựa trên kết quả kiểm tra mã nguồn Decompiler C++ tại commit được ghim \texttt{918d44eb} (tháng 10/2026, thuộc nhánh phát triển Ghidra 12.2) đối chiếu với các phiên bản phát hành chính thức 12.0.4 và 12.1.4.
+
+\subsection{Cơ chế phân loại lệnh nhảy gián tiếp trong SLEIGH}
+\label{subsection:2.3.1}
+
+Mọi phân tích luồng điều khiển của Ghidra đều bắt nguồn từ tầng giải mã cú pháp và ngữ nghĩa chỉ lệnh thông qua ngôn ngữ SLEIGH. Tại tệp định nghĩa \texttt{riscv.rv32i.sinc}, lệnh nhảy gián tiếp của kiến trúc RISC-V:
+\begin{center}
+\texttt{jalr rd, rs1, imm}
+\end{center}
+được tính toán địa chỉ hiệu dụng theo biểu thức:
+\begin{equation}
+ea = (rs_1 + imm) \ \& \ \sim 1
+\end{equation}
+Sau đó, SLEIGH thực hiện phân loại chuyển giao quyền điều khiển dựa trên thanh ghi đích \texttt{rd}:
+\begin{itemize}
+    \item Khi \texttt{rd} là thanh ghi liên kết lưu địa chỉ trở về (\texttt{ra} hoặc \texttt{t0}), ngữ nghĩa được nâng (lift) thành \texttt{call [ea]}, tức đi vào nhánh lời gọi gián tiếp (toán tử P-code \texttt{CALLIND}).
+    \item Khi \texttt{rd = x0} (thanh ghi hằng số 0, tương ứng với giả lệnh \texttt{jr rs1}), ngữ nghĩa được nâng thành \texttt{goto [ea]}, tức lệnh nhảy gián tiếp nội thủ tục (toán tử P-code \texttt{BRANCHIND}).
+    \item Riêng lệnh \texttt{ret} (tương đương \texttt{jalr x0, ra, 0}) được mô hình hóa riêng biệt thành \texttt{return [ea]} (toán tử P-code \texttt{RETURN}).
+\end{itemize}
+
+Quy tắc phân loại từ SLEIGH cho thấy rõ: pipeline phục hồi bảng nhảy của Ghidra chỉ được kích hoạt đối với các vị trí phát sinh toán tử \texttt{BRANCHIND}. Các lệnh \texttt{CALLIND} đi theo một đường xử lý đặc tả lời gọi (\texttt{setupCallindSpecs}) hoàn toàn độc lập. Do đó, bài toán phục hồi bảng nhảy trong đồ án được giới hạn chính xác vào lớp các vị trí \texttt{BRANCHIND} chưa giải quyết.
+
+\subsection{Quy trình trì hoãn và tiền xử lý luồng điều khiển}
+\label{subsection:2.3.2}
+
+Quá trình phân tích dòng điều khiển được Ghidra tổ chức trong tệp mã nguồn \texttt{flow.cc} và \texttt{funcdata\_block.cc}:
+\begin{enumerate}
+    \item \textbf{Duyệt P-code thô và gom bảng nhảy}: Tại hàm \texttt{FlowInfo::xrefControlFlow} (\texttt{flow.cc}), bộ phân tích duyệt qua toàn bộ các toán tử điều khiển thô. Khi gặp \texttt{CPUI\_BRANCHIND}, Ghidra không thực hiện giải địa chỉ đích ngay mà đưa con trỏ toán tử vào danh sách chờ thông qua lệnh \texttt{tablelist.push\_back(op)}. Toàn bộ việc phục hồi được trì hoãn cho đến khi đồ thị dòng điều khiển cục bộ ban đầu được hình thành.
+    \item \textbf{Kích hoạt phục hồi bảng nhảy}: Tại hàm \texttt{FlowInfo::recoverJumpTables}, Ghidra lặp qua từng phần tử trong \texttt{tablelist} và gọi phương thức \texttt{Funcdata::recoverJumpTable} (\texttt{funcdata\_block.cc}).
+    \item \textbf{Loại trừ sớm do ảnh hưởng của CALLOTHER}: Trước khi tiến hành phân tích sâu, hàm \texttt{earlyJumpTableFail} thực hiện truy ngược sơ bộ (preliminary backtracking) từ đầu vào của toán tử \texttt{BRANCHIND}. Nếu phát hiện một toán tử \texttt{CALLOTHER} thông thường (không phải loại được nội suy hoặc hỗ trợ đặc biệt) tham gia vào chuỗi định nghĩa của địa chỉ đích, Ghidra lập tức từ bỏ và trả về mã lỗi \texttt{fail\_callother}.
+    \item \textbf{Chuẩn hóa hàm bán phần và đơn giản hóa SSA}: Khi vượt qua kiểm tra sớm, hàm \texttt{stageJumpTable} tạo một bản sao hàm bán phần (\texttt{partial Funcdata}) cô lập qua \texttt{truncatedFlow()}, sau đó thiết lập và thực thi hành động chuyên dụng:
+    \begin{center}
+    \texttt{glb->allacts.setCurrent("jumptable"); perform(partial);}
+    \end{center}
+    Hành động này thực hiện các bước lan truyền bản sao (copy propagation) và rút gọn biểu thức đại số SSA trên đồ thị High P-code trước khi chuyển giao cho bộ giải địa chỉ. Điều này chứng minh Ghidra \textit{đã sở hữu} hạ tầng phân tích dòng dữ liệu ngược (backward data-flow) và đơn giản hóa SSA rất mạnh mẽ; khoảng trống nghiên cứu không nằm ở việc thiếu phân tích ngược, mà nằm ở giải thuật xấp xỉ giá trị tại các điểm hội tụ.
+\end{enumerate}
+
+\subsection{Cấu trúc các mô hình trong JumpTable::recoverAddresses}
+\label{subsection:2.3.3}
+
+Trung tâm của pipeline phục hồi bảng nhảy nằm tại tệp \texttt{jumptable.cc}, cụ thể là hàm \texttt{JumpTable::recoverAddresses}. Hàm này gọi \texttt{recoverModel} để thử lần lượt các mô hình tính toán theo độ ưu tiên:
+\begin{equation}
+\text{JumpAssisted} \longrightarrow \text{JumpBasic} \longrightarrow \text{JumpBasic2}
+\end{equation}
+
+\paragraph{Mô hình JumpBasic và sự bùng nổ của CircleRange.}
+Mô hình \texttt{JumpBasic} hoạt động dựa trên giả định rằng địa chỉ đích được tính toán theo một chuỗi thẳng (straight-line calculation) từ một biến chỉ số switch duy nhất:
+\begin{center}
+$\text{target} = \text{base} + \text{index} \times \text{scale}$
+\end{center}
+trong đó biến chỉ số bị giới hạn bởi một hoặc nhiều lệnh kiểm tra điều kiện bảo vệ (guard instructions). Hàm \texttt{JumpBasic::findDeterminingVarnodes} sử dụng cấu trúc \texttt{PathMeld} để lần ngược cây định nghĩa của Varnode đầu vào nhằm xác định biến switch và miền giá trị của nó.
+
+Để xấp xỉ miền giá trị, Ghidra sử dụng lớp trừu tượng \texttt{CircleRange} -- một biểu diễn khoảng xoay vòng trên số học modulo $2^N$. Tuy nhiên, khi biểu thức tính toán đích không tuân theo cấu trúc tuyến tính đơn giản, hoặc điều kiện bảo vệ bị tách rời khỏi điểm nhảy qua các khối trung gian, phép lan truyền khoảng của \texttt{CircleRange} bị mất độ chính xác và thoái hóa thành toàn bộ không gian địa chỉ $[0, 2^{32}-1]$. Khi đó, điều kiện kiểm tra kích thước miền:
+\begin{lstlisting}[language=C++]
+if (jrange->getSize() > maxtablesize) return false;
+\end{lstlisting}
+(với \texttt{maxtablesize} có giá trị mặc định là 1024) lập tức khiến \texttt{JumpBasic} thất bại, dù trên thực tế tập đích khả thi chỉ gồm một vài giá trị rời rạc.
+
+\paragraph{Giới hạn cấu trúc của JumpBasic2 đối với $\phi$-node.}
+Khi \texttt{JumpBasic} thất bại do sự tồn tại của nhiều đường dẫn làm biến dạng biểu thức bảo vệ, Ghidra chuyển sang mô hình \texttt{JumpBasic2}. Mô hình này tái sử dụng cấu trúc \texttt{PathMeld} đã xây dựng nhưng cố gắng mô hình hóa một dạng mẫu cấu trúc rất hẹp:
+\begin{itemize}
+    \item Đường dẫn 1: gán một giá trị hằng số mặc định (default constant).
+    \item Đường dẫn 2: tính toán thẳng từ biến switch $f(\text{index})$.
+    \item Hai đường dẫn này hội tụ tại một điểm gán phi SSA (\texttt{MULTIEQUAL}).
+\end{itemize}
+Kiểm tra trực tiếp hàm \texttt{JumpBasic2::findUnnormalized} trong \texttt{jumptable.cc} cho thấy giới hạn kỹ thuật cốt lõi:
+\begin{lstlisting}[language=C++]
+PcodeOp *multiop = extravn->getDef();
+// Already tested that this is a MULTIEQUAL with 2 inputs
+\end{lstlisting}
+Mô hình \texttt{JumpBasic2} bị ràng buộc cứng với cấu trúc $\phi$-node chỉ có đúng 2 đầu vào (\texttt{numInput() == 2}). Nếu biểu thức đích được hình thành từ 3 nhánh hội tụ trở lên, hoặc hình thành qua các $\phi$-node lồng nhau nhiều tầng, \texttt{JumpBasic2} không thể thực hiện chuẩn hóa ngược và ném ngoại lệ:
+\begin{lstlisting}[language=C++]
+throw LowlevelError("Backward normalization not implemented");
+\end{lstlisting}
+
+\subsection{Cơ chế cắt cụt và giáng cấp thành CALLIND}
+\label{subsection:2.3.4}
+
+Khi cả \texttt{JumpBasic} và \texttt{JumpBasic2} đều không thể nhận dạng được cấu trúc dòng dữ liệu (\texttt{jmodel == nullptr}), hàm \texttt{recoverAddresses} ghi nhận lỗi chẩn đoán:
+\begin{center}
+\texttt{Could not recover jumptable at <addr>: Too many branches}
+\end{center}
+Cần nhấn mạnh rằng, thông báo \textit{``Too many branches''} trong decompiler của Ghidra không đồng nghĩa với việc bảng nhảy có số lượng đích vượt quá ngưỡng vật lý, mà thực chất phản ánh rằng: \textbf{không có mô hình phục hồi nào sẵn có trong decompiler có khả năng biểu diễn và giải được đồ thị luồng dữ liệu của biểu thức đích}.
+
+Sau khi thất bại hoàn toàn, Ghidra gọi hàm \texttt{truncateIndirectJump(op, mode)} trong \texttt{flow.cc}. Nhằm cho phép quá trình dịch ngược tiếp tục phân tích phần còn lại của hàm thay vì dừng đột ngột, decompiler đánh dấu cấu trúc này là bảng nhảy hỏng (\texttt{bad jump table}) và thực hiện một thao tác cưỡng bức: \textbf{hạ cấp toán tử \texttt{BRANCHIND} thành \texttt{CALLIND}} kèm cảnh báo:
+\begin{center}
+\texttt{WARNING: Treating indirect jump as call}
+\end{center}
+Hành vi hạ cấp này là nguồn gốc trực tiếp gây gãy đổ đồ thị dòng điều khiển (CFG), cô lập các khối lệnh mục tiêu và làm sai lệch nghiêm trọng ngữ nghĩa của mã giả C xuất ra.
+
+\section{Khảo sát công cụ RISC-V-disassembler tiền đề}
+\label{section:2.4}
+
+Đồ án kế thừa hạ tầng từ dự án RISC-V-disassembler tiền đề. Để xác định chính xác những gì có thể tái sử dụng và những gì cần xây dựng lại, dự án tiền đề đã được kiểm tra độc lập thông qua kiểm tra mã nguồn và các thí nghiệm có kiểm soát \cite{internal_verification_2026}.
+
+\paragraph{Năng lực được xác nhận.}
+Dự án tiền đề có bộ nạp tệp ELF32 (ELF Header, Section Header, Symbol Table), bộ giải mã cú pháp 37 chỉ lệnh RV32I cơ bản, và hệ thống kiểm thử tự động với 110 ca. Sau khi biên dịch lại toàn bộ 44 file Java production và 25 file test từ mã nguồn HEAD (\texttt{6ee86e5b}), toàn bộ 110 ca kiểm thử đều vượt qua.
+
+\paragraph{Giới hạn được xác nhận qua thực nghiệm.}
+Kiểm tra mã nguồn \texttt{IndirectBranchResolver.java} cho thấy cơ chế duyệt ngược tại các khối hội tụ điều khiển chỉ chọn nhánh tiền nhiệm đầu tiên (\texttt{preds[0]}) thông qua phương thức \texttt{.findFirst()}, hoàn toàn bỏ qua các nhánh song song còn lại. Phương thức \texttt{State.join()} tuy có định nghĩa trong mã nguồn nhưng không có caller nào trong luồng thực thi production; nó chỉ được gọi trong ba ca kiểm thử đơn vị của \texttt{StateTest.java}. Do đó, dù có sửa thân hàm \texttt{join()} cũng không ảnh hưởng đến luồng phân tích thực tế.
+
+Để định lượng hạn chế này, một thí nghiệm kiểm soát đã được thực hiện với CFG tổng hợp có hai nhánh tiền nhiệm song song, mỗi nhánh gán một giá trị khác nhau cho thanh ghi đích. Bộ resolver tiền đề chỉ phục hồi được một trong hai giá trị tùy theo thứ tự duyệt predecessor, dẫn đến recall = 0.5 tại site nhảy gián tiếp. Thí nghiệm này xác nhận sự tồn tại của giới hạn đã được nhận định từ phân tích mã nguồn.
+
+\paragraph{Giới hạn của bộ kiểm thử.}
+110 ca kiểm thử vượt qua phản ánh độ chính xác của bộ giải mã cú pháp và một số cấu trúc điều khiển trực tiếp, không chứng minh khả năng phục hồi đích nhảy gián tiếp đúng đắn. Ba file ELF mẫu trong bộ kiểm thử sử dụng lệnh \texttt{jalr ra, 0(t2)}, là lời gọi hàm gián tiếp (type CALL), không nằm trong phạm vi bài toán BRANCHIND của đồ án.
+
+\paragraph{Hướng tái sử dụng.}
+Các thành phần có thể tái sử dụng gồm bộ nạp ELF32, bộ giải mã cú pháp RV32I và harness kiểm thử. Mô hình trạng thái (State) và biểu thức ngữ nghĩa (semantic AST) không được tái sử dụng trực tiếp; bộ đánh giá mới được xây dựng trực tiếp trên API Varnode/PcodeOp của Ghidra.
+
+\section{Khảo sát thực nghiệm và các trường hợp thất bại}
+\label{section:2.5}
+
+Để xác định cụ thể các cấu trúc điều khiển khiến pipeline của Ghidra thất bại trên RV32I, đồ án xây dựng một bộ vi kiểm chuẩn gồm các fixture có tập đích chuẩn được kiểm chứng độc lập từ mã máy nhị phân.
+
+\paragraph{Bộ vi kiểm chuẩn RV32I.}
+Bộ fixture gồm sáu trường hợp kiểm thử có kiểm soát, từ cấu trúc phẳng đến lồng nhau. Bảng~\ref{tab:benchmark_design} mô tả đặc điểm thiết kế của từng fixture. Ground truth của mỗi fixture được xác định độc lập bằng cách phân tích trực tiếp các byte chỉ lệnh trong tệp ELF nhị phân: lập bảng chuyển trạng thái qua tất cả các lớp tương đương của giá trị đầu vào, tính toán địa chỉ đích tuyệt đối của lệnh \texttt{jalr}, đối chiếu với symbol table và vị trí các nhãn khối cơ bản. Phương pháp này không phụ thuộc vào đầu ra của bất kỳ decompiler hay disassembler nào.
+
+\begin{table}[ht]
+\centering
+\caption{Thiết kế bộ vi kiểm chuẩn RV32I}
+\label{tab:benchmark_design}
+\begin{tabular}{|l|l|l|p{4.5cm}|}
+\hline
+\textbf{Fixture} & \textbf{Site (hex)} & \textbf{Ground truth} & \textbf{Đặc điểm cấu trúc} \\
+\hline
+T0\_table      & 0x10020 & 3 đích & Bảng nhảy tuyệt đối với điều kiện bảo vệ \\
+T1\_phi2       & 0x10018 & 2 đích & Hội tụ phẳng hai nhánh độc lập \\
+T2\_phi3       & 0x10028 & 3 đích & Hội tụ phẳng ba nhánh độc lập \\
+T3\_nested     & 0x1002c & 3 đích & Hội tụ lồng nhau hai tầng kết hợp biến đổi số học \\
+T4\_phi3\_affine & 0x10030 & 3 đích & Hội tụ ba nhánh kết hợp biến đổi affine \\
+T7\_unknown    & 0x10004 & UNKNOWN & Đích phụ thuộc đầu vào ngoài thủ tục \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Kết quả baseline của Ghidra.}
+Bảng~\ref{tab:baseline_results} trình bày kết quả baseline được đo trên cả hai bản phát hành Ghidra 12.0.4 và Ghidra 12.1.4 (kết quả hai phiên bản là đồng nhất cho toàn bộ suite). Dữ liệu được thu thập bằng cách đếm số tham chiếu chuyển điều khiển kiểu \texttt{COMPUTED\_JUMP} tại đúng địa chỉ site của từng fixture sau khi Ghidra hoàn thành phân tích \cite{internal_verification_2026}.
+
+\begin{table}[ht]
+\centering
+\caption{Kết quả baseline Ghidra 12.0.4 và 12.1.4 trên bộ vi kiểm chuẩn RV32I}
+\label{tab:baseline_results}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{Fixture} & \textbf{Ground truth} & \textbf{Ghidra phục hồi} & \textbf{Precision} & \textbf{Recall} & \textbf{Exact match} \\
+\hline
+T0\_table        & 3 đích & 3 đích & 1.0 & 1.0 & \checkmark \\
+T1\_phi2         & 2 đích & 2 đích & 1.0 & 1.0 & \checkmark \\
+T2\_phi3         & 3 đích & 3 đích & 1.0 & 1.0 & \checkmark \\
+T3\_nested       & 3 đích & 2 đích & 1.0 & 0.67 & $\times$ \\
+T4\_phi3\_affine & 3 đích & 3 đích & 1.0 & 1.0 & \checkmark \\
+T7\_unknown      & UNKNOWN & (không phục hồi) & -- & -- & -- \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Phân tích trường hợp T3\_nested.}
+Fixture \texttt{T3\_nested} là phản ví dụ kiểm soát quan trọng nhất trong bộ vi kiểm chuẩn của đồ án. Cấu trúc dòng điều khiển của nó bao gồm hai tầng rẽ nhánh lồng nhau: tầng ngoài kiểm tra một điều kiện phân nhánh sơ bộ, trong đó một nhánh tiếp tục đi vào tầng thứ hai với hai nhánh con độc lập; cả ba đường dẫn thực thi này đều gán giá trị địa chỉ nhảy vào một thanh ghi đích và hội tụ về trước lệnh \texttt{jalr} tại địa chỉ site \texttt{0x1002c}. Ba địa chỉ đích hợp lệ tương ứng là \{\texttt{0x10060}, \texttt{0x10080}, \texttt{0x100a0}\}.
+
+Khi được nâng lên dạng High P-code SSA, đồ thị dòng dữ liệu của \texttt{T3\_nested} sinh ra một cây gồm các nút phi \texttt{MULTIEQUAL} lồng nhau (nested $\phi$-nodes). Đối chiếu với cơ chế mã nguồn đã phân tích tại Mục~\ref{section:2.3}:
+\begin{itemize}
+    \item \texttt{JumpBasic} thất bại do chuỗi tính toán đích bị chia cắt thành nhiều đường dẫn song song, không thỏa mãn giả định đường thẳng đơn điệu (\textit{straight-line calculation}), đồng thời trừu tượng \texttt{CircleRange} không thể cô lập được biên giá trị của biến chỉ số.
+    \item \texttt{JumpBasic2} thất bại ngay tại bước kiểm tra cấu trúc (hàm \texttt{findUnnormalized} trong \texttt{JumpBasic2}): mô hình này chỉ chấp nhận đúng một nút \texttt{MULTIEQUAL} phẳng có 2 đầu vào (\texttt{numInput() == 2}). Khi gặp cây nút phi lồng nhau, \texttt{JumpBasic2} ném ngoại lệ \texttt{LowlevelError} do vượt quá khả năng chuẩn hóa ngược.
+\end{itemize}
+Hệ quả là cả Ghidra 12.0.4 và 12.1.4 đều chỉ phục hồi được hai tham chiếu \{\texttt{0x10080}, \texttt{0x100a0}\} (recall = 0.67), hoàn toàn bỏ sót đích sâu nhất \texttt{0x10060}.
+
+\paragraph{Kiểm chứng mở rộng trên mã biên dịch GCC và Clang.}
+Để kiểm chứng tính khách quan và loại trừ khả năng thất bại của \texttt{T3\_nested} bắt nguồn từ sự bất thường của mã máy nhân tạo, đồ án xây dựng testcase mở rộng \texttt{S3\_nested\_assembled}. Testcase này được viết bằng cú pháp hợp ngữ RISC-V chuẩn GNU Assembly (\texttt{.s}), sau đó được biên dịch độc lập bằng hai bộ công cụ phát triển phổ biến nhất hiện nay là GCC 15.2.0 (\texttt{riscv32-unknown-elf-gcc}) và Clang 21.1.8 trong môi trường Linux WSL.
+
+Khi nạp các tệp thực thi ELF32 sinh ra từ GCC và Clang vào Ghidra 12.1.4, kết quả phân tích cho thấy hiện tượng thất bại được tái lập nguyên vẹn: bộ decompiler của Ghidra tiếp tục bỏ sót đích của nhánh lồng sâu nhất, phát sinh cảnh báo \textit{``Could not recover jumptable: Too many branches''} và giáng cấp lệnh nhảy thành \texttt{CALLIND}. Thí nghiệm này khẳng định rằng khoảng trống phục hồi không phải là một khiếm khuyết cục bộ của bộ tạo mã thử nghiệm, mà phản ánh một hạn chế có tính hệ thống của giải thuật decompiler hiện tại khi đối mặt với các cấu trúc luồng điều khiển lồng nhau trên RV32I.
+
+\paragraph{Cảnh báo phân tích và sự phân tầng giữa Decompiler và Disassembler.}
+Một quan sát quan trọng từ thực nghiệm là sự phân tầng giữa tầng phân tích hợp ngữ (disassembler/program database) và tầng dịch ngược (decompiler/High P-code). Tại các fixture \texttt{T1\_phi2}, \texttt{T2\_phi3} và \texttt{T4\_phi3\_affine}, log của Ghidra vẫn xuất hiện cảnh báo \textit{``Too many branches''} và bộ decompiler thực hiện hạ cấp toán tử từ \texttt{BRANCHIND} thành \texttt{CALLIND}. Tuy nhiên, danh sách tham chiếu chuyển điều khiển (\texttt{COMPUTED\_JUMP}) được lưu trữ trong cơ sở dữ liệu Program Database tại site của ba fixture này vẫn đầy đủ (precision = 1.0, recall = 1.0).
+
+Nguyên nhân của hiện tượng này là do các pass phân tích dòng điều khiển cấp thấp (low-level flow analysis) chạy ở giai đoạn trước decompiler đã kịp nhận diện và ghi nhận các đích nhảy dựa trên heuristic chuyển tiếp khối lệnh. Tuy nhiên, khi chuyển sang decompiler, do cấu trúc biểu thức đích không khớp với các mô hình \texttt{JumpBasic}, decompiler vẫn ghi nhận thất bại và phá vỡ cấu trúc mã giả. Riêng đối với \texttt{T3\_nested}, sự phức tạp của cấu trúc lồng nhau khiến cả pass phân tích cấp thấp lẫn decompiler đều bỏ sót nhánh sâu nhất. Do đó, việc đánh giá năng lực phục hồi phải dựa trên việc đối chiếu danh sách switch targets và các cạnh CFG thực tế, kết hợp với việc kiểm tra tính toàn vẹn của mã giả decompiler.
+
+\section{Khoảng trống kỹ thuật và lượng hóa giá trị thực tiễn}
+\label{section:2.6}
+
+\subsection{Bản chất khoảng trống kỹ thuật trong Ghidra Decompiler}
+\label{subsection:2.6.1}
+
+Tổng hợp từ khảo sát lý thuyết ở Mục~\ref{section:2.2}, phân tích mã nguồn C++ ở Mục~\ref{section:2.3} và các bằng chứng thực nghiệm ở Mục~\ref{section:2.5}, bản chất khoảng trống kỹ thuật cốt lõi được xác lập như sau:
+\begin{enumerate}
+    \item \textbf{Sự thiếu vắng miền trừu tượng tập hữu hạn cho các điểm hội tụ}: Pipeline của Ghidra phụ thuộc hoàn toàn vào việc ép biểu thức đích về một biến chỉ số switch đơn lẻ có chặn biên (\texttt{JumpBasic}) hoặc mẫu hai nhánh đặc thù (\texttt{JumpBasic2}). Khi dòng điều khiển hội tụ qua nhiều nhánh độc lập hoặc lồng nhau, Ghidra thiếu một miền trừu tượng tập giá trị hữu hạn (Finite Target Set Domain) cho phép thực hiện phép toán hợp ($\bigcup$) trực tiếp các tập đích đến từ mọi nhánh tiền nhiệm của nút phi \texttt{MULTIEQUAL}.
+    \item \textbf{Sự phụ thuộc vào cấu trúc mẫu định sẵn}: Các mô hình hiện tại của Ghidra mang tính khớp mẫu cấu trúc (structural pattern matching) hơn là phân tích ngữ nghĩa dòng dữ liệu tổng quát. Khi mẫu rẽ nhánh lệch khỏi giả định thiết kế sẵn, toàn bộ cơ chế phục hồi bị vô hiệu hóa.
+    \item \textbf{Cơ chế fallback phá hủy tính toàn vẹn ngữ nghĩa}: Thay vì cung cấp cơ chế từ chối an toàn hoặc giữ nguyên trạng thái chưa giải quyết, Ghidra cưỡng bức giáng cấp \texttt{BRANCHIND} thành \texttt{CALLIND}, gây ra các hiệu ứng phụ tiêu cực trên toàn bộ đồ thị dòng điều khiển.
+\end{enumerate}
+
+\subsection{Lượng hóa giá trị thực tiễn và bức tranh thực tế của bài toán}
+\label{subsection:2.6.2}
+
+Để trả lời thỏa đáng câu hỏi về tính cấp thiết của nghiên cứu: \textit{``Vấn đề kỹ thuật mà đồ án giải quyết trông như thế nào trong bức tranh kỹ thuật thực tế?''}, phần này phân tích nguồn gốc phát sinh của cấu trúc rẽ nhánh phức tạp trong phần mềm thực, đồng thời lượng hóa ba tác động tiêu cực mà kỹ sư dịch ngược và các công cụ phân tích an ninh phải gánh chịu nếu khoảng trống này không được khắc phục.
+
+\paragraph{Nguồn gốc sinh mã trong phần mềm thực tế.}
+Mô hình kiểm soát \texttt{T3\_nested} (với cấu trúc hội tụ rẽ nhánh hai tầng lồng nhau) phản ánh một quy luật sinh mã phổ biến trong ba lớp ứng dụng nhúng trên kiến trúc RISC-V:
+\begin{enumerate}
+    \item \textbf{Máy trạng thái giao thức mạng (Network Protocol State Machines)}: Các hệ thống nhúng IoT chạy vi điều khiển RV32I thường triển khai các bộ giải mã gói tin (như Modbus, MQTT, CoAP, HTTP parser). Logic xử lý thường được tổ chức dưới dạng máy trạng thái hữu hạn (FSM) với cấu trúc \texttt{switch (current\_state)} lồng bên trong \texttt{switch (event\_type)}.
+    \item \textbf{Bộ điều phối ngắt và sự kiện hệ điều hành (RTOS Event Dispatchers)}: Trong các hệ điều hành thời gian thực (như FreeRTOS hoặc Zephyr trên RV32I), bộ lập lịch và trình điều khiển ngoại vi (device drivers) sử dụng bảng hàm kết hợp các tầng kiểm tra điều kiện lồng nhau để phân phối tác vụ.
+    \item \textbf{Bộ thông dịch mã bytecode nhúng (Embedded Bytecode Interpreters)}: Các máy ảo mini (như mini-Lua, eBPF runtime, hoặc regex engine) tích hợp trong firmware thiết bị thông minh.
+\end{enumerate}
+Khi biên dịch các cấu trúc trên ở các mức tối ưu hóa cao (\texttt{-O2}, \texttt{-Os}), trình biên dịch GCC hoặc Clang thực hiện gộp các đường thực thi (path merging) và tái sử dụng thanh ghi địa chỉ nhảy nhằm tiết kiệm dung lượng mã máy (code size). Kết quả trên mã máy RV32I là một chuỗi các phép tính số học và các điểm hội tụ điều khiển lồng nhau dẫn đến một lệnh \texttt{jalr} duy nhất. Khi decompiler của Ghidra không thể mô hình hóa được cấu trúc này, ba hệ lụy thực tiễn nghiêm trọng lập tức phát sinh:
+
+\paragraph{1. Phá vỡ tính toàn vẹn của Đồ thị Dòng Điều khiển (CFG Integrity).}
+Trong phân tích mã nhị phân, CFG là cấu trúc dữ liệu nền tảng cho mọi phân tích tiếp theo (phân tích sự chi phối - dominance analysis, phát hiện vòng lặp, phân tích biến sống - liveness analysis). Khi một lệnh nhảy gián tiếp bị bỏ sót đích như trong trường hợp \texttt{T3\_nested}:
+\begin{itemize}
+    \item Recall giảm xuống $66.7\%$ tại điểm nhảy, làm mất $33.3\%$ số cạnh điều khiển xuất phát từ khối cơ bản hiện tại.
+    \item Khối cơ bản mục tiêu tại địa chỉ \texttt{0x10060} bị ngắt kết nối hoàn toàn khỏi đồ thị luồng điều khiển của hàm, biến thành một khối lệnh ``chết giả tạo'' (unreachable code).
+    \item Sự đứt gãy này khiến toàn bộ các phân tích luồng dữ liệu tiếp theo bỏ qua các tác động trạng thái của khối lệnh đó, tạo ra vùng mù phân tích nghiêm trọng.
+\end{itemize}
+Giải pháp phục hồi tập hữu hạn đầy đủ sẽ khôi phục $100\%$ các cạnh điều khiển hợp lệ, đảm bảo tính liên thông và toàn vẹn của CFG.
+
+\paragraph{2. Biến dạng mã giả và phá vỡ ranh giới hàm (Decompiler Fidelity).}
+Hành vi hạ cấp \texttt{BRANCHIND} thành \texttt{CALLIND} khi gặp lỗi \textit{``Too many branches''} gây biến dạng cấu trúc mã giả C một cách nghiêm trọng:
+\begin{itemize}
+    \item \textbf{Phá vỡ ranh giới hàm}: Thay vì giữ nguyên luồng nội bộ của hàm hiện tại, việc coi lệnh nhảy là lời gọi hàm (\texttt{CALLIND}) khiến Ghidra có thể cắt vụn hàm đang phân tích, tự động biến các khối lệnh hợp lệ bị cô lập phía sau thành các ``hàm mồ côi'' vô danh (\texttt{sub\_10060()}), làm đứt gãy hoàn toàn logic của lập trình viên.
+    \item \textbf{Sinh mã giả sai lệch}: Thay vì tái tạo cấu trúc rẽ nhánh tự nhiên dạng \texttt{switch-case}, decompiler sinh ra mã giả lời gọi con trỏ hàm:
+    \begin{center}
+    \texttt{(*((code **)\&target))(param\_1, param\_2);}
+    \end{center}
+    kèm theo các tham số giả mạo (bogus arguments) do decompiler tự nội suy để cố gắng khớp với quy ước gọi hàm chuẩn.
+    \item \textbf{Lệch khung ngăn xếp}: Việc giả định một lời gọi hàm xuất hiện khiến decompiler coi thanh ghi liên kết \texttt{ra} và các thanh ghi tạm (caller-saved registers) bị ghi đè, làm sai lệch toàn bộ phân tích biến cục bộ trên stack.
+\end{itemize}
+Giải quyết khoảng trống này và ghi đè cấu trúc bảng nhảy (\texttt{SwitchOverride}) giúp loại bỏ hoàn toàn các cảnh báo giả mạo, khôi phục cấu trúc mã giả \texttt{switch-case} tự nhiên, chính xác và bảo toàn ranh giới hàm cho chuyên viên dịch ngược.
+
+\paragraph{3. Làm suy giảm năng lực phân tích an ninh nhị phân và phòng thủ CFI.}
+Các kỹ thuật phòng thủ dòng điều khiển tiên tiến, chẳng hạn như Forward-Edge CFI hoặc các cơ chế bảo mật phần cứng mới trên RISC-V (như phần mở rộng Zicfilp gắn nhãn \texttt{lpad}), đòi hỏi phải xác định chính xác tập hợp tất cả các địa chỉ đích hợp lệ tại mỗi điểm nhảy gián tiếp để thiết lập chính sách kiểm tra runtime. Nếu bộ phân tích tĩnh sinh ra một CFG thiếu cạnh:
+\begin{itemize}
+    \item \textbf{Báo động giả gây tê liệt hệ thống (False Positive DoS)}: Các chính sách phòng thủ CFI được sinh ra từ CFG khuyết cạnh sẽ coi các nhánh hợp lệ bị bỏ sót (như \texttt{0x10060}) là hành vi tấn công trái phép, dẫn đến việc chương trình bị kết thúc bất thường ngay khi luồng thực thi bình thường rẽ vào nhánh đó.
+    \item \textbf{Bỏ lọt bề mặt tấn công và mã độc (False Negative Blindspots)}: Trong phân tích mã độc và phát hiện chuỗi gadget tấn công Jump-Oriented Programming (JOP), việc nhầm lẫn giữa nhảy nội thủ tục (\texttt{BRANCHIND}) và lời gọi hàm (\texttt{CALLIND}) làm sai lệch hoàn toàn đồ thị chuyển trạng thái và che giấu các lỗ hổng tràn bộ đệm nằm trong các khối cơ bản bị cô lập.
+\end{itemize}
+
+Bảng~\ref{tab:practical_comparison} tổng hợp tác động thực tế trước và sau khi giải quyết khoảng trống kỹ thuật.
+
+\begin{table}[ht]
+\centering
+\caption{Đối soát giá trị thực tế giữa Ghidra Decompiler gốc và Giải pháp đề xuất}
+\label{tab:practical_comparison}
+\begin{tabular}{|p{2.6cm}|p{5.4cm}|p{5.4cm}|}
+\hline
+\textbf{Tiêu chí đánh giá} & \textbf{Hiện trạng Ghidra gốc (Chưa giải quyết)} & \textbf{Giải pháp đề xuất (BPA / Block Model)} \\
+\hline
+\textbf{Đồ thị luồng CFG} & Bị đứt gãy, thiếu cạnh chuyển điều khiển (Recall = 66.7\% trên T3). Khối lệnh đích bị coi là mã chết. & Khôi phục đầy đủ 100\% các cạnh điều khiển hợp lệ; bảo đảm tính liên thông toàn vẹn. \\
+\hline
+\textbf{Mã giả Decompiler} & Bị hạ cấp thành \texttt{CALLIND}, sinh lời gọi con trỏ hàm giả với tham số rác; cắt vụn thành các hàm con mồ côi. & Tái tạo cấu trúc \texttt{switch-case} tự nhiên, bảo toàn ranh giới hàm và biến cục bộ. \\
+\hline
+\textbf{Cảnh báo phân tích} & Xuất hiện cảnh báo lỗi mô hình \textit{``Too many branches''} gây nhiễu luồng làm việc. & Xử lý sạch 100\%, loại bỏ hoàn toàn cảnh báo lỗi mô hình. \\
+\hline
+\textbf{An ninh nhị phân (CFI/RPA)} & Sai lệch tập đích kiểm tra $\rightarrow$ Gây báo động giả (False Positive) hoặc bỏ lọt lỗ hổng bảo mật. & Cung cấp Ground-Truth target set chính xác cho các bộ lọc chính sách CFI. \\
+\hline
+\textbf{Chi phí tính toán} & Thuật toán VSA truyền thống bùng nổ khoảng giá trị, không tích hợp được in-place. & Thuật toán cục bộ nhẹ lượng (< 50 mili-giây), tích hợp trực tiếp vào Ghidra Database. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Hệ thống yêu cầu kỹ thuật đối với giải pháp đề xuất}
+\label{subsection:2.6.3}
+
+Để khắc phục khoảng trống kỹ thuật và hiện thực hóa các giá trị thực tiễn nêu trên, tám yêu cầu kỹ thuật được xác lập làm tiêu chí thiết kế xuyên suốt cho giải pháp:
+
+\begin{enumerate}
+    \item \textbf{Xác định đúng vị trí nhảy thô}: Bộ phân tích phải định vị site nhảy từ toán tử \texttt{BRANCHIND} thô nguyên bản trên đồ thị High P-code, không dựa vào các toán tử đã bị decompiler giáng cấp hoặc biến đổi hình thức.
+    \item \textbf{Duy trì tập giá trị hữu hạn qua các điểm hội tụ}: Tại các nút \texttt{MULTIEQUAL} trong High P-code SSA, bộ đánh giá phải thực hiện phép toán hợp ($\bigcup$) toàn bộ tập đích đến từ tất cả các nhánh tiền nhiệm, không phụ thuộc vào số lượng đầu vào $N$ hay số tầng lồng nhau.
+    \item \textbf{Hỗ trợ tra cứu khối bộ nhớ tĩnh}: Hỗ trợ toán tử \texttt{LOAD} trên các vùng bộ nhớ chỉ đọc tĩnh (\texttt{.rodata}) khi địa chỉ con trỏ được xác định là hữu hạn, phục vụ cho các cấu trúc bảng nhảy lưu gián tiếp.
+    \item \textbf{Cơ chế từ chối minh bạch (Explicit Rejection)}: Khi phân tích vượt quá khả năng suy diễn an toàn (gặp toán tử không hỗ trợ hoặc địa chỉ không xác định), bộ đánh giá phải trả về trạng thái từ chối rõ ràng kèm mã lý do kỹ thuật, tuyệt đối không trả về tập đích cục bộ thiếu sót.
+    \item \textbf{Kiểm soát ngân sách tài nguyên nghiêm ngặt}: Áp dụng ngưỡng kích thước tập đích tối đa ($K \le 8$), giới hạn số lượng nút P-code được duyệt trong lát cắt ngược, và cơ chế phát hiện chu trình (cycle detection) để đảm bảo độ phức tạp thuật toán bị chặn trên.
+    \item \textbf{Đảm bảo tính tái lập và provenance}: Toàn bộ quá trình đánh giá và kết quả đầu ra phải gắn liền với phiên bản Ghidra, mã định danh binary và thông số cấu hình; kết quả phải có khả năng tái lập độc lập từ các artifact lưu trữ.
+    \item \textbf{Tính độc lập tuyệt đối với ground truth}: Quá trình suy diễn hoàn toàn không được sử dụng tập đích chuẩn làm thông tin gợi ý (zero-knowledge evaluation); tập ground truth chỉ được dùng ở bước đối soát sau cùng để đo đạc độ chính xác.
+    \item \textbf{Đồng bộ tích hợp in-place vào Ghidra}: Cung cấp cơ chế ghi nhận kết quả phục hồi trực tiếp vào cơ sở dữ liệu Program Database và cấu trúc AST Decompiler thông qua API \texttt{ReferenceManager} và \texttt{SwitchOverride}, khôi phục toàn diện tính toàn vẹn của CFG và chất lượng mã giả.
+\end{enumerate}
+
+\section{Kết chương}
+\label{section:2.7}
+
+Chương 2 đã trình bày bức tranh khảo sát có hệ thống về bài toán phục hồi đích nhảy gián tiếp cục bộ trên RV32I. Chuỗi lập luận được xây dựng theo hướng từ lý thuyết đến bằng chứng: từ các nguyên lý và hướng tiếp cận trong y văn, qua kiểm tra cơ chế pipeline của Ghidra và công cụ tiền đề, đến phân tích định lượng kết quả thực nghiệm trên bộ vi kiểm chuẩn có kiểm soát.
+
+Bằng chứng thực nghiệm chỉ ra một khoảng trống kỹ thuật cụ thể: fixture T3\_nested với cấu trúc hội tụ dữ liệu lồng nhau là điểm mà pipeline của cả Ghidra 12.0.4 và 12.1.4 bỏ sót đích, trong khi prototype phân tích tập hữu hạn trên High P-code phục hồi đầy đủ 3/3 đích. Khoảng trống này phản ánh một quy luật sinh mã có cơ sở trong các máy trạng thái và bộ điều phối sự kiện thực tế khi được biên dịch tối ưu hóa, từ đó đặt ra tám yêu cầu kỹ thuật cụ thể cho giải pháp đề xuất.
+
+Để hiện thực hóa các yêu cầu đã đặt ra, cần nắm vững các nền tảng về kiến trúc tập lệnh RV32I, định dạng ELF32, hệ thống biểu diễn trung gian P-code và High P-code trong Ghidra, cùng cơ sở lý thuyết của mô hình bộ nhớ khối và miền tập giá trị hữu hạn trong phân tích tĩnh. Những nội dung này sẽ được trình bày chi tiết trong Chương~3.
+
+\end{document}

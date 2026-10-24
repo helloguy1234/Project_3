@@ -1,0 +1,48 @@
+{
+  "upstream_commit": "f169137e24c8c76595c59458e4ddcff985c2767a",
+  "upstream_validator_sha256": "9d36c35dabe12e4853e6ff96e54bc59c19ce6d6a9225ba42ccbdfab8f0d04867",
+  "checked": [
+    {
+      "file": "D:\\BT\\Project_3\\benchmarks\\rv32i-edgecases\\T0_table-cfr.json",
+      "checks": {
+        "json_valid": true,
+        "keys_exist": true,
+        "program_exists": true
+      }
+    },
+    {
+      "file": "D:\\BT\\Project_3\\benchmarks\\rv32i-edgecases\\T1_phi2-cfr.json",
+      "checks": {
+        "json_valid": true,
+        "keys_exist": true,
+        "program_exists": true
+      }
+    },
+    {
+      "file": "D:\\BT\\Project_3\\benchmarks\\rv32i-edgecases\\T2_phi3-cfr.json",
+      "checks": {
+        "json_valid": true,
+        "keys_exist": true,
+        "program_exists": true
+      }
+    },
+    {
+      "file": "D:\\BT\\Project_3\\benchmarks\\rv32i-edgecases\\T3_nested-cfr.json",
+      "checks": {
+        "json_valid": true,
+        "keys_exist": true,
+        "program_exists": true
+      }
+    },
+    {
+      "file": "D:\\BT\\Project_3\\benchmarks\\rv32i-edgecases\\T4_phi3_affine-cfr.json",
+      "checks": {
+        "json_valid": true,
+        "keys_exist": true,
+        "program_exists": true
+      }
+    }
+  ],
+  "all_passed": true,
+  "docker_run_performed": false
+}

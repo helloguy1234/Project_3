@@ -1,0 +1,10 @@
+{
+  "package": "benchmark/exports/rv32i-reproduce-20261018T144817Z.zip",
+  "extracted_to": "benchmark/runs/final-package-check-1cc9b642",
+  "exit_codes": [
+    0,
+    0
+  ],
+  "replay_from_different_cwd": true,
+  "optional_ui_tests_skipped": 2
+}

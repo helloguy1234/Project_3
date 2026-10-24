@@ -1,0 +1,13 @@
+{
+  "input_docx_unchanged": 4,
+  "legacy_inputs_hash_verified": 78,
+  "claim_ids_present": 20,
+  "docx_tables": 9,
+  "docx_hyperlink_targets": 17,
+  "pdf_bytes": 404077,
+  "baseline_versions": [
+    "12.0.4",
+    "12.1.4"
+  ],
+  "review": "DOCX opened; PDF rendered and pages 3/5 inspected at full rendered size; all pages inspected in contact sheet. No claim of full extension or 12.2 runtime validation."
+}

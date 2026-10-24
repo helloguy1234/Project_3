@@ -1,0 +1,34 @@
+[
+  {
+    "id": 1,
+    "file": "Báo cáo tổng hợp khảo sát và định hướng đề tài RISC-V - bản diễn giải dễ hiểu.docx",
+    "extracted": "analysis\\evidence\\input_1.txt",
+    "paragraphs": 205,
+    "hyperlinks": [],
+    "sha256": "1cb0fc39db0e83c51f58f3af699592cf094042f2b4b4a47fcb02eb69b617fe00"
+  },
+  {
+    "id": 2,
+    "file": "docs\\Báo cáo khảo sát mã nguồn Ghidra và xác định hướng Indirect Branch Recovery khả thi cho RISC-V.docx",
+    "extracted": "analysis\\evidence\\input_2.txt",
+    "paragraphs": 433,
+    "hyperlinks": [],
+    "sha256": "0d88cded66faf590bf62dfcf6a0bae5a1de3d1850deb333f133383dd7a78a0e8"
+  },
+  {
+    "id": 3,
+    "file": "docs\\Báo cáo khảo sát RISC-V-disassembler.docx",
+    "extracted": "analysis\\evidence\\input_3.txt",
+    "paragraphs": 465,
+    "hyperlinks": [],
+    "sha256": "12c3294fc1bf39eef51219ea3dcdf46e2497ecd3fb099f7a4c4965ccc8112b76"
+  },
+  {
+    "id": 4,
+    "file": "docs\\Báo cáo tổng hợp khảo sát và định hướng đề tài RISC-V.docx",
+    "extracted": "analysis\\evidence\\input_4.txt",
+    "paragraphs": 107,
+    "hyperlinks": [],
+    "sha256": "7e92e186dfb0bc61c440ce0dcaad1e665df030c0fafc1c8230ee48c1c8827aaf"
+  }
+]

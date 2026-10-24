@@ -1,0 +1,322 @@
+{
+  "schema_version": 1,
+  "ghidra_version": "12.1.4",
+  "k": 8,
+  "budget": 200,
+  "matches_published_baseline_targets": true,
+  "cases": [
+    {
+      "case": "T0_table",
+      "binary_sha256": "520fe424af5a466ce7746b567b1fb3445753ff3ac5483513b83f98e16387b19c",
+      "site_va": "0x10020",
+      "high_opcode": "BRANCHIND",
+      "warning_too_many_branches": false,
+      "raw_dump_sha256": "a64206a8ca38106217f579e8936e159a71f72cf28c022d1578c0a15fe6dc76c3",
+      "graph_sha256": "a1fa1291a7a5897749bc7890137b266ec75db409191950892f5f32b8c4ed317f",
+      "baseline": {
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "classification": "Correct"
+      },
+      "finite_set": {
+        "status": "REFUSED",
+        "reason": "UNSUPPORTED_INPUT",
+        "targets": [],
+        "visited": 1,
+        "ground_truth_kind": "FINITE",
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": null,
+        "recall": 0.0,
+        "classification": "Empty"
+      },
+      "file_offsets": {
+        "site": "0x1020",
+        "groundtruth": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "baseline": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "finite_set": []
+      }
+    },
+    {
+      "case": "T1_phi2",
+      "binary_sha256": "df777de63a4c41447a71acad4c344a18d27eea0604e0048b034d947ac37a072c",
+      "site_va": "0x10018",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "d6c5110605677ccad07eeffda5c298d60ae9e5e1953aeaab5d104c992455e2b2",
+      "graph_sha256": "6a54c08c0344eca9bd2910886b1eaa4492a990575ef90429fa3fffcc00e8bb73",
+      "baseline": {
+        "targets": [
+          "0x10060",
+          "0x10080"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "classification": "Correct"
+      },
+      "finite_set": {
+        "status": "FINITE_UNDER_MODEL",
+        "targets": [
+          "0x10060",
+          "0x10080"
+        ],
+        "visited": 8,
+        "ground_truth_kind": "FINITE",
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "classification": "Correct"
+      },
+      "file_offsets": {
+        "site": "0x1018",
+        "groundtruth": [
+          "0x1060",
+          "0x1080"
+        ],
+        "baseline": [
+          "0x1060",
+          "0x1080"
+        ],
+        "finite_set": [
+          "0x1060",
+          "0x1080"
+        ]
+      }
+    },
+    {
+      "case": "T2_phi3",
+      "binary_sha256": "f8727c4315e0cf8ce520fe7b4af6e7425177b45dcf3f8b942417a48b6dfc6968",
+      "site_va": "0x10028",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "3ed551d3c83c9bff0c2bf8ddbdc3679d8f184bbf6137428c5918ee9b072fa06e",
+      "graph_sha256": "e3ed0518320b37aac5151d6b4e4f59aa0d80a2c5760e8f3eacb99bfeab2c5107",
+      "baseline": {
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "classification": "Correct"
+      },
+      "finite_set": {
+        "status": "FINITE_UNDER_MODEL",
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "visited": 13,
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "classification": "Correct"
+      },
+      "file_offsets": {
+        "site": "0x1028",
+        "groundtruth": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "baseline": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "finite_set": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ]
+      }
+    },
+    {
+      "case": "T3_nested",
+      "binary_sha256": "2ec157e4b0abff4dc9ddd8a23d2606fac2de33d97a49dccd8170c461437380d5",
+      "site_va": "0x1002c",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "8d79382657c1031f24050516d8a94ce3270f78d86717f10f7bbec16950e1058c",
+      "graph_sha256": "d93d6badfe36bc5ca94245111da274a830f68c50ff4d4b4352c6b103b2880e5c",
+      "baseline": {
+        "targets": [
+          "0x10080",
+          "0x100a0"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "classification": "Under"
+      },
+      "finite_set": {
+        "status": "FINITE_UNDER_MODEL",
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "visited": 13,
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "classification": "Correct"
+      },
+      "file_offsets": {
+        "site": "0x102c",
+        "groundtruth": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "baseline": [
+          "0x1080",
+          "0x10a0"
+        ],
+        "finite_set": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ]
+      }
+    },
+    {
+      "case": "T4_phi3_affine",
+      "binary_sha256": "e618882d397656bc007ee07a40fd0b9489582cb8bca4e693e9d87e54cd049e08",
+      "site_va": "0x10030",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "87c8508109a0cbaa05e7d4c90766e5d4595b7d9f19479f87b1ace0352622b2da",
+      "graph_sha256": "0f60c4edae804f1560f10bb9e58e17c22a4d2ddb37e4e1bffacdb21e04367a70",
+      "baseline": {
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "classification": "Correct"
+      },
+      "finite_set": {
+        "status": "FINITE_UNDER_MODEL",
+        "targets": [
+          "0x10060",
+          "0x10080",
+          "0x100a0"
+        ],
+        "visited": 10,
+        "ground_truth_kind": "FINITE",
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "classification": "Correct"
+      },
+      "file_offsets": {
+        "site": "0x1030",
+        "groundtruth": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "baseline": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ],
+        "finite_set": [
+          "0x1060",
+          "0x1080",
+          "0x10a0"
+        ]
+      }
+    },
+    {
+      "case": "T7_unknown",
+      "binary_sha256": "889752f7fd77bd524f793a62c292c1b8fc68e41f87c0e5285912ed286168d04c",
+      "site_va": "0x10004",
+      "high_opcode": "CALLIND",
+      "warning_too_many_branches": true,
+      "raw_dump_sha256": "36c43fd00acc18eed38cce02773fc676b371ebd2ee9a9356a6a8ef9eef530b62",
+      "graph_sha256": "7a950ae3ad8ab1ec7f2f144bf81adfb004f1c3483cf0196a032c9c1d815c38c5",
+      "baseline": {
+        "targets": [],
+        "ground_truth_kind": "UNKNOWN",
+        "classification": "NotScored"
+      },
+      "finite_set": {
+        "status": "REFUSED",
+        "reason": "UNSUPPORTED_INPUT",
+        "targets": [],
+        "visited": 3,
+        "ground_truth_kind": "UNKNOWN",
+        "classification": "NotScored"
+      }
+    }
+  ],
+  "negative_checks": {
+    "k2_nested": {
+      "status": "REFUSED",
+      "reason": "SET_LIMIT",
+      "targets": [],
+      "visited": 13
+    },
+    "budget1_nested": {
+      "status": "REFUSED",
+      "reason": "BUDGET",
+      "targets": [],
+      "visited": 2
+    },
+    "cycle": {
+      "status": "REFUSED",
+      "reason": "CYCLE",
+      "targets": [],
+      "visited": 1
+    }
+  }
+}

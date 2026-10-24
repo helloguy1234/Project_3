@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "before": "runs/20261018T100849Z-run-9372df",
+  "after": "benchmark/runs/20261018T144608Z-run-a3163d83",
+  "ghidra_version": "12.1.4",
+  "comparison": [
+    {
+      "case": "T0_table",
+      "same_case": true,
+      "same_binary": true,
+      "same_baseline": true,
+      "same_project_targets": true,
+      "same_project_status": true,
+      "same_reason": true,
+      "before_baseline": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "after_baseline": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "before_project": [],
+      "after_project": []
+    },
+    {
+      "case": "T1_phi2",
+      "same_case": true,
+      "same_binary": true,
+      "same_baseline": true,
+      "same_project_targets": true,
+      "same_project_status": true,
+      "same_reason": true,
+      "before_baseline": [
+        "0x10060",
+        "0x10080"
+      ],
+      "after_baseline": [
+        "0x10060",
+        "0x10080"
+      ],
+      "before_project": [
+        "0x10060",
+        "0x10080"
+      ],
+      "after_project": [
+        "0x10060",
+        "0x10080"
+      ]
+    },
+    {
+      "case": "T2_phi3",
+      "same_case": true,
+      "same_binary": true,
+      "same_baseline": true,
+      "same_project_targets": true,
+      "same_project_status": true,
+      "same_reason": true,
+      "before_baseline": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "after_baseline": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "before_project": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "after_project": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ]
+    },
+    {
+      "case": "T3_nested",
+      "same_case": true,
+      "same_binary": true,
+      "same_baseline": true,
+      "same_project_targets": true,
+      "same_project_status": true,
+      "same_reason": true,
+      "before_baseline": [
+        "0x10080",
+        "0x100a0"
+      ],
+      "after_baseline": [
+        "0x10080",
+        "0x100a0"
+      ],
+      "before_project": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "after_project": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ]
+    },
+    {
+      "case": "T4_phi3_affine",
+      "same_case": true,
+      "same_binary": true,
+      "same_baseline": true,
+      "same_project_targets": true,
+      "same_project_status": true,
+      "same_reason": true,
+      "before_baseline": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "after_baseline": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "before_project": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ],
+      "after_project": [
+        "0x10060",
+        "0x10080",
+        "0x100a0"
+      ]
+    },
+    {
+      "case": "T7_unknown",
+      "same_case": true,
+      "same_binary": true,
+      "same_baseline": true,
+      "same_project_targets": true,
+      "same_project_status": true,
+      "same_reason": true,
+      "before_baseline": [],
+      "after_baseline": [],
+      "before_project": [],
+      "after_project": []
+    }
+  ],
+  "preservation": {
+    "preserved_file_hashes_checked": 191,
+    "intentionally_adapted": [
+      "benchmark/__init__.py",
+      "benchmark/harness/cfr.py",
+      "benchmark/harness/runner.py",
+      "benchmark/tests/test_benchmark_contract.py",
+      "benchmark/ghidra_scripts/DumpRecovery.java",
+      "workspace/legacy-tools/Run-Audit.ps1",
+      "workspace/maintenance/verify_workspace.py",
+      "workspace/maintenance/package_benchmark.py"
+    ],
+    "older_migration_paths_already_absent_in_current_inventory": [
+      "docs/inputs/Báo cáo khảo sát mã nguồn Ghidra và xác định hướng Indirect Branch Recovery khả thi cho RISC-V.docx"
+    ],
+    "project_algorithm_unchanged": true,
+    "report_template_evidence_fixtures_unchanged": true
+  },
+  "benchmark_tests": {
+    "run": 29,
+    "passed": 29,
+    "skipped": 0
+  },
+  "project_tests": {
+    "run": 2,
+    "passed": 2
+  },
+  "gui": {
+    "streamlit": "1.66.0",
+    "apptest_passed": 2,
+    "http_status": 200,
+    "temporary_test_port": 8513
+  },
+  "relocation": {
+    "package": "D:\\BT\\Project_3\\benchmark\\exports\\rv32i-reproduce-20261018T144550Z.zip",
+    "directory": "D:\\BT\\Project_3\\benchmark\\runs\\relocation-8df11f56",
+    "replay_exit": 0,
+    "tests_exit": 0,
+    "tests_tail": "hrough_gui_uses_real_core_and_displays_metrics (test_ui.ManagerUI.test_replay_through_gui_uses_real_core_and_displays_metrics) ... skipped 'Install benchmark/requirements-ui.txt to test GUI'\ntest_setup_and_all_pages_render (test_ui.ManagerUI.test_setup_and_all_pages_render) ... skipped 'Install benchmark/requirements-ui.txt to test GUI'\n\n----------------------------------------------------------------------\nRan 29 tests in 2.714s\n\nOK (skipped=2)\n",
+    "gui_http_status": 200
+  },
+  "intentional_reporting_change": "Project model refusals retain original status/reason/targets, but metrics are null and run status may be PARTIAL instead of historical PASS.",
+  "not_verified": [
+    "Real RV32I GCC/Clang compilation (missing cross compiler and compatible objdump)",
+    "Fresh Ghidra 12.0.4 (only 12.1.4 installed; locked 12.0.4 replay tested)",
+    "External Java legacy audit not rerun",
+    "Official SUNBench25 container not run",
+    "LaTeX not rebuilt; source/template/evidence hashes unchanged"
+  ],
+  "notes": [
+    "No source algorithm or ground truth changed",
+    "Original docs retained where Windows open-PDF lock interrupted the directory move",
+    "One older manifest DOCX path was already absent in the inventory for this task"
+  ]
+}

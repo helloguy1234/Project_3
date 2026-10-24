@@ -1,0 +1,70 @@
+[
+  {
+    "name": "S3_nested_assembled",
+    "sha256": "c41c7908934125e57183dd3ac0a2d938bac67fddb016e39c61c35bf382008d3e",
+    "site": "0x1002c",
+    "status": "PASS_FINITE_INPUT_PARTITION",
+    "input_values_each_register": [
+      0,
+      1,
+      2,
+      3,
+      4294967295
+    ],
+    "runs": 25,
+    "observed": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "early_returns": 0,
+    "witnesses": [
+      {
+        "input": [
+          1,
+          0
+        ],
+        "target": "0x10060",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10014",
+          "0x10018",
+          "0x1001c",
+          "0x10020",
+          "0x1002c"
+        ]
+      },
+      {
+        "input": [
+          1,
+          1
+        ],
+        "target": "0x10080",
+        "trace": [
+          "0x10000",
+          "0x10004",
+          "0x10008",
+          "0x1000c",
+          "0x10010",
+          "0x1001c",
+          "0x10020",
+          "0x1002c"
+        ]
+      },
+      {
+        "input": [
+          0,
+          0
+        ],
+        "target": "0x100a0",
+        "trace": [
+          "0x10000",
+          "0x10024",
+          "0x10028",
+          "0x1002c"
+        ]
+      }
+    ]
+  }
+]
