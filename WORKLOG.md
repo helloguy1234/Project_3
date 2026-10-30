@@ -262,3 +262,41 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Chuyển sang Giai đoạn 3: Mở rộng `project/src/riscv_recovery/finite_set.py` để hỗ trợ toán tử `LOAD` từ memory block tĩnh theo Block Model của BPA, bổ sung unit test trong `project/tests/test_finite_set.py`.
+
+
+## 2026-10-30 — T-20261024-01 — Đúc rút Workspace Skill project-context-analysis
+
+Status at end: IN_PROGRESS
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Người dùng gọi lệnh `/learn` yêu cầu đúc rút kỹ năng tìm kiếm và phân tích context hiện tại của dự án.
+- Phân tích nguyên nhân gốc rễ (Root Cause Analysis): giải quyết hiện tượng "Cold Start Amnesia" khi bắt đầu phiên hội thoại mới, loại bỏ nguy cơ nghi ngờ mã nguồn/benchmark chưa commit hoặc đề xuất làm lại các bước đã hoàn tất (như mẫu C, audit Ghidra C++ decompiler).
+- Soạn thảo đề xuất `learning_proposal.md` theo quy chuẩn `AGENTS.md` và `agy-customizations`, nhận được sự phê duyệt của người dùng.
+- Hiện thực Workspace Skill tại `.agent/skills/project-context-analysis/SKILL.md` gồm quy trình 4 giai đoạn chuẩn mực:
+  1. Duyệt cây ngữ cảnh phân cấp (`AGENTS.md` -> Root `CONTEXT.md` -> Authoritative `TASK.md` -> Scoped `CONTEXT.md`).
+  2. Xác minh chân lý kỹ thuật bằng lệnh CLI tất định (`git status`, `git log`, unit tests).
+  3. Bộ lọc "Do Not Redo" & bảo toàn ranh giới 4 miền trách nhiệm.
+  4. Giao thức cập nhật và bàn giao ngữ cảnh phân tách 3 trách nhiệm (CONTEXT vs TASK vs WORKLOG).
+
+### Evidence / files
+
+- `.agent/skills/project-context-analysis/SKILL.md`
+- `learning_proposal.md`
+- `WORKLOG.md`
+
+### Validation
+
+- `python -m unittest discover project/tests`: 2/2 passed.
+- `python -m unittest discover benchmark/tests`: 35/35 passed.
+- `git status`: nhận diện chính xác file skill mới tại `.agent/skills/project-context-analysis/SKILL.md`.
+
+### Decisions / findings
+
+- Đóng gói quy trình thành Workspace Skill (thay vì Rule) để cung cấp runbook hành động cụ thể cho Agent khi tái tạo ngữ cảnh.
+
+### Exact next step
+
+Tiếp tục Giai đoạn 3 của task `T-20261024-01`: Mở rộng `project/src/riscv_recovery/finite_set.py` cho toán tử `LOAD` theo Block Memory Model của BPA.
+

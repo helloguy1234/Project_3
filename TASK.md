@@ -3,7 +3,7 @@
 Status: IN_PROGRESS
 Owner scope: `/`
 Started: 2026-10-24
-Last updated: 2026-10-24
+Last updated: 2026-10-30
 
 ## Goal
 
@@ -85,6 +85,7 @@ Việc phân tích rõ giá trị thực tiễn và ứng dụng giải thuật 
 - `TASK.md`
 - `CONTEXT.md`
 - `WORKLOG.md`
+- `.agent/skills/project-context-analysis/SKILL.md`
 - `research/docs/DoAn_Report/Chuong/2_Khao_sat.tex`
 - `research/docs/DoAn_Report/Danh_sach_tai_lieu_tham_khao.bib`
 - `research/analysis/evidence/input_2.txt`
