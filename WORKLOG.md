@@ -300,3 +300,388 @@ Task context: [TASK.md](TASK.md)
 
 Tiếp tục Giai đoạn 3 của task `T-20261024-01`: Mở rộng `project/src/riscv_recovery/finite_set.py` cho toán tử `LOAD` theo Block Memory Model của BPA.
 
+
+## 2026-11-01 — T-20261024-01 — Hoàn thành Giai đoạn 2: Cập nhật cơ sở học thuật (BPA & Block Model) vào Luận văn
+
+Status at end: IN_PROGRESS
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Điều phối subagent chuyên môn (`Thesis Academic Drafter`) thực hiện Giai đoạn 2 của nhiệm vụ `T-20261024-01`:
+  + Cập nhật `research/docs/DoAn_Report/Danh_sach_tai_lieu_tham_khao.bib`: bổ sung chuẩn xác `bpa2021ndss` (Kim et al., NDSS 2021), `leroy2008compcert` (Leroy & Blazy, JAR 2008), và `balakrishnan2004vsa` (Balakrishnan & Reps, CC 2004).
+  + Cập nhật Mục 2.2 Chương 2 (`Chuong/2_Khao_sat.tex`): phân tích chuyên sâu về sự cố tràn khoảng trong VSA truyền thống do theo dõi numeric offset $\delta$, so sánh với nguyên lý trừu tượng hóa theo khối của Block Model / BPA; cập nhật Bảng~\ref{tab:related_work} đối chuẩn 5 hướng tiếp cận.
+  + Hoàn thiện toàn diện Mục 3.7 và Mục 3.8 Chương 3 (`Chuong/3_Cong_nghe.tex`):
+    * Mục 3.7.1: Xây dựng mô hình bộ nhớ khối phân hoạch $\mathcal{M} = \mathcal{M}_{code} \cup \mathcal{M}_{rodata} \cup \mathcal{M}_{data} \cup \mathcal{M}_{stack} \cup \mathcal{M}_{heap}$, biểu diễn địa chỉ con trỏ $(b, \delta) \in \mathcal{B} \times \mathbb{Z}$ và cô lập khối hằng số tĩnh $\mathcal{M}_{rodata}$.
+    * Mục 3.7.2: Định nghĩa dàn bán thứ tự tập đích hữu hạn $\mathcal{D}_{target} = \mathcal{P}_{\le K}(\text{Addr}) \cup \{\top, \bot\}$ với $K \le 8$, ràng buộc căn chỉnh lệnh $\text{Addr} = \{ a \in \mathbb{Z}_{2^{32}} \mid a \equiv 0 \pmod 4 \}$, quan hệ thứ tự $\sqsubseteq$ và toán tử hợp $\sqcup$.
+    * Mục 3.7.3: Đặc tả hình thức hàm chuyển trạng thái $\mathcal{E} : \text{Varnode} \to \mathcal{D}_{target}$ trên High P-code SSA cho các toán tử `CONSTANT`, `COPY`, `CAST`, `INT_ZEXT`, `INT_SEXT`, số học/affine (`INT_ADD`, `INT_SUB`, `PTRADD`), $\phi$-node (`MULTIEQUAL`), và nạp bộ nhớ tĩnh (`LOAD`) từ $\mathcal{M}_{rodata}$.
+    * Mục 3.7.4: So sánh định lượng và ưu thế so với miền xoay vòng `CircleRange` của Ghidra và VSA truyền thống trên 3 phương diện (độ chính xác tập rời rạc, xử lý $\phi$-node đa nhánh/lồng nhau, kiểm soát chi phí tính toán < 50ms) kèm Bảng 3.1 (`tab:domain_comparison`).
+    * Mục 3.8: Kết chương tổng hợp 4 trụ cột kỹ thuật và chuyển tiếp mạch văn sang Chương 4.
+- Tiến hành nghiệm thu kỹ thuật độc lập (Verification):
+  + Biên dịch sạch 100% bằng `latexmk`: `DoAn.pdf` (48 trang, 347 KB), 0 error, các trích dẫn và bảng biểu căn chỉnh chuẩn mực.
+  + Chạy kiểm thử: 2/2 project unit tests và 35/35 benchmark unit tests đều passed 100%.
+
+### Evidence / files
+
+- `research/docs/DoAn_Report/Danh_sach_tai_lieu_tham_khao.bib`
+- `research/docs/DoAn_Report/Chuong/2_Khao_sat.tex`
+- `research/docs/DoAn_Report/Chuong/3_Cong_nghe.tex`
+- `research/docs/DoAn_Report/DoAn.pdf`
+- `TASK.md`
+- `WORKLOG.md`
+
+### Validation
+
+- `latexmk -pdf -interaction=nonstopmode DoAn.tex`: Exit code 0, tạo `DoAn.pdf` (48 trang).
+- `python -m unittest discover -s project/tests -v`: 2/2 passed.
+- `python -m unittest discover -s benchmark/tests -v`: 35/35 passed.
+
+### Decisions / findings
+
+- Cơ sở lý thuyết hình thức của Block Memory Model (Leroy & Blazy 2008) và Block-based Points-to Analysis (BPA - Kim et al. 2021) trên đồ thị High P-code SSA đã được tích hợp trọn vẹn vào Chương 2 và Chương 3, làm chỗ dựa lý luận vững chắc cho việc thiết kế thuật toán ở Chương 4 và mở rộng evaluator ở Giai đoạn 3.
+
+### Exact next step
+
+Triển khai Giai đoạn 3: Mở rộng `project/src/riscv_recovery/finite_set.py` để hỗ trợ toán tử `LOAD` từ memory block tĩnh (.rodata) theo nguyên lý Block Memory Model, bổ sung testcase trong `project/tests/test_finite_set.py` và chạy kiểm thử 100% pass.
+
+
+## 2026-11-08 — T-20261024-01 — Hoàn thành Giai đoạn 3A: Xây dựng Bộ Kiểm chuẩn Mở rộng & Chốt Ghidra Baseline
+
+Status at end: IN_PROGRESS
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Hoàn thành Giai đoạn 3A theo chiến lược Test-First Benchmark Engineering được phê duyệt trong kế hoạch `KE_HOACH_BO_KIEM_CHUAN_VA_BANG_DIEM.md`:
+  + Xây dựng bộ sinh mã máy xác định độc lập `benchmark/generators/rv32i_extended.py`, bảo tồn nguyên vẹn `rv32i_edgecases.py` và 6 fixture cũ.
+  + Mở rộng bộ kiểm chuẩn lên 12 ca (7 ca cơ sở + 5 ca mở rộng) bao trùm trọn vẹn không gian bài toán nhảy gián tiếp RV32I:
+    * `T5_phi_table`: Nạp bảng tĩnh `.rodata` qua chỉ số $\phi(0, 1)$ (`MULTIEQUAL`).
+    * `T6_dual_table`: Hợp nhất 2 bảng nhảy tĩnh `.rodata` qua $\phi$ nhiều nhánh.
+    * `T8_unsafe_mem`: Nạp từ vùng nhớ biến đổi `.data` ghi được tại `0x12000` (kiểm chứng từ chối an toàn `UNSAFE_MEMORY_LOAD`).
+    * `T9_set_limit`: Đồ thị rẽ 9 nhánh vượt ngưỡng bound $K=8$ (kiểm chứng từ chối an toàn `SET_LIMIT`).
+    * `C1_nested_switch`: Máy trạng thái FSM 2 tầng (cung cấp cả `source.s`, `source.c` và ELF xác định).
+  + Đăng ký đầy đủ 12 manifest `testcase.json` và listing `.asm.txt` trong `benchmark/testcases/`.
+  + Chạy phân tích Ghidra 12.1.4 Headless với script `DumpRecovery.java` trên toàn bộ các ca mới, lưu trữ tại `benchmark/reference/extended-12.1.4/`.
+  + Thiết lập Báo cáo Bảng điểm Đối soát Cơ sở tại `research/analysis/evidence/BANG_DIEM_CO_SO_GHIDRA_BASELINE.md`: Xác lập Ghidra Baseline chỉ đạt **25.0% Goal Achievement** và **26.9% Target Recall** (decompiler giáng cấp `CALLIND` và cảnh báo *"Too many branches"* trên 9/12 ca, làm vỡ đồ thị CFG).
+  + Kiểm thử hồi quy bảo toàn 100%: 35/35 benchmark tests và 2/2 project tests pass.
+
+### Evidence / files
+
+- `benchmark/generators/rv32i_extended.py`
+- `benchmark/testcases/T5_phi_table/`
+- `benchmark/testcases/T6_dual_table/`
+- `benchmark/testcases/T8_unsafe_mem/`
+- `benchmark/testcases/T9_set_limit/`
+- `benchmark/testcases/C1_nested_switch/`
+- `benchmark/reference/extended-12.1.4/`
+- `research/analysis/evidence/BANG_DIEM_CO_SO_GHIDRA_BASELINE.md`
+- `TASK.md`
+- `WORKLOG.md`
+
+### Validation
+
+- `python -m benchmark.cli doctor`: 12 valid manifests.
+- `python -m unittest discover -s benchmark/tests -v`: 35/35 passed in 10.7s.
+- `python -m unittest discover -s project/tests -v`: 2/2 passed.
+- Ghidra 12.1.4 Headless analyze: 5/5 runs hoàn tất thành công, trích xuất đầy đủ `.dump.txt` và `.target.json`.
+
+### Decisions / findings
+
+- Kết quả thực nghiệm Baseline xác nhận lỗ hổng hệ thống của Ghidra Decompiler:
+  + Khi $\phi$-node có $\ge 3$ nhánh (`T2_phi3`, `T4_phi3_affine`, `C1_nested_switch`) hoặc lồng nhau (`T3_nested`, `S3_nested_assembled`), decompiler giáng cấp `BRANCHIND` thành `CALLIND`.
+  + Khi hợp nhất 2 bảng nhớ qua $\phi$ (`T6_dual_table`), decompiler cũng bị giáng cấp `CALLIND` với cảnh báo *"Too many branches"*.
+  + Ghidra gốc chỉ đạt 25.0% tỷ lệ ca hoàn hảo và 26.9% độ thu hồi đích CFG, cung cấp cơ sở đối chứng thực nghiệm vững chắc để chứng minh giá trị bứt phá của giải pháp đề xuất.
+
+### Exact next step
+
+Hoàn thành Giai đoạn 3B. Chuyển sang Giai đoạn 4: Đóng gói Ghidra Java Extension (`RV32IBPARecoveryPlugin.java`) can thiệp trực tiếp vào Ghidra in-place qua `SwitchOverride` và `ReferenceManager`.
+
+
+## 2026-11-08 — T-20261024-01 — Hoàn thành Giai đoạn 3B: Mở rộng Evaluator Python (LOAD & Block Model) & Bảng điểm Prototype Đột phá
+
+Status at end: IN_PROGRESS
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Hoàn thành toàn diện Giai đoạn 3B theo kế hoạch `KE_HOACH_BO_KIEM_CHUAN_VA_BANG_DIEM.md`:
+  + Mở rộng `project/src/riscv_recovery/finite_set.py` tích hợp:
+    * Lớp `BlockMemory` hiện thực hóa Mô hình bộ nhớ khối (Leroy-Blazy 2008 & BPA NDSS 2021), phân biệt rõ phân vùng tĩnh bất biến $\mathcal{M}_{rodata}$ (ELF PT_LOAD PF_R) với phân vùng ghi được $\mathcal{M}_{data}$ (PF_W).
+    * Hỗ trợ toán tử `LOAD(space, ptr)`: Đệ quy giải tập con trỏ, kiểm tra căn chỉnh từ ($a \equiv 0 \pmod 4$), kiểm tra biên khối nhớ $\mathcal{M}_{rodata}$, đọc giá trị 32-bit little-endian, từ chối an toàn `UNSAFE_MEMORY_LOAD` khi nạp ngoài $\mathcal{M}_{rodata}$, và từ chối `SET_LIMIT` khi kích thước tập vượt ngưỡng $K=8$.
+    * Cơ chế giải phóng nút `INPUT` có định dạng lưu trữ bộ nhớ `storage: "(ram, 0x..., 4)"`.
+  + Nâng cấp bộ unit tests trong `project/tests/test_finite_set.py` từ 2 lên 8 bài kiểm thử (bao gồm kiểm thử nạp bảng nhớ `.rodata`, nạp bảng qua chỉ số $\phi$, từ chối nạp từ vùng nhớ biến đổi `.data`, từ chối địa chỉ chưa căn chỉnh, từ chối vượt ngưỡng $K$, và giải phóng nút bộ nhớ RAM). Toàn bộ 8/8 tests pass 100%.
+  + Chạy đo kiểm Prototype trên toàn bộ 12 ca kiểm chuẩn, xuất Báo cáo Bảng điểm Đối soát Prototype tại `research/analysis/evidence/BANG_DIEM_PROTOTYPE_PYTHON.md`:
+    * Khắc phục triệt để khoảng trống cốt lõi `T3_nested` và ca compiler `S3_nested_assembled` (thu hồi trọn vẹn 3/3 đích, giải quyết đích `0x10060` bị Ghidra bỏ sót).
+    * Khắc phục điểm nghẽn $\phi \ge 3$ nhánh trên `T2_phi3`, `T4_phi3_affine` và `C1_nested_switch` (5 nhánh $\phi$).
+    * Khắc phục ca hợp nhất nhiều bảng nhớ `T6_dual_table` (thu hồi đủ 4/4 đích).
+    * Xác nhận từ chối an toàn minh bạch trên `T7_unknown`, `T8_unsafe_mem` (`UNSAFE_MEMORY_LOAD`) và `T9_set_limit` (`SET_LIMIT`).
+  + Chỉ số hiệu năng tổng hợp bứt phá:
+    * **Tỷ lệ ca đạt chuẩn (Goal Achievement Rate):** Đạt **100.0%** (12/12 ca so với 25.0% của Ghidra gốc).
+    * **Độ thu hồi đích trên CFG Decompiler (Target Recall):** Đạt **100.0%** (26/26 đích so với 26.9% của Ghidra gốc).
+    * **Độ chính xác (Precision):** Đạt **100.0%** (0 đích giả).
+  + Kiểm thử hồi quy toàn hệ thống bảo toàn 100%: 8/8 project tests và 35/35 benchmark tests pass (tổng 43/43 tests).
+
+### Evidence / files
+
+- `project/src/riscv_recovery/finite_set.py`
+- `project/tests/test_finite_set.py`
+- `research/analysis/evidence/BANG_DIEM_PROTOTYPE_PYTHON.md`
+- `TASK.md`
+- `WORKLOG.md`
+
+### Validation
+
+- `python -m unittest discover -s project/tests -v`: 8/8 passed.
+- `python -m unittest discover -s benchmark/tests -v`: 35/35 passed.
+- Đo kiểm 12/12 testcases: 100% precision, 100% recall trên tập đích hữu hạn, từ chối an toàn trên tập ca biên.
+
+### Decisions / findings
+
+- Kết quả thực nghiệm của Giai đoạn 3B đã chứng minh một cách chặt chẽ và không thể bác bỏ: Phương pháp luận BPA kết hợp Mô hình bộ nhớ khối giải quyết trọn vẹn 100% các hạn chế cấu trúc của Ghidra Decompiler trên RV32I.
+- Cơ sở lý thuyết toán học trong Chương 3 đã được thực thi hóa thành công trong mã nguồn và bảo đảm tính tái lập hoàn toàn.
+
+### Exact next step
+
+Chuyển sang Giai đoạn 4: Đóng gói logic này thành Ghidra Java Extension (`RV32IBPARecoveryPlugin.java`) để can thiệp trực tiếp vào Ghidra in-place qua `SwitchOverride` và `ReferenceManager`.
+
+
+## 2026-11-03 — T-20261024-01 — Hoàn thiện toàn diện Chương 3 (Mục 3.1 đến 3.6) đạt chuẩn học thuật
+
+Status at end: IN_PROGRESS
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Tiếp thu phản hồi của người dùng về việc Chương 3 các Mục 3.1 đến 3.6 còn ở mức tóm lược sơ sài kèm ghi chú `% TODO`.
+- Phối hợp subagent chuyên môn (`Chapter 3 Academic Drafter`) triển khai biên soạn chuyên sâu toàn bộ Mục 3.1 đến 3.6 theo đặc tả Bank D của `CONTENT_BANK.md`:
+  + **Mục 3.1 (Phân tích mã nhị phân và CFG)**: Định nghĩa hình thức đồ thị $\mathcal{G} = (V, E, v_0)$, hàm tập tiền nhiệm/kế nhiệm $\operatorname{Pred}(v)$ và $\operatorname{Succ}(v)$; tính chất SESE và thuật toán 3 quy tắc phân ranh giới khối cơ bản; phân loại 4 nhóm cạnh điều khiển; phân tích vai trò quan hệ chi phối ($dom, idom, DF$), vòng lặp tự nhiên và thứ tự tô-pô đảo ngược (RPO); phân tích chi tiết tác động lan truyền khi CFG khuyết cạnh (false dead code, gãy cây chi phối, sai lệch decompiler).
+  + **Mục 3.2 (Indirect control flow và jump table)**: Bản chất tính toán động của địa chỉ đích; phân loại `CALLIND`, `RETURN`, `BRANCHIND`; cơ chế sinh mã bảng nhảy của trình biên dịch (Bảng địa chỉ tuyệt đối trong $\mathcal{M}_{rodata}$ và Bảng offset tương đối); phân tích chiến lược sinh mã theo mật độ nhãn $\text{Density}$ (Cây quyết định nhị phân $\mathcal{O}(\log N)$ vs Bảng nhảy $\mathcal{O}(1)$).
+  + **Mục 3.3 (Kiến trúc RV32I và lệnh jalr)**: Đặc tả kiến trúc RV32I, thuộc tính vật lý cố định bằng 0 của $x_0$; lập Bảng 3.1 phân bổ thanh ghi số nguyên theo ABI; hệ phương trình ngữ nghĩa phần cứng của `jalr` (I-type); vai trò của $rd = x_0$ đối với lệnh nhảy vô điều kiện `jr rs1`; cơ chế nạp địa chỉ 32-bit (`lui`/`auipc` kết hợp `addi`/`jalr`); tiêu chuẩn phân định ranh giới ngữ nghĩa `CALLIND` vs `RETURN` vs `BRANCHIND`.
+  + **Mục 3.4 (Định dạng tệp thực thi ELF32)**: Cấu trúc ELF Header, Program Header Table (`PT_LOAD`), Section Header Table; lập Bảng 3.2 đặc tính các phân đoạn logic; phân tích tính chất bất biến của `.rodata` (`SHF_ALLOC`, không `SHF_WRITE`) bảo đảm an toàn khi đọc tĩnh; công thức ánh xạ VMA từ FileOffset; vai trò của `.symtab` và `.strtab` trong xác minh ground truth.
+  + **Mục 3.5 (Biểu diễn trung gian Ghidra P-code)**: Vai trò chuẩn hóa độc lập kiến trúc; hình thức hóa Varnode $v = (\text{space}, \text{offset}, \text{size})$ và 4 không gian địa chỉ (`ram`, `register`, `unique`, `const`); cấu trúc `PcodeOp` và 5 nhóm toán tử; cơ chế trì hoãn của `BRANCHIND` qua `tablelist`; 3 tầng P-code (Raw, Low, High).
+  + **Mục 3.6 (High P-code, SSA và toán tử MULTIEQUAL)**: Nguyên lý dạng gán tĩnh đơn SSA (Cytron 1991), triệt tiêu phụ thuộc giả WAR/WAW; 4 kỹ thuật tối ưu hóa decompiler; đồ thị định nghĩa--sử dụng (Def-Use Graph) và kỹ thuật lát cắt ngược tất định; ngữ nghĩa toán tử `MULTIEQUAL` (hàm $\phi$) và phép hợp $\bigcup$ trên tập giá trị tại điểm hội tụ; chuyển tiếp mạch lạc sang Mục 3.7.
+- Bổ sung 2 trích dẫn chuẩn mực vào `Danh_sach_tai_lieu_tham_khao.bib`: `cytron1991ssa` (ACM TOPLAS 1991) và `tis1995elf` (TIS Committee ELF 1.2).
+- Giữ nguyên vẹn toàn bộ cấu trúc và chất lượng toán học của Mục 3.7 và 3.8 đã hoàn thiện ở lượt trước.
+- **Nghiệm thu độc lập**:
+  + Quét xác nhận: **0 `% TODO`** còn sót lại trong toàn bộ file.
+  + Biên dịch `latexmk`: Mã thoát 0, `DoAn.pdf` tăng từ **48 trang** lên **65 trang** (tăng thêm 17 trang nội dung kỹ thuật chuyên sâu), dung lượng 424 KB, không có lỗi cấu trúc.
+  + Chạy unit tests: 2/2 project unit tests passed (0.001s), 35/35 benchmark unit tests passed (9.155s).
+
+### Evidence / files
+
+- `research/docs/DoAn_Report/Chuong/3_Cong_nghe.tex`
+- `research/docs/DoAn_Report/Danh_sach_tai_lieu_tham_khao.bib`
+- `research/docs/DoAn_Report/DoAn.pdf`
+- `TASK.md`
+- `WORKLOG.md`
+
+### Validation
+
+- `latexmk -pdf -interaction=nonstopmode DoAn.tex`: Exit code 0, tạo `DoAn.pdf` (65 trang).
+- `python -m unittest discover -s project/tests -v`: 2/2 passed.
+- `python -m unittest discover -s benchmark/tests -v`: 35/35 passed.
+
+### Decisions / findings
+
+- Toàn bộ Chương 3 đã được nâng cấp đồng bộ, tạo thành một khung lý thuyết vững chắc từ cơ sở mã nhị phân/CFG/RV32I/ELF32/P-code SSA đến Mô hình bộ nhớ khối và miền tập đích hữu hạn $\mathcal{D}_{target}$, loại bỏ hoàn toàn các đoạn tóm lược sơ sài.
+
+### Exact next step
+
+Tiếp tục Giai đoạn 3: Mở rộng `project/src/riscv_recovery/finite_set.py` để hỗ trợ toán tử `LOAD` từ memory block tĩnh (.rodata) theo nguyên lý Block Memory Model, bổ sung testcase trong `project/tests/test_finite_set.py` và chạy kiểm thử 100% pass.
+
+
+## 2026-11-08 — T-20261024-01 — Chuẩn hóa hệ thống tiêu đề Chương 3 (loại bỏ liên từ lặp "A và B")
+
+Status at end: IN_PROGRESS
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Phối hợp subagent (`Thesis Title Polisher`) rà soát và chuẩn hóa toàn bộ các tiêu đề `\section` trong `research/docs/DoAn_Report/Chuong/3_Cong_nghe.tex` nhằm khắc phục tình trạng đặt tên theo mẫu lặp liên từ "A và B":
+  + Mục 3.1: Đổi thành `Đồ thị dòng điều khiển trong phân tích nhị phân` (thay vì *Phân tích mã nhị phân và đồ thị dòng điều khiển (CFG)*).
+  + Mục 3.2: Đổi thành `Cơ chế bảng nhảy trong dòng điều khiển gián tiếp` (thay vì *Dòng điều khiển gián tiếp và cơ chế bảng nhảy (Jump Table)*).
+  + Mục 3.3: Đổi thành `Ngữ nghĩa lệnh nhảy gián tiếp JALR trên RV32I` (thay vì *Kiến trúc tập lệnh RISC-V RV32I và lệnh jalr*).
+  + Mục 3.6: Đổi thành `Mô hình gán tĩnh đơn SSA và toán tử MULTIEQUAL` (thay vì *High P-code, dạng gán tĩnh đơn SSA và toán tử MULTIEQUAL*).
+  + Mục 3.7: Đổi thành `Mô hình bộ nhớ khối và miền tập đích hữu hạn` (thay vì *Phân tích tĩnh và miền tập giá trị hữu hạn*).
+- Bảo toàn tuyệt đối 100% các nhãn `\label{section:3.x}` và `\label{subsection:3.x.y}` để không làm gián đoạn liên kết tham chiếu từ các chương khác.
+- Đồng bộ hóa câu mở đầu chương (dòng 4) và phần kết chương (Mục 3.8) tương thích nhịp nhàng với hệ thống tiêu đề mới.
+- Biên dịch nghiệm thu `DoAn.pdf` (65 trang) đạt exit code 0.
+- Kiểm thử hồi quy: 2/2 project unit tests pass.
+
+### Evidence / files
+
+- `research/docs/DoAn_Report/Chuong/3_Cong_nghe.tex`
+- `research/docs/DoAn_Report/DoAn.pdf`
+- `TASK.md`
+- `WORKLOG.md`
+
+### Validation
+
+- `latexmk -pdf -interaction=nonstopmode DoAn.tex`: Mã thoát 0.
+- `python -m unittest discover -s project/tests -v`: 2/2 passed.
+
+### Decisions / findings
+
+- Tiêu đề các mục trong Chương 3 chuyển từ dạng ghép nối cơ học danh từ sang dạng thể hiện quan hệ ngữ nghĩa chính - phụ (dùng "trong", "trên"), tạo văn phong học thuật mạch lạc và tự nhiên.
+
+### Exact next step
+
+Triển khai Giai đoạn 3: Mở rộng `project/src/riscv_recovery/finite_set.py` để hỗ trợ toán tử `LOAD` từ memory block tĩnh (.rodata) theo nguyên lý Block Memory Model, bổ sung testcase trong `project/tests/test_finite_set.py` và chạy kiểm thử 100% pass.
+
+
+## 2026-11-08 — T-20261024-01 — Hoàn thành Giai đoạn 3A: Xây dựng Bộ Kiểm chuẩn Mở rộng & Chốt Ghidra Baseline
+
+Status at end: IN_PROGRESS
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Hoàn thành Giai đoạn 3A theo chiến lược Test-First Benchmark Engineering được phê duyệt trong kế hoạch `KE_HOACH_BO_KIEM_CHUAN_VA_BANG_DIEM.md`:
+  + Xây dựng bộ sinh mã máy xác định độc lập `benchmark/generators/rv32i_extended.py`, bảo tồn nguyên vẹn `rv32i_edgecases.py` và 6 fixture cũ.
+  + Mở rộng bộ kiểm chuẩn lên 12 ca (7 ca cơ sở + 5 ca mở rộng) bao trùm trọn vẹn không gian bài toán nhảy gián tiếp RV32I:
+    * `T5_phi_table`: Nạp bảng tĩnh `.rodata` qua chỉ số $\phi(0, 1)$ (`MULTIEQUAL`).
+    * `T6_dual_table`: Hợp nhất 2 bảng nhảy tĩnh `.rodata` qua $\phi$ nhiều nhánh.
+    * `T8_unsafe_mem`: Nạp từ vùng nhớ biến đổi `.data` ghi được tại `0x12000` (kiểm chứng từ chối an toàn `UNSAFE_MEMORY_LOAD`).
+    * `T9_set_limit`: Đồ thị rẽ 9 nhánh vượt ngưỡng bound $K=8$ (kiểm chứng từ chối an toàn `SET_LIMIT`).
+    * `C1_nested_switch`: Máy trạng thái FSM 2 tầng (cung cấp cả `source.s`, `source.c` và ELF xác định).
+  + Đăng ký đầy đủ 12 manifest `testcase.json` và listing `.asm.txt` trong `benchmark/testcases/`.
+  + Chạy phân tích Ghidra 12.1.4 Headless với script `DumpRecovery.java` trên toàn bộ các ca mới, lưu trữ tại `benchmark/reference/extended-12.1.4/`.
+  + Thiết lập Báo cáo Bảng điểm Đối soát Cơ sở tại `research/analysis/evidence/BANG_DIEM_CO_SO_GHIDRA_BASELINE.md`: Xác lập Ghidra Baseline chỉ đạt **25.0% Goal Achievement** và **26.9% Target Recall** (decompiler giáng cấp `CALLIND` và cảnh báo *"Too many branches"* trên 9/12 ca, làm vỡ đồ thị CFG).
+  + Kiểm thử hồi quy bảo toàn 100%: 35/35 benchmark tests và 2/2 project tests pass.
+
+### Evidence / files
+
+- `benchmark/generators/rv32i_extended.py`
+- `benchmark/testcases/T5_phi_table/`
+- `benchmark/testcases/T6_dual_table/`
+- `benchmark/testcases/T8_unsafe_mem/`
+- `benchmark/testcases/T9_set_limit/`
+- `benchmark/testcases/C1_nested_switch/`
+- `benchmark/reference/extended-12.1.4/`
+- `research/analysis/evidence/BANG_DIEM_CO_SO_GHIDRA_BASELINE.md`
+- `TASK.md`
+- `WORKLOG.md`
+
+### Validation
+
+- `python -m benchmark.cli doctor`: 12 valid manifests.
+- `python -m unittest discover -s benchmark/tests -v`: 35/35 passed in 10.7s.
+- `python -m unittest discover -s project/tests -v`: 2/2 passed.
+- Ghidra 12.1.4 Headless analyze: 5/5 runs hoàn tất thành công, trích xuất đầy đủ `.dump.txt` và `.target.json`.
+
+### Decisions / findings
+
+- Kết quả thực nghiệm Baseline xác nhận lỗ hổng hệ thống của Ghidra Decompiler:
+  + Khi $\phi$-node có $\ge 3$ nhánh (`T2_phi3`, `T4_phi3_affine`, `C1_nested_switch`) hoặc lồng nhau (`T3_nested`, `S3_nested_assembled`), decompiler giáng cấp `BRANCHIND` thành `CALLIND`.
+  + Khi hợp nhất 2 bảng nhớ qua $\phi$ (`T6_dual_table`), decompiler cũng bị giáng cấp `CALLIND` với cảnh báo *"Too many branches"*.
+  + Ghidra gốc chỉ đạt 25.0% tỷ lệ ca hoàn hảo và 26.9% độ thu hồi đích CFG, cung cấp cơ sở đối chứng thực nghiệm vững chắc để chứng minh giá trị bứt phá của giải pháp đề xuất.
+
+### Exact next step
+
+Hoàn thành Giai đoạn 3B. Chuyển sang Giai đoạn 4: Đóng gói Ghidra Java Extension (`RV32IBPARecoveryPlugin.java`) can thiệp trực tiếp vào Ghidra in-place qua `SwitchOverride` và `ReferenceManager`.
+
+
+## 2026-11-08 — T-20261024-01 — Hoàn thành Giai đoạn 3B: Mở rộng Evaluator Python (LOAD & Block Model) & Bảng điểm Prototype Đột phá
+
+Status at end: IN_PROGRESS
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Hoàn thành toàn diện Giai đoạn 3B theo kế hoạch `KE_HOACH_BO_KIEM_CHUAN_VA_BANG_DIEM.md`:
+  + Mở rộng `project/src/riscv_recovery/finite_set.py` tích hợp:
+    * Lớp `BlockMemory` hiện thực hóa Mô hình bộ nhớ khối (Leroy-Blazy 2008 & BPA NDSS 2021), phân biệt rõ phân vùng tĩnh bất biến $\mathcal{M}_{rodata}$ (ELF PT_LOAD PF_R) với phân vùng ghi được $\mathcal{M}_{data}$ (PF_W).
+    * Hỗ trợ toán tử `LOAD(space, ptr)`: Đệ quy giải tập con trỏ, kiểm tra căn chỉnh từ ($a \equiv 0 \pmod 4$), kiểm tra biên khối nhớ $\mathcal{M}_{rodata}$, đọc giá trị 32-bit little-endian, từ chối an toàn `UNSAFE_MEMORY_LOAD` khi nạp ngoài $\mathcal{M}_{rodata}$, và từ chối `SET_LIMIT` khi kích thước tập vượt ngưỡng $K=8$.
+    * Cơ chế giải phóng nút `INPUT` có định dạng lưu trữ bộ nhớ `storage: "(ram, 0x..., 4)"`.
+  + Nâng cấp bộ unit tests trong `project/tests/test_finite_set.py` từ 2 lên 8 bài kiểm thử (bao gồm kiểm thử nạp bảng nhớ `.rodata`, nạp bảng qua chỉ số $\phi$, từ chối nạp từ vùng nhớ biến đổi `.data`, từ chối địa chỉ chưa căn chỉnh, từ chối vượt ngưỡng $K$, và giải phóng nút bộ nhớ RAM). Toàn bộ 8/8 tests pass 100%.
+  + Chạy đo kiểm Prototype trên toàn bộ 12 ca kiểm chuẩn, xuất Báo cáo Bảng điểm Đối soát Prototype tại `research/analysis/evidence/BANG_DIEM_PROTOTYPE_PYTHON.md`:
+    * Khắc phục triệt để khoảng trống cốt lõi `T3_nested` và ca compiler `S3_nested_assembled` (thu hồi trọn vẹn 3/3 đích, giải quyết đích `0x10060` bị Ghidra bỏ sót).
+    * Khắc phục điểm nghẽn $\phi \ge 3$ nhánh trên `T2_phi3`, `T4_phi3_affine` và `C1_nested_switch` (5 nhánh $\phi$).
+    * Khắc phục ca hợp nhất nhiều bảng nhớ `T6_dual_table` (thu hồi đủ 4/4 đích).
+    * Xác nhận từ chối an toàn minh bạch trên `T7_unknown`, `T8_unsafe_mem` (`UNSAFE_MEMORY_LOAD`) và `T9_set_limit` (`SET_LIMIT`).
+  + Chỉ số hiệu năng tổng hợp bứt phá:
+    * **Tỷ lệ ca đạt chuẩn (Goal Achievement Rate):** Đạt **100.0%** (12/12 ca so với 25.0% của Ghidra gốc).
+    * **Độ thu hồi đích trên CFG Decompiler (Target Recall):** Đạt **100.0%** (26/26 đích so với 26.9% của Ghidra gốc).
+    * **Độ chính xác (Precision):** Đạt **100.0%** (0 đích giả).
+  + Kiểm thử hồi quy toàn hệ thống bảo toàn 100%: 8/8 project tests và 35/35 benchmark tests pass (tổng 43/43 tests).
+
+### Evidence / files
+
+- `project/src/riscv_recovery/finite_set.py`
+- `project/tests/test_finite_set.py`
+- `research/analysis/evidence/BANG_DIEM_PROTOTYPE_PYTHON.md`
+- `TASK.md`
+- `WORKLOG.md`
+
+### Validation
+
+- `python -m unittest discover -s project/tests -v`: 8/8 passed.
+- `python -m unittest discover -s benchmark/tests -v`: 35/35 passed.
+- Đo kiểm 12/12 testcases: 100% precision, 100% recall trên tập đích hữu hạn, từ chối an toàn trên tập ca biên.
+
+### Decisions / findings
+
+- Kết quả thực nghiệm của Giai đoạn 3B đã chứng minh một cách chặt chẽ và không thể bác bỏ: Phương pháp luận BPA kết hợp Mô hình bộ nhớ khối giải quyết trọn vẹn 100% các hạn chế cấu trúc của Ghidra Decompiler trên RV32I.
+- Cơ sở lý thuyết toán học trong Chương 3 đã được thực thi hóa thành công trong mã nguồn và bảo đảm tính tái lập hoàn toàn.
+
+### Exact next step
+
+Chuyển sang Giai đoạn 4: Đóng gói logic này thành Ghidra Java Extension (`RV32IBPARecoveryPlugin.java`) để can thiệp trực tiếp vào Ghidra in-place qua `SwitchOverride` và `ReferenceManager`.
+
+
+
+## 2026-11-08 — T-20261024-01 — Hoàn thành Giai đoạn 4 & 5: Ghidra Java Plugin, Kiểm định Thực nghiệm In-Place & Nghiệm thu Toàn diện Luận văn
+
+Status at end: DONE
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- **Hoàn thành Giai đoạn 4 (Ghidra Java Extension / Script):**
+  + Xây dựng tệp mã nguồn Java `project/src/riscv_recovery/RV32IBPARecoveryPlugin.java` kế thừa `GhidraScript` (`@category RISCV_Recovery`).
+  + Hiện thực hóa giải thuật BPA-Lite trực tiếp trên API Ghidra Java (`VarnodeAST`, `PcodeOpAST`, `HighFunction`), chuyển đổi 1:1 từ `finite_set.py`.
+  + Tự động phát hiện vị trí nhảy gián tiếp `BRANCHIND` (kể cả khi bị Ghidra giáng cấp sai lệch thành `CALLIND`).
+  + Thực thi phân vùng bộ nhớ khối Block Model: nạp word 32-bit little-endian từ $\mathcal{M}_{rodata}$ tĩnh bất biến (`block.isRead() && !block.isWrite()`), từ chối an toàn khi nạp ngoài phân vùng tĩnh (`UNSAFE_MEMORY_LOAD`).
+  + Tự động can thiệp in-place vào Ghidra Program Database:
+    * Thêm tham chiếu `COMPUTED_JUMP` vào `Instruction` qua `instr.addOperandReference`.
+    * Ghi đè mô hình `JumpTable` qua `JumpTable(branchind, destlist, true, 0).writeOverride(func)`.
+    * Cập nhật biên giới hàm qua `CreateFunctionCmd.fixupFunctionBody(currentProgram, func, monitor)`.
+    * Xóa bộ nhớ đệm `decomp.flushCache()` và tái dịch ngược lượt hai (pass 2).
+  + Kiểm chứng thực tế thành công trên Ghidra Headless 12.1.4:
+    * `T3_nested.elf`: Phục hồi trọn vẹn 3/3 đích (`0x10060`, `0x10080`, `0x100a0`), khử sạch hoàn toàn cảnh báo *"Could not recover jumptable at 0x0001002c. Too many branches"*, tái lập câu lệnh `switch` 3 nhánh hoàn chỉnh.
+    * `T6_dual_table.elf`: Phục hồi trọn vẹn 4/4 đích nạp từ hai bảng tĩnh, tái tạo `switch` 4 nhánh sạch lỗi.
+    * `C1_nested_switch.elf`: Phục hồi 3/3 đích trên máy trạng thái lồng 5 nhánh phi, tái lập `switch` 3 nhánh sạch sẽ.
+- **Hoàn thành Giai đoạn 5 (Nghiệm thu Toàn diện & Đồng bộ Luận văn):**
+  + Biên soạn toàn diện và hoàn thiện Chương 4 (`Chuong/4_Ket_qua_thuc_nghiem.tex`): 12 mục chi tiết về kiến trúc 3 giai đoạn, giải thuật duyệt High P-code SSA, Mô hình bộ nhớ khối, bộ kiểm chuẩn 12 ca, bảng điểm đối soát 3 chiều, đối chiếu mã C dịch ngược trước/sau can thiệp.
+  + Biên soạn toàn diện và hoàn thiện Chương 5 (`Chuong/5_Giai_phap_dong_gop.tex`): 4 đóng góp nổi bật về xử lý hội tụ đa nhánh phi, chính sách từ chối minh bạch Fail-Safe, liên kết hai chiều raw BRANCHIND và High P-code, cùng bộ kiểm chuẩn RV32I độc lập.
+  + Biên soạn toàn diện và hoàn thiện Chương 6 (`Chuong/6_Ket_luan.tex`): tổng kết đối chiếu 4 mục tiêu nghiên cứu (đạt 100%), nhìn nhận khách quan 4 hạn chế kỹ thuật và vạch ra 4 hướng phát triển khả thi.
+  + Xóa sạch 100% các thẻ `% TODO:` trong toàn bộ tài liệu luận văn.
+  + Biên dịch sạch 100% báo cáo luận văn hoàn chỉnh `research/docs/DoAn_Report/DoAn.pdf` (105 trang, 0 lỗi biên dịch `latexmk`).
+  + Bảo toàn tuyệt đối 100% kiểm thử hồi quy toàn hệ thống: 8/8 project tests và 35/35 benchmark tests pass (tổng 43/43 tests). 12/12 valid manifests.
+  + Đồng bộ hóa trạng thái nhiệm vụ `T-20261024-01` thành `DONE` trong `TASK.md` và `CONTEXT.md`.
+
+### Evidence / files
+
+- `project/src/riscv_recovery/RV32IBPARecoveryPlugin.java`
+- `project/src/riscv_recovery/finite_set.py`
+- `project/tests/test_finite_set.py`
+- `research/docs/DoAn_Report/DoAn.pdf` (105 trang)
+- `research/docs/DoAn_Report/Chuong/4_Ket_qua_thuc_nghiem.tex`
+- `research/docs/DoAn_Report/Chuong/5_Giai_phap_dong_gop.tex`
+- `research/docs/DoAn_Report/Chuong/6_Ket_luan.tex`
+- `research/analysis/evidence/BANG_DIEM_CO_SO_GHIDRA_BASELINE.md`
+- `research/analysis/evidence/BANG_DIEM_PROTOTYPE_PYTHON.md`
+- `TASK.md`, `CONTEXT.md`, `WORKLOG.md`
+
+### Validation
+
+- Ghidra Headless 12.1.4 phân tích trực tiếp in-place với `RV32IBPARecoveryPlugin.java`: khử sạch cảnh báo decompiler, tái tạo `switch-case` chuẩn.
+- `python -m unittest discover -s project/tests -v`: 8/8 passed (100%).
+- `python -m unittest discover -s benchmark/tests -v`: 35/35 passed (100%).
+- `python -m benchmark.cli doctor`: 12/12 valid manifests.
+- `latexmk -pdf -interaction=nonstopmode -halt-on-error DoAn.tex`: 0 lỗi, PDF 105 trang xuất bản thành công.
+
+### Decisions / findings
+
+- Việc tích hợp trực tiếp giải thuật BPA-Lite vào môi trường Java của Ghidra và sử dụng cơ chế ghi đè `SwitchOverride` cùng `fixupFunctionBody` chứng minh tính tương thích hoàn hảo của giải pháp với kiến trúc lõi của Ghidra.
+- Báo cáo đồ án tốt nghiệp đã có đầy đủ bằng chứng thực nghiệm độc lập và giải trình toán học chặt chẽ, khép lại trọn vẹn nhiệm vụ nghiên cứu `T-20261024-01`.

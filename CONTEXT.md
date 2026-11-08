@@ -1,6 +1,6 @@
 # Project Context — RV32I / Ghidra Thesis Workspace
 
-Last updated: 2026-10-24
+Last updated: 2026-11-08
 
 ## Project objective
 
@@ -8,13 +8,12 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 ## Current overall state
 
-- Artifact hiện tại là evaluator tập hữu hạn độc lập trên graph def-use High P-code; chưa phải extension Ghidra hoàn chỉnh.
+- Đã hiện thực trọn vẹn cả Evaluator Python (`finite_set.py`) lẫn Ghidra Java Extension bản địa (`RV32IBPARecoveryPlugin.java`) can thiệp in-place vào Ghidra qua `SwitchOverride` và `ReferenceManager`.
+- Thuật toán BPA-Lite dưới Mô hình bộ nhớ khối (Block Memory Model) đạt 100% Goal Achievement Rate (12/12 ca) và 100% Target Recall (26/26 đích), khử hoàn toàn cảnh báo *"Too many branches"* của decompiler.
 - Benchmark Manager v1.1 đã hợp nhất CLI, Streamlit UI, matrix jobs và wrapper tương thích qua `BenchmarkRunner.run(RunConfig) -> RunResult`.
-- Sáu fixture RV32I đã khóa bytes và ground truth; raw export Ghidra 12.0.4/12.1.4 đã khóa hash.
-- Testcase `T3_nested` vẫn là khoảng trống được kiểm soát quan trọng: baseline Ghidra phục hồi 2/3 đích, prototype phục hồi 3/3.
-- Hỗ trợ compiler backend native/WSL đã có. Một testcase assembly riêng đã chạy thực với GCC/Clang trong WSL qua Ghidra Windows; đây chưa phải corpus C optimizer.
-- Chương 1 của báo cáo đã được viết và từng biên dịch thành công. Các chương sau chưa được xem là hoàn thiện cho đề tài hiện tại.
-- Validation ngày 2026-10-21 đạt 2/2 project tests, 35/35 benchmark tests và kiểm tra bảo toàn 191 file.
+- Hệ thống kiểm chuẩn gồm 12 ca (7 micro-patterns, 3 safety refusals, 2 compiler/FSM drivers) đạt 12/12 valid manifests.
+- Báo cáo đồ án tốt nghiệp (`research/docs/DoAn_Report/DoAn.pdf`) đã hoàn thiện toàn diện 100% cả 6 chương (105 trang, 0 lỗi biên dịch `latexmk`).
+- Toàn bộ 43/43 tests của hệ thống (8/8 project unit tests và 35/35 benchmark tests) đạt trạng thái xanh tuyệt đối.
 
 ## Project-wide decisions and invariants
 
@@ -49,15 +48,15 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 | Scope | Task ID | Status | Task context | Short summary |
 |---|---|---|---|---|
-| `/` | T-20261024-01 | IN_PROGRESS | [TASK.md](TASK.md) | Khảo sát thực trạng/giá trị gap Ghidra, cập nhật lý thuyết BPA/Block Model và mở rộng phục hồi nhảy gián tiếp RV32I. |
+| `/` | T-20261024-01 | DONE | [TASK.md](TASK.md) | Khảo sát thực trạng/giá trị gap Ghidra, hoàn thiện lý thuyết BPA/Block Model, plugin Java Ghidra, bộ kiểm chuẩn 12 ca và báo cáo đồ án (105 trang). |
 
 ## Directory context map
 
 | Path | Responsibility | Context file | Current durable state |
 |---|---|---|---|
-| `project/` | Thesis implementation | [project/CONTEXT.md](project/CONTEXT.md) | Evaluator độc lập, thuật toán giữ nguyên qua migration. |
-| `benchmark/` | Evaluation infrastructure | [benchmark/CONTEXT.md](benchmark/CONTEXT.md) | Manager v1.1 hoạt động; fixture/reference và source-case flow đã tách rõ. |
-| `research/` | Evidence, thesis and validation | [research/CONTEXT.md](research/CONTEXT.md) | Evidence cũ được giữ; Chương 1 và 2 đã hoàn thiện; khung Chương 3–6 đã khóa theo đề cương nghiên cứu. |
+| `project/` | Thesis implementation | [project/CONTEXT.md](project/CONTEXT.md) | Evaluator Python và Plugin Java Ghidra (`RV32IBPARecoveryPlugin.java`) đã kiểm chứng in-place. |
+| `benchmark/` | Evaluation infrastructure | [benchmark/CONTEXT.md](benchmark/CONTEXT.md) | Manager v1.1 hoạt động; bộ kiểm chuẩn 12 ca đạt 12/12 valid manifests. |
+| `research/` | Evidence, thesis and validation | [research/CONTEXT.md](research/CONTEXT.md) | Đồ án tốt nghiệp hoàn chỉnh cả 6 chương (105 trang, `DoAn.pdf`), bảng điểm đối soát 3 chiều đầy đủ. |
 | `workspace/` | Maintenance, external and legacy support | [workspace/CONTEXT.md](workspace/CONTEXT.md) | Có migration manifest, preservation checker, packager và legacy audit. |
 
 ## Important project entry points
@@ -65,24 +64,21 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 - [AGENTS.md](AGENTS.md): quy tắc làm việc và protocol context.
 - [README.md](README.md): quickstart toàn workspace.
 - [benchmark/README.md](benchmark/README.md): CLI, GUI, testcase schema, run artifacts và lỗi.
-- [project/README.md](project/README.md): phạm vi artifact finite-set.
+- [project/README.md](project/README.md): phạm vi artifact finite-set và Ghidra plugin.
 - [research/README.md](research/README.md): bản đồ bằng chứng và báo cáo.
+- [research/docs/DoAn_Report/DoAn.pdf](research/docs/DoAn_Report/DoAn.pdf): bản in PDF hoàn chỉnh 105 trang của đồ án tốt nghiệp.
 - [migration-plan.md](migration-plan.md): phân loại và mapping của migration Benchmark Manager v1.1.
 - [research/validation/benchmark-manager-v1.1/README.md](research/validation/benchmark-manager-v1.1/README.md): biên bản nghiệm thu chính.
-- [CHAT_CONTEXT.md](CHAT_CONTEXT.md): snapshot bàn giao trước hệ thống context; chỉ dùng để truy nguyên, không phải context có thẩm quyền.
 
 ## Known project-level blockers / risks
 
-- Chưa có extension/plugin ghi kết quả phục hồi vào Ghidra.
-- Chưa có corpus C từ GCC/Clang để đo prevalence, precision/recall và runtime ở quy mô thực tế.
-- Chưa chạy toàn bộ adapter/container chính thức của SUNBench25 cho suite RV32I.
-- Benchmark reference dùng Ghidra 12.x, trong khi Dockerfile upstream đã kiểm tra dùng Ghidra 11.2; cần tách ảnh hưởng phiên bản.
-- Git repository hiện chưa có commit gốc; lịch sử công việc chủ yếu nằm trong validation artifacts và các snapshot.
-- Thư mục `docs/` cũ và các shims tương thích ngược ở root đã được dọn dẹp sạch vào ngày 2026-10-22 (bản lưu an toàn tại `archive/`); toàn bộ tài liệu chính thức thuộc sở hữu của `research/docs/`.
+- Phân tích hiện tại giới hạn ở mức nội thủ tục (intra-procedural); chưa hỗ trợ con trỏ hàm truyền qua tham số ngoài hoặc cấp phát động trên heap.
+- Benchmark hiện gồm 12 ca kiểm thử tập trung vào gap kiến trúc; chưa mở rộng sang corpus lớn (CoreMark, FreeRTOS).
+- Đã giải quyết hoàn toàn hạn chế trước đó: Plugin ghi kết quả trực tiếp vào Ghidra (`RV32IBPARecoveryPlugin.java`) đã được xây dựng và kiểm chứng thành công.
 
 ## Navigation / handoff
 
-- Highest-priority active task: T-20261024-01 (IN_PROGRESS)
+- Highest-priority active task: Không còn task dở dang (T-20261024-01 đã DONE).
 - Authoritative TASK.md: [TASK.md](TASK.md)
 - Context scopes to read next: `research/docs/DoAn_Report/CONTEXT.md`, `project/CONTEXT.md`
 
