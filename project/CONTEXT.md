@@ -1,11 +1,11 @@
 # Context — project/
 
-Last updated: 2026-10-21
+Last updated: 2026-11-08
 Parent context: [../CONTEXT.md](../CONTEXT.md)
 
 ## Scope responsibility
 
-Chứa phần triển khai được xem là đóng góp phần mềm của đồ án. Hiện tại đó là evaluator tập giá trị hữu hạn trong `src/riscv_recovery/finite_set.py` và các test artifact độc lập.
+Chứa phần triển khai được xem là đóng góp phần mềm của đồ án. Bao gồm evaluator tập giá trị hữu hạn trong `src/riscv_recovery/finite_set.py` (nghiên cứu nguyên mẫu) và Ghidra Java Plugin/Script trong `src/riscv_recovery/RV32IBPARecoveryPlugin.java` (tích hợp trực tiếp vào Ghidra 12.1.4 Decompiler), cùng các test artifact độc lập.
 
 ## Out of scope
 
@@ -15,11 +15,10 @@ Chứa phần triển khai được xem là đóng góp phần mềm của đồ
 
 ## Current durable state
 
-- Evaluator nhận graph def-use đã export và trả `FINITE_UNDER_MODEL` hoặc `REFUSED` kèm lý do.
+- Evaluator Python (`finite_set.py`) nhận graph def-use đã export và trả `FINITE_UNDER_MODEL` hoặc `REFUSED` kèm lý do.
+- Plugin Java (`RV32IBPARecoveryPlugin.java`) kế thừa `GhidraScript` chạy trực tiếp trong Ghidra 12.1.4, duyệt High P-code SSA VarnodeAST, áp dụng Block Memory Model ($M_{rodata}$ read-only), tự động thêm tham chiếu `COMPUTED_JUMP`, ghi JumpTable override và fixupFunctionBody để khôi phục cấu trúc switch/case sạch cảnh báo trong Ghidra Decompiler.
 - Mặc định thử nghiệm vẫn là `K=8`, `budget=200`, `max_depth=100`.
-- Artifact chỉ dùng Python standard library và không import benchmark/research.
-- Thuật toán được chuyển vào `project/` mà không đổi bytes trong migration Benchmark Manager v1.1.
-- Có hai unit test thuộc ownership của project.
+- Artifact chỉ dùng thư viện chuẩn Java / Ghidra API, không phụ thuộc benchmark harness.
 
 ## Architecture / important concepts
 
@@ -42,6 +41,7 @@ API chính là hàm `evaluate(graph, k=8, budget=200, max_depth=100)`. Mô hình
 ## Important files / evidence / entry points
 
 - [README.md](README.md)
+- [src/riscv_recovery/RV32IBPARecoveryPlugin.java](src/riscv_recovery/RV32IBPARecoveryPlugin.java)
 - [src/riscv_recovery/finite_set.py](src/riscv_recovery/finite_set.py)
 - [tests/test_finite_set.py](tests/test_finite_set.py)
 - [../research/analysis/evidence/evaluator_results_12.1.4.json](../research/analysis/evidence/evaluator_results_12.1.4.json)
