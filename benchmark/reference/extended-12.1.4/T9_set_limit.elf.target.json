@@ -1,0 +1,238 @@
+{
+  "program": "T9_set_limit.elf",
+  "site": "ram:000100ac",
+  "highOpcode": "CALLIND",
+  "root": 0,
+  "nodes": [
+    {
+      "id": 0,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "MULTIEQUAL",
+      "at": "(ram, 0x100ac, 86, 0)",
+      "inputs": [
+        1,
+        5,
+        9,
+        13,
+        17,
+        19,
+        21,
+        23,
+        25
+      ]
+    },
+    {
+      "id": 1,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x10044, 93, 1)",
+      "inputs": [
+        2
+      ]
+    },
+    {
+      "id": 2,
+      "size": 4,
+      "storage": "(unique, 0x10000011, 4)",
+      "opcode": "PTRSUB",
+      "at": "(ram, 0x10044, 34, 0)",
+      "inputs": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 3,
+      "size": 4,
+      "storage": "(const, 0x0, 4)",
+      "constant": "0"
+    },
+    {
+      "id": 4,
+      "size": 4,
+      "storage": "(const, 0x100e0, 4)",
+      "constant": "65760"
+    },
+    {
+      "id": 5,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x100a4, 92, 1)",
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "id": 6,
+      "size": 4,
+      "storage": "(unique, 0x1000000d, 4)",
+      "opcode": "PTRSUB",
+      "at": "(ram, 0x100a4, 42, 0)",
+      "inputs": [
+        7,
+        8
+      ]
+    },
+    {
+      "id": 7,
+      "size": 4,
+      "storage": "(const, 0x0, 4)",
+      "constant": "0"
+    },
+    {
+      "id": 8,
+      "size": 4,
+      "storage": "(const, 0x100d0, 4)",
+      "constant": "65744"
+    },
+    {
+      "id": 9,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x10098, 91, 1)",
+      "inputs": [
+        10
+      ]
+    },
+    {
+      "id": 10,
+      "size": 4,
+      "storage": "(unique, 0x10000009, 4)",
+      "opcode": "PTRSUB",
+      "at": "(ram, 0x10098, 47, 0)",
+      "inputs": [
+        11,
+        12
+      ]
+    },
+    {
+      "id": 11,
+      "size": 4,
+      "storage": "(const, 0x0, 4)",
+      "constant": "0"
+    },
+    {
+      "id": 12,
+      "size": 4,
+      "storage": "(const, 0x100c0, 4)",
+      "constant": "65728"
+    },
+    {
+      "id": 13,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x1008c, 90, 1)",
+      "inputs": [
+        14
+      ]
+    },
+    {
+      "id": 14,
+      "size": 4,
+      "storage": "(unique, 0x10000005, 4)",
+      "opcode": "PTRSUB",
+      "at": "(ram, 0x1008c, 52, 0)",
+      "inputs": [
+        15,
+        16
+      ]
+    },
+    {
+      "id": 15,
+      "size": 4,
+      "storage": "(const, 0x0, 4)",
+      "constant": "0"
+    },
+    {
+      "id": 16,
+      "size": 4,
+      "storage": "(const, 0x100b0, 4)",
+      "constant": "65712"
+    },
+    {
+      "id": 17,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "COPY",
+      "at": "(ram, 0x10080, 57, 0)",
+      "inputs": [
+        18
+      ]
+    },
+    {
+      "id": 18,
+      "size": 4,
+      "storage": "(const, 0x100a0, 4)",
+      "constant": "65696"
+    },
+    {
+      "id": 19,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "COPY",
+      "at": "(ram, 0x10074, 62, 0)",
+      "inputs": [
+        20
+      ]
+    },
+    {
+      "id": 20,
+      "size": 4,
+      "storage": "(const, 0x10090, 4)",
+      "constant": "65680"
+    },
+    {
+      "id": 21,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "COPY",
+      "at": "(ram, 0x10068, 67, 0)",
+      "inputs": [
+        22
+      ]
+    },
+    {
+      "id": 22,
+      "size": 4,
+      "storage": "(const, 0x10080, 4)",
+      "constant": "65664"
+    },
+    {
+      "id": 23,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "COPY",
+      "at": "(ram, 0x1005c, 72, 0)",
+      "inputs": [
+        24
+      ]
+    },
+    {
+      "id": 24,
+      "size": 4,
+      "storage": "(const, 0x10070, 4)",
+      "constant": "65648"
+    },
+    {
+      "id": 25,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "COPY",
+      "at": "(ram, 0x10050, 77, 0)",
+      "inputs": [
+        26
+      ]
+    },
+    {
+      "id": 26,
+      "size": 4,
+      "storage": "(const, 0x10060, 4)",
+      "constant": "65632"
+    }
+  ]
+}

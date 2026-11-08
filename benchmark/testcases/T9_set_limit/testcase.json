@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "T9_set_limit",
+  "name": "T9_set_limit",
+  "description": "9 targets exceed lattice bound K=8, expect refusal SET_LIMIT",
+  "kind": "fixture",
+  "fixture_id": "T9_set_limit",
+  "binary_sha256": "0a7e47456af92bc845b3740ee1612e10b72f27fc00f5821052671ed87ec7167f",
+  "source": "T9_set_limit.asm.txt",
+  "site": "0x100ac",
+  "ground_truth": {
+    "kind": "UNKNOWN",
+    "type": "addresses",
+    "targets": [],
+    "provenance": "Deterministic RV32I extended fixture; 9 targets exceed lattice bound K=8"
+  },
+  "compilers": [
+    "fixture"
+  ],
+  "optimizations": [
+    "O0"
+  ],
+  "tags": [
+    "rv32i",
+    "controlled",
+    "extended-fixture",
+    "negative"
+  ],
+  "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+}

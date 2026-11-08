@@ -1,0 +1,31 @@
+{
+  "program": "T5_phi_table.elf",
+  "site": "ram:00010020",
+  "highOpcode": "BRANCHIND",
+  "root": 0,
+  "nodes": [
+    {
+      "id": 0,
+      "size": 1,
+      "storage": "(unique, 0x3600, 1)",
+      "opcode": "INT_NOTEQUAL",
+      "at": "(ram, 0x10000, 0, 0)",
+      "inputs": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": 1,
+      "size": 4,
+      "storage": "(register, 0x2028, 4)",
+      "opcode": "INPUT"
+    },
+    {
+      "id": 2,
+      "size": 4,
+      "storage": "(const, 0x0, 4)",
+      "constant": "0"
+    }
+  ]
+}

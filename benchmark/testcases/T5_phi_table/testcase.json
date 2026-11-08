@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "T5_phi_table",
+  "name": "T5_phi_table",
+  "description": "jump table index resolved through phi-node",
+  "kind": "fixture",
+  "fixture_id": "T5_phi_table",
+  "binary_sha256": "5399011e2e574b2666b6fd8d5847eaf29b6ddacfd3933378dd017c979ea80623",
+  "source": "T5_phi_table.asm.txt",
+  "site": "0x10020",
+  "ground_truth": {
+    "kind": "FINITE",
+    "type": "addresses",
+    "targets": [
+      "0x10060",
+      "0x10080"
+    ],
+    "provenance": "Deterministic RV32I extended fixture; jump table index resolved through SSA phi-node"
+  },
+  "compilers": [
+    "fixture"
+  ],
+  "optimizations": [
+    "O0"
+  ],
+  "tags": [
+    "rv32i",
+    "controlled",
+    "extended-fixture"
+  ],
+  "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+}

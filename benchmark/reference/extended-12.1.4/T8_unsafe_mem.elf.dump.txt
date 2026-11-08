@@ -1,0 +1,51 @@
+PROGRAM T8_unsafe_mem.elf LANGUAGE RISCV:LE:32:default
+INS ram:00010000 lui t0,0x12 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010000 (unique, 0xc00, 4) INT_LEFT (const, 0x12, 4) , (const, 0xc, 4)
+RAW ram:00010000 (register, 0x2014, 4) COPY (unique, 0xc00, 4)
+INS ram:00010004 lw t0,0x0(t0) FLOW=FALL_THROUGH DESTS=[]
+REF ram:00010004 -> ram:00012000 READ ANALYSIS
+RAW ram:00010004 (unique, 0x800, 4) COPY (const, 0x0, 4)
+RAW ram:00010004 (unique, 0x5f00, 4) INT_ADD (register, 0x2014, 4) , (unique, 0x800, 4)
+RAW ram:00010004 (register, 0x2014, 4) LOAD (const, 0x1a1, 8) , (unique, 0x5f00, 4)
+INS ram:00010008 jr t0 FLOW=COMPUTED_CALL_TERMINATOR DESTS=[ram:00010060]
+REF ram:00010008 -> ram:00010060 COMPUTED_CALL ANALYSIS
+RAW ram:00010008 (unique, 0x4800, 4) INT_NEGATE (const, 0x1, 4)
+RAW ram:00010008 (unique, 0x4a00, 4) INT_AND (register, 0x2014, 4) , (unique, 0x4800, 4)
+RAW ram:00010008  ---  BRANCHIND (unique, 0x4a00, 4)
+INS ram:00010060 li a0,0x1 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010060 (unique, 0x800, 4) COPY (const, 0x1, 4)
+RAW ram:00010060 (register, 0x2028, 4) COPY (unique, 0x800, 4)
+INS ram:00010064 ret FLOW=TERMINATOR DESTS=[]
+RAW ram:00010064 (unique, 0x4b00, 4) INT_NEGATE (const, 0x1, 4)
+RAW ram:00010064 (unique, 0x4d00, 4) INT_AND (register, 0x2004, 4) , (unique, 0x4b00, 4)
+RAW ram:00010064  ---  RETURN (unique, 0x4d00, 4)
+FUNCTION entry [[ram:00010000, ram:0001000b]]
+DECOMPILE true ERROR 
+
+void entry(void)
+
+{
+  (*(code *)((uint)PTR_FUN_ram_00010060_ram_00012000 & 0xfffffffe))();
+  return;
+}
+
+
+HIGH (ram, 0x10008, 6, 1) (unique, 0x10000009, 4) INT_AND (unique, 0x10000005, 4) , (const, 0xfffffffe, 4)
+HIGH (ram, 0x10008, 7, 4)  ---  CALLIND (unique, 0x4a00, 4)
+HIGH (ram, 0x10008, 8, 6)  ---  RETURN (const, 0x0, 8)
+HIGH (ram, 0x10008, 12, 3) (ram, 0x12000, 4) INDIRECT (ram, 0x12000, 4) , (const, 0x7, 4)
+HIGH (ram, 0x10008, 13, 5) (ram, 0x12000, 4) COPY (ram, 0x12000, 4)
+HIGH (ram, 0x10008, 14, 0) (unique, 0x10000005, 4) CAST (ram, 0x12000, 4)
+HIGH (ram, 0x10008, 15, 2) (unique, 0x4a00, 4) CAST (unique, 0x10000009, 4)
+FUNCTION FUN_ram_00010060 [[ram:00010060, ram:00010067]]
+DECOMPILE true ERROR 
+
+undefined4 FUN_ram_00010060(void)
+
+{
+  return 1;
+}
+
+
+HIGH (ram, 0x10060, 1, 0) (register, 0x2028, 4) COPY (const, 0x1, 4)
+HIGH (ram, 0x10064, 4, 1)  ---  RETURN (const, 0x0, 4) , (register, 0x2028, 4)

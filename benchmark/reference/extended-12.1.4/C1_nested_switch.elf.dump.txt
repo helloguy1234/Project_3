@@ -1,0 +1,149 @@
+PROGRAM C1_nested_switch.elf LANGUAGE RISCV:LE:32:default
+INS ram:00010000 beq a0,zero,0x00010018 FLOW=CONDITIONAL_JUMP DESTS=[ram:00010018]
+REF ram:00010000 -> ram:00010018 CONDITIONAL_JUMP DEFAULT
+RAW ram:00010000 (unique, 0x3600, 1) INT_EQUAL (register, 0x2028, 4) , (const, 0x0, 4)
+RAW ram:00010000  ---  CBRANCH (ram, 0x10018, 4) , (unique, 0x3600, 1)
+INS ram:00010004 li t1,0x1 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010004 (unique, 0x800, 4) COPY (const, 0x1, 4)
+RAW ram:00010004 (register, 0x2018, 4) COPY (unique, 0x800, 4)
+INS ram:00010008 beq a0,t1,0x00010034 FLOW=CONDITIONAL_JUMP DESTS=[ram:00010034]
+REF ram:00010008 -> ram:00010034 CONDITIONAL_JUMP DEFAULT
+RAW ram:00010008 (unique, 0x3600, 1) INT_EQUAL (register, 0x2028, 4) , (register, 0x2018, 4)
+RAW ram:00010008  ---  CBRANCH (ram, 0x10034, 4) , (unique, 0x3600, 1)
+INS ram:0001000c lui t0,0x10 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:0001000c (unique, 0xc00, 4) INT_LEFT (const, 0x10, 4) , (const, 0xc, 4)
+RAW ram:0001000c (register, 0x2014, 4) COPY (unique, 0xc00, 4)
+INS ram:00010010 addi t0,t0,0xa0 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010010 (unique, 0x800, 4) COPY (const, 0xa0, 4)
+RAW ram:00010010 (register, 0x2014, 4) INT_ADD (register, 0x2014, 4) , (unique, 0x800, 4)
+INS ram:00010014 j 0x0001004c FLOW=UNCONDITIONAL_JUMP DESTS=[ram:0001004c]
+REF ram:00010014 -> ram:0001004c UNCONDITIONAL_JUMP DEFAULT
+RAW ram:00010014  ---  BRANCH (ram, 0x1004c, 4)
+INS ram:00010018 beq a1,zero,0x00010028 FLOW=CONDITIONAL_JUMP DESTS=[ram:00010028]
+REF ram:00010018 -> ram:00010028 CONDITIONAL_JUMP DEFAULT
+RAW ram:00010018 (unique, 0x3600, 1) INT_EQUAL (register, 0x202c, 4) , (const, 0x0, 4)
+RAW ram:00010018  ---  CBRANCH (ram, 0x10028, 4) , (unique, 0x3600, 1)
+INS ram:0001001c lui t0,0x10 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:0001001c (unique, 0xc00, 4) INT_LEFT (const, 0x10, 4) , (const, 0xc, 4)
+RAW ram:0001001c (register, 0x2014, 4) COPY (unique, 0xc00, 4)
+INS ram:00010020 addi t0,t0,0x80 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010020 (unique, 0x800, 4) COPY (const, 0x80, 4)
+RAW ram:00010020 (register, 0x2014, 4) INT_ADD (register, 0x2014, 4) , (unique, 0x800, 4)
+INS ram:00010024 j 0x0001004c FLOW=UNCONDITIONAL_JUMP DESTS=[ram:0001004c]
+REF ram:00010024 -> ram:0001004c UNCONDITIONAL_JUMP DEFAULT
+RAW ram:00010024  ---  BRANCH (ram, 0x1004c, 4)
+INS ram:00010028 lui t0,0x10 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010028 (unique, 0xc00, 4) INT_LEFT (const, 0x10, 4) , (const, 0xc, 4)
+RAW ram:00010028 (register, 0x2014, 4) COPY (unique, 0xc00, 4)
+INS ram:0001002c addi t0,t0,0x60 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:0001002c (unique, 0x800, 4) COPY (const, 0x60, 4)
+RAW ram:0001002c (register, 0x2014, 4) INT_ADD (register, 0x2014, 4) , (unique, 0x800, 4)
+INS ram:00010030 j 0x0001004c FLOW=UNCONDITIONAL_JUMP DESTS=[ram:0001004c]
+REF ram:00010030 -> ram:0001004c UNCONDITIONAL_JUMP DEFAULT
+RAW ram:00010030  ---  BRANCH (ram, 0x1004c, 4)
+INS ram:00010034 beq a1,zero,0x00010044 FLOW=CONDITIONAL_JUMP DESTS=[ram:00010044]
+REF ram:00010034 -> ram:00010044 CONDITIONAL_JUMP DEFAULT
+RAW ram:00010034 (unique, 0x3600, 1) INT_EQUAL (register, 0x202c, 4) , (const, 0x0, 4)
+RAW ram:00010034  ---  CBRANCH (ram, 0x10044, 4) , (unique, 0x3600, 1)
+INS ram:00010038 lui t0,0x10 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010038 (unique, 0xc00, 4) INT_LEFT (const, 0x10, 4) , (const, 0xc, 4)
+RAW ram:00010038 (register, 0x2014, 4) COPY (unique, 0xc00, 4)
+INS ram:0001003c addi t0,t0,0xa0 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:0001003c (unique, 0x800, 4) COPY (const, 0xa0, 4)
+RAW ram:0001003c (register, 0x2014, 4) INT_ADD (register, 0x2014, 4) , (unique, 0x800, 4)
+INS ram:00010040 j 0x0001004c FLOW=UNCONDITIONAL_JUMP DESTS=[ram:0001004c]
+REF ram:00010040 -> ram:0001004c UNCONDITIONAL_JUMP DEFAULT
+RAW ram:00010040  ---  BRANCH (ram, 0x1004c, 4)
+INS ram:00010044 lui t0,0x10 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010044 (unique, 0xc00, 4) INT_LEFT (const, 0x10, 4) , (const, 0xc, 4)
+RAW ram:00010044 (register, 0x2014, 4) COPY (unique, 0xc00, 4)
+INS ram:00010048 addi t0,t0,0x80 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010048 (unique, 0x800, 4) COPY (const, 0x80, 4)
+RAW ram:00010048 (register, 0x2014, 4) INT_ADD (register, 0x2014, 4) , (unique, 0x800, 4)
+INS ram:0001004c jr t0 FLOW=COMPUTED_JUMP DESTS=[ram:000100a0, ram:00010080, ram:00010060]
+REF ram:0001004c -> ram:000100a0 COMPUTED_JUMP ANALYSIS
+REF ram:0001004c -> ram:00010080 COMPUTED_JUMP ANALYSIS
+REF ram:0001004c -> ram:00010060 COMPUTED_JUMP ANALYSIS
+RAW ram:0001004c (unique, 0x4800, 4) INT_NEGATE (const, 0x1, 4)
+RAW ram:0001004c (unique, 0x4a00, 4) INT_AND (register, 0x2014, 4) , (unique, 0x4800, 4)
+RAW ram:0001004c  ---  BRANCHIND (unique, 0x4a00, 4)
+INS ram:00010060 li a0,0x1 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010060 (unique, 0x800, 4) COPY (const, 0x1, 4)
+RAW ram:00010060 (register, 0x2028, 4) COPY (unique, 0x800, 4)
+INS ram:00010064 ret FLOW=TERMINATOR DESTS=[]
+RAW ram:00010064 (unique, 0x4b00, 4) INT_NEGATE (const, 0x1, 4)
+RAW ram:00010064 (unique, 0x4d00, 4) INT_AND (register, 0x2004, 4) , (unique, 0x4b00, 4)
+RAW ram:00010064  ---  RETURN (unique, 0x4d00, 4)
+INS ram:00010080 li a0,0x2 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010080 (unique, 0x800, 4) COPY (const, 0x2, 4)
+RAW ram:00010080 (register, 0x2028, 4) COPY (unique, 0x800, 4)
+INS ram:00010084 ret FLOW=TERMINATOR DESTS=[]
+RAW ram:00010084 (unique, 0x4b00, 4) INT_NEGATE (const, 0x1, 4)
+RAW ram:00010084 (unique, 0x4d00, 4) INT_AND (register, 0x2004, 4) , (unique, 0x4b00, 4)
+RAW ram:00010084  ---  RETURN (unique, 0x4d00, 4)
+INS ram:000100a0 li a0,0x3 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:000100a0 (unique, 0x800, 4) COPY (const, 0x3, 4)
+RAW ram:000100a0 (register, 0x2028, 4) COPY (unique, 0x800, 4)
+INS ram:000100a4 ret FLOW=TERMINATOR DESTS=[]
+RAW ram:000100a4 (unique, 0x4b00, 4) INT_NEGATE (const, 0x1, 4)
+RAW ram:000100a4 (unique, 0x4d00, 4) INT_AND (register, 0x2004, 4) , (unique, 0x4b00, 4)
+RAW ram:000100a4  ---  RETURN (unique, 0x4d00, 4)
+FUNCTION entry [[ram:00010000, ram:0001004f]]
+DECOMPILE true ERROR 
+
+void entry(int param_1,int param_2)
+
+{
+  code *UNRECOVERED_JUMPTABLE;
+  
+  if (param_1 == 0) {
+    if (param_2 == 0) {
+      UNRECOVERED_JUMPTABLE = (code *)&LAB_ram_00010060;
+    }
+    else {
+      UNRECOVERED_JUMPTABLE = (code *)&LAB_ram_00010080;
+    }
+  }
+  else if (param_1 == 1) {
+    if (param_2 == 0) {
+      UNRECOVERED_JUMPTABLE = (code *)&LAB_ram_00010080;
+    }
+    else {
+      UNRECOVERED_JUMPTABLE = (code *)&LAB_ram_000100a0;
+    }
+  }
+  else {
+    UNRECOVERED_JUMPTABLE = (code *)&LAB_ram_000100a0;
+  }
+                    /* WARNING: Could not recover jumptable at 0x0001004c. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (*UNRECOVERED_JUMPTABLE)();
+  return;
+}
+
+
+HIGH (ram, 0x10000, 0, 0) (unique, 0x3600, 1) INT_EQUAL (register, 0x2028, 4) , (const, 0x0, 4)
+HIGH (ram, 0x10000, 1, 1)  ---  CBRANCH (ram, 0x10018, 1) , (unique, 0x3600, 1)
+HIGH (ram, 0x10008, 4, 0) (unique, 0x3600, 1) INT_EQUAL (register, 0x2028, 4) , (const, 0x1, 4)
+HIGH (ram, 0x10008, 5, 1)  ---  CBRANCH (ram, 0x10034, 1) , (unique, 0x3600, 1)
+HIGH (ram, 0x10010, 9, 0) (unique, 0x10000015, 4) PTRSUB (const, 0x0, 4) , (const, 0x100a0, 4)
+HIGH (ram, 0x10010, 53, 1) (register, 0x2014, 4) CAST (unique, 0x10000015, 4)
+HIGH (ram, 0x10014, 10, 2)  ---  BRANCH (ram, 0x1004c, 1)
+HIGH (ram, 0x10018, 25, 0) (unique, 0x3600, 1) INT_EQUAL (register, 0x202c, 4) , (const, 0x0, 4)
+HIGH (ram, 0x10018, 26, 1)  ---  CBRANCH (ram, 0x10028, 1) , (unique, 0x3600, 1)
+HIGH (ram, 0x10020, 30, 0) (unique, 0x10000009, 4) PTRSUB (const, 0x0, 4) , (const, 0x10080, 4)
+HIGH (ram, 0x10020, 50, 1) (register, 0x2014, 4) CAST (unique, 0x10000009, 4)
+HIGH (ram, 0x10024, 31, 2)  ---  BRANCH (ram, 0x1004c, 1)
+HIGH (ram, 0x1002c, 35, 0) (unique, 0x10000005, 4) PTRSUB (const, 0x0, 4) , (const, 0x10060, 4)
+HIGH (ram, 0x1002c, 49, 1) (register, 0x2014, 4) CAST (unique, 0x10000005, 4)
+HIGH (ram, 0x10030, 36, 2)  ---  BRANCH (ram, 0x1004c, 1)
+HIGH (ram, 0x10034, 14, 0) (unique, 0x3600, 1) INT_EQUAL (register, 0x202c, 4) , (const, 0x0, 4)
+HIGH (ram, 0x10034, 15, 1)  ---  CBRANCH (ram, 0x10044, 1) , (unique, 0x3600, 1)
+HIGH (ram, 0x1003c, 19, 0) (unique, 0x10000011, 4) PTRSUB (const, 0x0, 4) , (const, 0x100a0, 4)
+HIGH (ram, 0x1003c, 52, 1) (register, 0x2014, 4) CAST (unique, 0x10000011, 4)
+HIGH (ram, 0x10040, 20, 2)  ---  BRANCH (ram, 0x1004c, 1)
+HIGH (ram, 0x10048, 24, 0) (unique, 0x1000000d, 4) PTRSUB (const, 0x0, 4) , (const, 0x10080, 4)
+HIGH (ram, 0x10048, 51, 1) (register, 0x2014, 4) CAST (unique, 0x1000000d, 4)
+HIGH (ram, 0x1004c, 13, 1)  ---  CALLIND (register, 0x2014, 4)
+HIGH (ram, 0x1004c, 37, 2)  ---  RETURN (const, 0x1, 4)
+HIGH (ram, 0x1004c, 44, 0) (register, 0x2014, 4) MULTIEQUAL (register, 0x2014, 4) , (register, 0x2014, 4) , (register, 0x2014, 4) , (register, 0x2014, 4) , (register, 0x2014, 4)

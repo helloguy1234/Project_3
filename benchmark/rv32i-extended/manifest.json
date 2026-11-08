@@ -1,0 +1,59 @@
+[
+  {
+    "name": "T5_phi_table",
+    "file": "T5_phi_table.elf",
+    "site": "0x10020",
+    "ground_truth": [
+      "0x10060",
+      "0x10080"
+    ],
+    "ground_truth_kind": "FINITE",
+    "sha256": "5399011e2e574b2666b6fd8d5847eaf29b6ddacfd3933378dd017c979ea80623",
+    "note": "jump table index resolved through phi-node"
+  },
+  {
+    "name": "T6_dual_table",
+    "file": "T6_dual_table.elf",
+    "site": "0x10038",
+    "ground_truth": [
+      "0x10060",
+      "0x10080",
+      "0x100a0",
+      "0x100c0"
+    ],
+    "ground_truth_kind": "FINITE",
+    "sha256": "1267cd0bca667b81ab746ec5fd210677290f4ad12404516193966bed3dbb5ccb",
+    "note": "dual jump tables merged via SSA phi-node"
+  },
+  {
+    "name": "T8_unsafe_mem",
+    "file": "T8_unsafe_mem.elf",
+    "site": "0x10008",
+    "ground_truth": [],
+    "ground_truth_kind": "UNKNOWN",
+    "sha256": "49c399c2732a6574e60d8cc7e96a7ba633d0bde953f1b291c2e0124647d40008",
+    "note": "target loaded from writable memory, expect refusal UNSAFE_MEMORY_LOAD"
+  },
+  {
+    "name": "T9_set_limit",
+    "file": "T9_set_limit.elf",
+    "site": "0x100ac",
+    "ground_truth": [],
+    "ground_truth_kind": "UNKNOWN",
+    "sha256": "0a7e47456af92bc845b3740ee1612e10b72f27fc00f5821052671ed87ec7167f",
+    "note": "9 targets exceed lattice bound K=8, expect refusal SET_LIMIT"
+  },
+  {
+    "name": "C1_nested_switch",
+    "file": "C1_nested_switch.elf",
+    "site": "0x1004c",
+    "ground_truth": [
+      "0x10060",
+      "0x10080",
+      "0x100a0"
+    ],
+    "ground_truth_kind": "FINITE",
+    "sha256": "80e9384eeea145a60dd761e94fd5192fc9d26985f7b363d3ca410c3eb7349490",
+    "note": "nested 2-level FSM switch dispatch reaching 3 code targets"
+  }
+]

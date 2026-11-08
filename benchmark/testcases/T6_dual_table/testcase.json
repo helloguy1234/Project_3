@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "T6_dual_table",
+  "name": "T6_dual_table",
+  "description": "dual jump tables merged via SSA phi-node",
+  "kind": "fixture",
+  "fixture_id": "T6_dual_table",
+  "binary_sha256": "1267cd0bca667b81ab746ec5fd210677290f4ad12404516193966bed3dbb5ccb",
+  "source": "T6_dual_table.asm.txt",
+  "site": "0x10038",
+  "ground_truth": {
+    "kind": "FINITE",
+    "type": "addresses",
+    "targets": [
+      "0x10060",
+      "0x10080",
+      "0x100a0",
+      "0x100c0"
+    ],
+    "provenance": "Deterministic RV32I extended fixture; dual jump tables merged via SSA phi-node"
+  },
+  "compilers": [
+    "fixture"
+  ],
+  "optimizations": [
+    "O0"
+  ],
+  "tags": [
+    "rv32i",
+    "controlled",
+    "extended-fixture"
+  ],
+  "notes": "No compiler optimization applies: deterministically encoded RV32I bytes."
+}

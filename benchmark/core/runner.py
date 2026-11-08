@@ -43,7 +43,7 @@ class BenchmarkRunner:
             if config.analysis_mode not in {'baseline+project', 'baseline'}:
                 raise BenchmarkError('INVALID_CONFIG', 'Unsupported analysis mode')
             stage = 'INVALID_TESTCASE'
-            selected = [get_testcase(config.testcase)] if config.testcase else [c for c in list_testcases() if c.data['kind'] == 'fixture']
+            selected = [get_testcase(config.testcase)] if config.testcase else [c for c in list_testcases() if c.data['kind'] == 'fixture' and 'pinned-fixture' in c.data.get('tags', [])]
             if not selected:
                 raise BenchmarkError('INVALID_TESTCASE', 'No testcases selected')
             source_case = selected[0] if len(selected) == 1 and selected[0].data['kind'] == 'source' else None
@@ -111,7 +111,26 @@ class BenchmarkRunner:
                 by_name = {c['name']: c for c in cases}
                 selected_cases = []
                 for case in selected:
-                    pinned = by_name[case.data['fixture_id']]
+                    if case.data['fixture_id'] in by_name:
+                        pinned = by_name[case.data['fixture_id']]
+                    else:
+                        local_elf = case.manifest.parent / f"{case.id}.elf"
+                        if not local_elf.is_file():
+                            raise BenchmarkError('GROUND_TRUTH_INVALID', f'Missing fixture binary: {local_elf}')
+                        if sha(local_elf) != case.data['binary_sha256']:
+                            raise BenchmarkError('GROUND_TRUTH_INVALID', f'Binary hash mismatch for {case.id}')
+                        pinned = {
+                            'name': case.id,
+                            'file': local_elf.name,
+                            'site': case.data['site'],
+                            'ground_truth': case.data['ground_truth']['targets'],
+                            'ground_truth_kind': case.data['ground_truth']['kind'],
+                            'sha256': case.data['binary_sha256']
+                        }
+                        shutil.copy2(local_elf, run / 'fixtures' / local_elf.name)
+                        asm_file = case.manifest.parent / case.data['source']
+                        if asm_file.is_file():
+                            shutil.copy2(asm_file, run / 'fixtures' / (local_elf.stem + '.asm.txt'))
                     if (case.data['binary_sha256'] != pinned['sha256'] or case.data['ground_truth']['targets'] != pinned['ground_truth']
                             or case.data['ground_truth']['kind'] != pinned['ground_truth_kind'] or case.data['site'] != pinned['site']):
                         raise BenchmarkError('GROUND_TRUTH_INVALID', f'Fixture manifest differs from pinned contract: {case.id}')

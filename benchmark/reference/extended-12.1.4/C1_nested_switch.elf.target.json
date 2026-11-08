@@ -1,0 +1,187 @@
+{
+  "program": "C1_nested_switch.elf",
+  "site": "ram:0001004c",
+  "highOpcode": "CALLIND",
+  "root": 0,
+  "nodes": [
+    {
+      "id": 0,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "MULTIEQUAL",
+      "at": "(ram, 0x1004c, 44, 0)",
+      "inputs": [
+        1,
+        5,
+        9,
+        13,
+        17
+      ]
+    },
+    {
+      "id": 1,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x10010, 53, 1)",
+      "inputs": [
+        2
+      ]
+    },
+    {
+      "id": 2,
+      "size": 4,
+      "storage": "(unique, 0x10000015, 4)",
+      "opcode": "PTRSUB",
+      "at": "(ram, 0x10010, 9, 0)",
+      "inputs": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 3,
+      "size": 4,
+      "storage": "(const, 0x0, 4)",
+      "constant": "0"
+    },
+    {
+      "id": 4,
+      "size": 4,
+      "storage": "(const, 0x100a0, 4)",
+      "constant": "65696"
+    },
+    {
+      "id": 5,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x1003c, 52, 1)",
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "id": 6,
+      "size": 4,
+      "storage": "(unique, 0x10000011, 4)",
+      "opcode": "PTRSUB",
+      "at": "(ram, 0x1003c, 19, 0)",
+      "inputs": [
+        7,
+        8
+      ]
+    },
+    {
+      "id": 7,
+      "size": 4,
+      "storage": "(const, 0x0, 4)",
+      "constant": "0"
+    },
+    {
+      "id": 8,
+      "size": 4,
+      "storage": "(const, 0x100a0, 4)",
+      "constant": "65696"
+    },
+    {
+      "id": 9,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x10048, 51, 1)",
+      "inputs": [
+        10
+      ]
+    },
+    {
+      "id": 10,
+      "size": 4,
+      "storage": "(unique, 0x1000000d, 4)",
+      "opcode": "PTRSUB",
+      "at": "(ram, 0x10048, 24, 0)",
+      "inputs": [
+        11,
+        12
+      ]
+    },
+    {
+      "id": 11,
+      "size": 4,
+      "storage": "(const, 0x0, 4)",
+      "constant": "0"
+    },
+    {
+      "id": 12,
+      "size": 4,
+      "storage": "(const, 0x10080, 4)",
+      "constant": "65664"
+    },
+    {
+      "id": 13,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x10020, 50, 1)",
+      "inputs": [
+        14
+      ]
+    },
+    {
+      "id": 14,
+      "size": 4,
+      "storage": "(unique, 0x10000009, 4)",
+      "opcode": "PTRSUB",
+      "at": "(ram, 0x10020, 30, 0)",
+      "inputs": [
+        15,
+        16
+      ]
+    },
+    {
+      "id": 15,
+      "size": 4,
+      "storage": "(const, 0x0, 4)",
+      "constant": "0"
+    },
+    {
+      "id": 16,
+      "size": 4,
+      "storage": "(const, 0x10080, 4)",
+      "constant": "65664"
+    },
+    {
+      "id": 17,
+      "size": 4,
+      "storage": "(register, 0x2014, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x1002c, 49, 1)",
+      "inputs": [
+        18
+      ]
+    },
+    {
+      "id": 18,
+      "size": 4,
+      "storage": "(unique, 0x10000005, 4)",
+      "opcode": "PTRSUB",
+      "at": "(ram, 0x1002c, 35, 0)",
+      "inputs": [
+        19,
+        20
+      ]
+    },
+    {
+      "id": 19,
+      "size": 4,
+      "storage": "(const, 0x0, 4)",
+      "constant": "0"
+    },
+    {
+      "id": 20,
+      "size": 4,
+      "storage": "(const, 0x10060, 4)",
+      "constant": "65632"
+    }
+  ]
+}

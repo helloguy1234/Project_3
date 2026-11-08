@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "C1_nested_switch",
+  "name": "Nested 2-level FSM switch dispatch",
+  "description": "Nested 2-level FSM switch dispatch reaching 3 code targets",
+  "kind": "source",
+  "source": "source.s",
+  "site_type": "label",
+  "site": "jump_site",
+  "ground_truth": {
+    "kind": "FINITE",
+    "type": "labels",
+    "targets": [
+      "target_0",
+      "target_1",
+      "target_2"
+    ],
+    "provenance": "Nested 2-level FSM switch dispatch reaching target_0, target_1, target_2"
+  },
+  "compilers": [
+    "gcc",
+    "clang"
+  ],
+  "optimizations": [
+    "O0",
+    "O2"
+  ],
+  "tags": [
+    "rv32i",
+    "controlled",
+    "assembly-source",
+    "extended"
+  ],
+  "notes": "Assembly and C source for nested switch dispatch; deterministic ELF binary included."
+}

@@ -1,0 +1,51 @@
+{
+  "program": "T8_unsafe_mem.elf",
+  "site": "ram:00010008",
+  "highOpcode": "CALLIND",
+  "root": 0,
+  "nodes": [
+    {
+      "id": 0,
+      "size": 4,
+      "storage": "(unique, 0x4a00, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x10008, 15, 2)",
+      "inputs": [
+        1
+      ]
+    },
+    {
+      "id": 1,
+      "size": 4,
+      "storage": "(unique, 0x10000009, 4)",
+      "opcode": "INT_AND",
+      "at": "(ram, 0x10008, 6, 1)",
+      "inputs": [
+        2,
+        4
+      ]
+    },
+    {
+      "id": 2,
+      "size": 4,
+      "storage": "(unique, 0x10000005, 4)",
+      "opcode": "CAST",
+      "at": "(ram, 0x10008, 14, 0)",
+      "inputs": [
+        3
+      ]
+    },
+    {
+      "id": 3,
+      "size": 4,
+      "storage": "(ram, 0x12000, 4)",
+      "opcode": "INPUT"
+    },
+    {
+      "id": 4,
+      "size": 4,
+      "storage": "(const, 0xfffffffe, 4)",
+      "constant": "4294967294"
+    }
+  ]
+}

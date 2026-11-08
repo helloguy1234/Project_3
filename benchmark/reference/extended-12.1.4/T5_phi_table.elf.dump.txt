@@ -1,0 +1,69 @@
+PROGRAM T5_phi_table.elf LANGUAGE RISCV:LE:32:default
+INS ram:00010000 beq a0,zero,0x0001000c FLOW=CONDITIONAL_JUMP DESTS=[ram:0001000c]
+REF ram:00010000 -> ram:0001000c CONDITIONAL_JUMP DEFAULT
+RAW ram:00010000 (unique, 0x3600, 1) INT_EQUAL (register, 0x2028, 4) , (const, 0x0, 4)
+RAW ram:00010000  ---  CBRANCH (ram, 0x1000c, 4) , (unique, 0x3600, 1)
+INS ram:00010004 li t0,0x1 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010004 (unique, 0x800, 4) COPY (const, 0x1, 4)
+RAW ram:00010004 (register, 0x2014, 4) COPY (unique, 0x800, 4)
+INS ram:00010008 j 0x00010010 FLOW=UNCONDITIONAL_JUMP DESTS=[ram:00010010]
+REF ram:00010008 -> ram:00010010 UNCONDITIONAL_JUMP DEFAULT
+RAW ram:00010008  ---  BRANCH (ram, 0x10010, 4)
+INS ram:0001000c mv t0,zero FLOW=FALL_THROUGH DESTS=[]
+RAW ram:0001000c (register, 0x2014, 4) COPY (const, 0x0, 4)
+INS ram:00010010 slli t0,t0,0x2 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010010 (unique, 0xe00, 4) COPY (const, 0x2, 4)
+RAW ram:00010010 (register, 0x2014, 4) INT_LEFT (register, 0x2014, 4) , (unique, 0xe00, 4)
+INS ram:00010014 lui t1,0x11 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010014 (unique, 0xc00, 4) INT_LEFT (const, 0x11, 4) , (const, 0xc, 4)
+RAW ram:00010014 (register, 0x2018, 4) COPY (unique, 0xc00, 4)
+INS ram:00010018 add t0,t0,t1 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010018 (register, 0x2014, 4) INT_ADD (register, 0x2014, 4) , (register, 0x2018, 4)
+INS ram:0001001c lw t0,0x0(t0) FLOW=FALL_THROUGH DESTS=[]
+REF ram:0001001c -> ram:00011004 READ ANALYSIS
+REF ram:0001001c -> ram:00011000 READ ANALYSIS
+RAW ram:0001001c (unique, 0x800, 4) COPY (const, 0x0, 4)
+RAW ram:0001001c (unique, 0x5f00, 4) INT_ADD (register, 0x2014, 4) , (unique, 0x800, 4)
+RAW ram:0001001c (register, 0x2014, 4) LOAD (const, 0x1a1, 8) , (unique, 0x5f00, 4)
+INS ram:00010020 jr t0 FLOW=COMPUTED_JUMP DESTS=[ram:00010060, ram:00010080]
+REF ram:00010020 -> ram:00010060 COMPUTED_JUMP ANALYSIS
+REF ram:00010020 -> ram:00010080 COMPUTED_JUMP ANALYSIS
+RAW ram:00010020 (unique, 0x4800, 4) INT_NEGATE (const, 0x1, 4)
+RAW ram:00010020 (unique, 0x4a00, 4) INT_AND (register, 0x2014, 4) , (unique, 0x4800, 4)
+RAW ram:00010020  ---  BRANCHIND (unique, 0x4a00, 4)
+INS ram:00010060 li a0,0x1 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010060 (unique, 0x800, 4) COPY (const, 0x1, 4)
+RAW ram:00010060 (register, 0x2028, 4) COPY (unique, 0x800, 4)
+INS ram:00010064 ret FLOW=TERMINATOR DESTS=[]
+RAW ram:00010064 (unique, 0x4b00, 4) INT_NEGATE (const, 0x1, 4)
+RAW ram:00010064 (unique, 0x4d00, 4) INT_AND (register, 0x2004, 4) , (unique, 0x4b00, 4)
+RAW ram:00010064  ---  RETURN (unique, 0x4d00, 4)
+INS ram:00010080 li a0,0x2 FLOW=FALL_THROUGH DESTS=[]
+RAW ram:00010080 (unique, 0x800, 4) COPY (const, 0x2, 4)
+RAW ram:00010080 (register, 0x2028, 4) COPY (unique, 0x800, 4)
+INS ram:00010084 ret FLOW=TERMINATOR DESTS=[]
+RAW ram:00010084 (unique, 0x4b00, 4) INT_NEGATE (const, 0x1, 4)
+RAW ram:00010084 (unique, 0x4d00, 4) INT_AND (register, 0x2004, 4) , (unique, 0x4b00, 4)
+RAW ram:00010084  ---  RETURN (unique, 0x4d00, 4)
+FUNCTION entry [[ram:00010000, ram:00010023] [ram:00010060, ram:00010067] [ram:00010080, ram:00010087]]
+DECOMPILE true ERROR 
+
+undefined4 entry(int param_1)
+
+{
+  switch(param_1 != 0) {
+  case false:
+    return 1;
+  case true:
+    return 2;
+  }
+}
+
+
+HIGH (ram, 0x10000, 0, 0) (unique, 0x3600, 1) INT_NOTEQUAL (register, 0x2028, 4) , (const, 0x0, 4)
+HIGH (ram, 0x10020, 15, 1)  ---  BRANCHIND (unique, 0x3600, 1)
+HIGH (ram, 0x10060, 23, 0) (register, 0x2028, 4) COPY (const, 0x1, 4)
+HIGH (ram, 0x10064, 26, 1)  ---  RETURN (const, 0x0, 4) , (register, 0x2028, 4)
+HIGH (ram, 0x10080, 18, 0) (register, 0x2028, 4) COPY (const, 0x2, 4)
+HIGH (ram, 0x10084, 21, 1)  ---  RETURN (const, 0x0, 4) , (register, 0x2028, 4)
+JUMPTABLE ram:00010020 [ram:00010060, ram:00010080]
