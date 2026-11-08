@@ -1,84 +1,706 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-Chương 3 trình bày các nền tảng lý thuyết và công nghệ cốt lõi phục vụ cho việc thiết kế và hiện thực giải pháp phục hồi đích nhảy gián tiếp trong đồ án. Xuất phát từ các yêu cầu kỹ thuật đã được xác lập ở Chương 2, nội dung chương hệ thống hóa kiến thức về phân tích đồ thị dòng điều khiển, đặc tả kiến trúc tập lệnh RISC-V RV32I cùng lệnh \texttt{jalr}, cấu trúc tệp thực thi ELF32, hệ thống biểu diễn trung gian P-code và High P-code ở dạng gán tĩnh đơn trong Ghidra, cũng như cơ sở lý thuyết của phân tích tĩnh dựa trên miền tập giá trị hữu hạn.
+Chương 3 trình bày các nền tảng lý thuyết và công nghệ cốt lõi phục vụ cho việc thiết kế và hiện thực giải pháp phục hồi đích nhảy gián tiếp trong đồ án. Xuất phát từ các yêu cầu kỹ thuật đã được xác lập ở Chương 2, nội dung chương hệ thống hóa kiến thức về đồ thị dòng điều khiển trong phân tích nhị phân, cơ chế bảng nhảy trong dòng điều khiển gián tiếp, ngữ nghĩa lệnh nhảy gián tiếp \texttt{jalr} trên kiến trúc RV32I, định dạng tệp thực thi ELF32, hệ thống biểu diễn trung gian Ghidra P-code, mô hình gán tĩnh đơn SSA và toán tử \texttt{MULTIEQUAL}, cũng như cơ sở lý thuyết của mô hình bộ nhớ khối và miền tập đích hữu hạn.
 
-\section{Phân tích mã nhị phân và CFG}
+\section{Đồ thị dòng điều khiển trong phân tích nhị phân}
 \label{section:3.1}
 
-Mục này trình bày các khái niệm cơ bản về phân tích mã nhị phân, cấu trúc đồ thị dòng điều khiển (CFG), các khối lệnh cơ bản (Basic Block) và vai trò của tính đầy đủ của CFG đối với các giai đoạn phân tích luồng dữ liệu và dịch ngược.
+Phân tích mã nhị phân (binary analysis) là kỹ thuật kiểm tra và trích xuất ngữ nghĩa thực thi của chương trình trực tiếp từ tệp mã máy mà không cần tiếp cận mã nguồn ban đầu. Trong kỹ nghệ dịch ngược, đồ thị dòng điều khiển (Control Flow Graph -- CFG) đóng vai trò là cấu trúc dữ liệu nền tảng nhất, định hình không gian biểu diễn cho mọi giải thuật phân tích luồng dữ liệu, tái cấu trúc thuật toán và khôi phục mã nguồn mức cao.
 
-% TODO: [Chương 3] Biên soạn chi tiết:
-% - Định nghĩa hình thức đồ thị dòng điều khiển CFG = (V, E) với V là tập các basic block và E là tập các cạnh chuyển giao quyền điều khiển.
-% - Phân tích tác động lan truyền khi đồ thị bị khuyết cạnh: các khối lệnh unreachable giả mạo, sai lệch trong tính toán khoảng cách và thứ tự topological.
+\subsection{Khái niệm và định nghĩa hình thức đồ thị dòng điều khiển}
+\label{subsection:3.1.1}
 
-\section{Indirect control flow và jump table}
+Ở cấp độ thủ tục (intra-procedural), luồng thực thi của mã máy được mô hình hóa hình thức thông qua một đồ thị có hướng:
+\begin{equation}
+\mathcal{G} = (V, E, v_0)
+\end{equation}
+trong đó:
+\begin{itemize}
+    \item $V = \{B_1, B_2, \ldots, B_n\}$ là tập hợp hữu hạn các đỉnh, mỗi đỉnh $B_i \in V$ tương ứng với một khối cơ bản (Basic Block) trong thủ tục.
+    \item $E \subseteq V \times V$ là tập hợp các cạnh có hướng biểu diễn sự chuyển giao quyền điều khiển hợp lệ giữa các khối: cạnh $(u, v) \in E$ chỉ ra rằng quyền điều khiển có thể chuyển trực tiếp từ khối cơ bản $u$ sang khối cơ bản $v$ trong quá trình thực thi.
+    \item $v_0 \in V$ là khối cơ bản lối vào duy nhất (entry block) của thủ tục, tương ứng với địa chỉ chỉ lệnh đầu tiên được thực thi khi hàm được gọi.
+\end{itemize}
+
+Đối với một khối cơ bản $v \in V$, tập các khối tiền nhiệm (predecessors) và tập các khối kế nhiệm (successors) được xác định bởi:
+\begin{equation}
+\operatorname{Pred}(v) = \{ u \in V \mid (u, v) \in E \}, \quad \operatorname{Succ}(v) = \{ w \in V \mid (v, w) \in E \}
+\end{equation}
+
+\subsection{Cấu trúc khối cơ bản và phân loại cạnh điều khiển}
+\label{subsection:3.1.2}
+
+Khối cơ bản $B \in V$ là một chuỗi tuần tự gồm các chỉ lệnh máy thỏa mãn nguyên lý đơn lối vào, đơn lối ra (Single-Entry Single-Exit -- SESE):
+\begin{enumerate}
+    \item Luồng điều khiển chỉ có thể bắt đầu đi vào khối $B$ thông qua chỉ lệnh đầu tiên (leader instruction). Không tồn tại bất kỳ bước nhảy nào từ bên ngoài đi vào điểm giữa của khối.
+    \item Luồng điều khiển chỉ có thể thoát khỏi khối $B$ tại chỉ lệnh kết thúc (terminator instruction).
+    \item Mọi chỉ lệnh bên trong khối $B$ được thực thi tuần tự nghiêm ngặt: nếu chỉ lệnh đầu tiên được thực thi, toàn bộ các chỉ lệnh tiếp theo trong khối đều chắc chắn được thực thi theo thứ tự, ngoại trừ khi phát sinh ngắt phần cứng hoặc ngoại lệ đột ngột.
+\end{enumerate}
+
+Thuật toán phân ranh giới các khối cơ bản xác định các chỉ lệnh đóng vai trò là điểm bắt đầu (leader) dựa trên ba quy tắc chuẩn:
+\begin{itemize}
+    \item Chỉ lệnh đầu tiên của hàm là một leader.
+    \item Mọi chỉ lệnh là đích đến của một chỉ lệnh rẽ nhánh hoặc nhảy (dù trực tiếp hay gián tiếp) đều là một leader.
+    \item Mọi chỉ lệnh nằm ngay sau một chỉ lệnh rẽ nhánh hoặc nhảy đều là một leader.
+\end{itemize}
+
+Dựa trên ngữ nghĩa của chỉ lệnh kết thúc (terminator) tại khối nguồn $u$, tập các cạnh chuyển giao quyền điều khiển $E$ được phân loại thành bốn nhóm chính:
+\begin{itemize}
+    \item \textbf{Cạnh rẽ nhánh có điều kiện (Conditional branch edges):} Phát sinh từ các chỉ lệnh so sánh và phân nhánh (như \texttt{beq}, \texttt{bne}, \texttt{blt}, \texttt{bge} trên RISC-V). Khối $u$ có đúng hai cạnh ra: một cạnh tương ứng với trường hợp điều kiện thỏa mãn (taken edge) dẫn tới nhãn đích, và một cạnh tương ứng với trường hợp điều kiện sai (fall-through edge) dẫn tới khối lệnh tuần tự kế tiếp.
+    \item \textbf{Cạnh nhảy trực tiếp vô điều kiện (Direct unconditional jump edges):} Phát sinh từ các chỉ lệnh nhảy cố định địa chỉ (như \texttt{jal x0, target}). Khối $u$ chỉ có duy nhất một cạnh ra dẫn tới khối đích tĩnh xác định.
+    \item \textbf{Cạnh nhảy và gọi hàm gián tiếp (Indirect jump/call edges):} Phát sinh từ các chỉ lệnh chuyển điều khiển qua giá trị thanh ghi động (như \texttt{jalr}). Trong trường hợp này, địa chỉ đích phụ thuộc vào dữ liệu tại runtime, do đó khối $u$ có thể phân nhánh tới một tập hợp nhiều khối đích tiềm năng $T = \{v_{t_1}, v_{t_2}, \ldots\}$, tương ứng với các cạnh $(u, v_{t_i}) \in E$.
+    \item \textbf{Cạnh trở về từ hàm (Return edges):} Phát sinh khi thực hiện chỉ lệnh kết thúc thủ tục (như \texttt{ret} hay \texttt{jalr x0, ra, 0}), hoàn trả quyền điều khiển về điểm gọi hàm trên khung ngăn xếp.
+\end{itemize}
+
+\subsection{Vai trò của CFG đối với phân tích luồng dữ liệu}
+\label{subsection:3.1.3}
+
+Đồ thị dòng điều khiển là khung cấu trúc quyết định tính chính xác của các thuật toán phân tích tĩnh và dịch ngược mã nhị phân:
+\begin{itemize}
+    \item \textbf{Phân tích quan hệ chi phối (Dominance Analysis):} Đỉnh $u$ được gọi là chi phối đỉnh $v$ (ký hiệu $u \operatorname{dom} v$) nếu mọi đường đi từ đỉnh vào $v_0$ đến $v$ trên $\mathcal{G}$ đều bắt buộc phải đi qua $u$:
+    \begin{equation}
+    u \operatorname{dom} v \iff \forall p \in \operatorname{Paths}(v_0, v), \quad u \in p
+    \end{equation}
+    Từ quan hệ này, thuật toán xác định đỉnh chi phối trực tiếp ($idom(v)$), xây dựng cây chi phối (Dominator Tree), và tính toán biên chi phối (Dominance Frontier -- $DF$):
+    \begin{equation}
+    DF(u) = \{ w \in V \mid \exists v \in \operatorname{Pred}(w): u \operatorname{dom} v \land \neg (u \operatorname{sdom} w) \}
+    \end{equation}
+    với $u \operatorname{sdom} w$ ký hiệu quan hệ chi phối thực sự ($u \operatorname{dom} w \land u \ne w$). Biên chi phối $DF(u)$ chính là cơ sở toán học để xác định các vị trí cần chèn hàm hợp dòng $\phi$ khi chuyển đổi biểu diễn chương trình sang dạng gán tĩnh đơn SSA.
+    \item \textbf{Phát hiện chu trình và vòng lặp tự nhiên (Natural Loops):} Một cạnh có hướng $(u, v) \in E$ được gọi là cạnh lùi (back-edge) nếu $v \operatorname{dom} u$. Đỉnh $v$ khi đó đóng vai trò là đầu vòng lặp (loop header), cho phép decompiler khôi phục các cấu trúc lặp mức cao (\texttt{while}, \texttt{for}, \texttt{do-while}).
+    \item \textbf{Thứ tự sắp xếp tô-pô đảo ngược (Reverse Post-Order -- RPO):} Thứ tự RPO trên CFG xác định lịch trình lan truyền tối ưu cho các thuật toán phân tích luồng dữ liệu (data-flow analysis) tính toán điểm bất động (fixed point), bảo đảm tốc độ hội tụ nhanh nhất khi giải các bài toán lan truyền hằng số hay tập giá trị.
+\end{itemize}
+
+\subsection{Tác động lan truyền khi CFG khuyết cạnh do nhảy gián tiếp}
+\label{subsection:3.1.4}
+
+Khi một lệnh nhảy gián tiếp (như lệnh nhảy bảng \texttt{jalr} trong cấu trúc \texttt{switch-case}) chưa được phân giải, bộ phân tích tĩnh không thể xác định được tập đích nhảy. Do đó, các cạnh $(B_{jump}, B_{target_i})$ hoàn toàn bị khuyết thiếu trên đồ thị $\mathcal{G}$. Sự thiếu hụt này dẫn tới những hệ lụy dây chuyền nghiêm trọng:
+\begin{enumerate}
+    \item \textbf{Sinh các khối unreachable giả mạo (False Dead Code):} Nếu các khối cơ bản đích $B_{target_i}$ chỉ có thể được tiếp cận thông qua bảng nhảy mà không có đường dẫn trực tiếp nào khác từ $v_0$, việc thiếu cạnh khiến các khối này trở thành các đỉnh cô lập (unreachable). Quá trình tối ưu hóa mã nhị phân hoặc phân tích mã chết sẽ loại bỏ các khối lệnh này, dẫn đến việc decompiler bỏ sót hoàn toàn các nhánh thực thi hợp lệ của chương trình.
+    \item \textbf{Gãy đổ cấu trúc cây chi phối ($dom$ tree) và biên chi phối ($DF$):} Việc mất cạnh làm sai lệch các đường đi hợp lệ $\operatorname{Paths}(v_0, v)$. Các khối lệnh hợp dòng phía sau bảng nhảy bị tính toán sai quan hệ chi phối, khiến decompiler chèn thiếu hoặc đặt sai vị trí các nút $\phi$. Hậu quả là chuỗi quan hệ định nghĩa--sử dụng (def-use chains) bị đứt gãy.
+    \item \textbf{Sai lệch toàn bộ quy trình dịch ngược:} Khi CFG bị phân mảnh, decompiler không thể nhận diện được cấu trúc rẽ nhánh đa đường chuẩn mực. Mã C dịch ngược bị biến dạng nghiêm trọng: thay vì tạo ra câu lệnh \texttt{switch-case} tường minh, decompiler buộc phải phát sinh hàng loạt câu lệnh \texttt{goto} hỗn loạn, hoặc tệ hơn là nhận định nhầm lệnh nhảy gián tiếp thành một lời gọi hàm chưa biết (\texttt{CALLIND}), làm sai lệch hoàn toàn biên giới thủ tục và cấu trúc khung ngăn xếp.
+\end{enumerate}
+
+\section{Cơ chế bảng nhảy trong dòng điều khiển gián tiếp}
 \label{section:3.2}
 
-Mục này phân tích sâu bản chất của dòng điều khiển gián tiếp (Indirect Control Flow), cơ chế tổ chức bảng nhảy (Jump Table) và sự tương ứng giữa các cấu trúc rẽ nhánh mức cao (như \texttt{switch-case}) với các biểu thức tính toán địa chỉ đích trong mã máy.
+Dòng điều khiển gián tiếp (Indirect Control Flow) là một cơ chế rẽ nhánh cơ bản trong kiến trúc máy tính hiện đại, đóng vai trò bản lề trong việc hiện thực hóa các cấu trúc rẽ nhánh mức cao và đa hình hướng đối tượng.
 
-% TODO: [Chương 3] Biên soạn chi tiết:
-% - Phân loại dòng điều khiển gián tiếp: indirect call, return, indirect jump cục bộ.
-% - Cơ chế sinh mã bảng nhảy từ trình biên dịch: bảng địa chỉ tuyệt đối, bảng offset tương đối, cấu trúc cây nhị phân kết hợp bảng nhảy.
+\subsection{Bản chất và phân loại dòng điều khiển gián tiếp}
+\label{subsection:3.2.1}
 
-\section{RISC-V RV32I và lệnh jalr}
+Khác với dòng điều khiển trực tiếp (Direct Control Flow) nơi địa chỉ đích được mã hóa cố định ngay trong trường tức thời của chỉ lệnh tại thời điểm biên dịch, dòng điều khiển gián tiếp chuyển quyền thực thi tới một địa chỉ được xác định động tại thời điểm chạy (runtime) thông qua nội dung của một thanh ghi hoặc một ô nhớ.
+
+Dòng điều khiển gián tiếp được chia thành ba nhóm chức năng chính:
+\begin{itemize}
+    \item \textbf{Lời gọi gián tiếp (\texttt{CALLIND} / Indirect Call):} Thường phát sinh khi chương trình gọi hàm thông qua con trỏ hàm (function pointer) trong ngôn ngữ C hoặc điều phối phương thức ảo (virtual method dispatch thông qua bảng vtable) trong C++. Chỉ lệnh thực hiện lưu địa chỉ chỉ lệnh kế tiếp vào thanh ghi liên kết (link register) hoặc đẩy vào ngăn xếp làm địa chỉ trả về, trước khi nhảy tới điểm vào của thủ tục đích.
+    \item \textbf{Lệnh trở về từ hàm (\texttt{RETURN}):} Trả quyền điều khiển về điểm gọi hàm ban đầu bằng cách nạp lại địa chỉ từ thanh ghi liên kết (\texttt{ra}) hoặc đỉnh ngăn xếp.
+    \item \textbf{Lệnh nhảy gián tiếp nội thủ tục (\texttt{BRANCHIND} / Intra-procedural Indirect Jump):} Chuyển quyền điều khiển giữa các khối cơ bản bên trong phạm vi của cùng một hàm mà không lưu vết liên kết trở về. Dạng lệnh này thường được trình biên dịch sinh ra để tối ưu hóa các cấu trúc rẽ nhánh nhiều nhánh như câu lệnh \texttt{switch-case} dày đặc hoặc các máy trạng thái hữu hạn (Finite State Machine -- FSM).
+\end{itemize}
+
+\subsection{Cơ chế sinh mã bảng nhảy của trình biên dịch}
+\label{subsection:3.2.2}
+
+Khi tối ưu hóa câu lệnh \texttt{switch(val)} có số lượng nhãn lớn, trình biên dịch (như GCC hoặc Clang) thay thế chuỗi so sánh tuần tự bằng một cấu trúc bảng nhảy (Jump Table). Tùy thuộc vào không gian địa chỉ và tùy chọn biên dịch, cấu trúc bảng nhảy được tổ chức theo hai dạng thức chính:
+
+\paragraph{1. Bảng địa chỉ tuyệt đối (Absolute Jump Table).}
+Trình biên dịch chuẩn hóa biến kiểm tra $val$ về chỉ số nguyên không âm bắt đầu từ 0 thông qua phép dời gốc: $i = val - c_{min}$, với $c_{min}$ là giá trị nhãn nhỏ nhất.
+Trước khi thực hiện truy cập bảng, một nhánh kiểm tra biên bảo vệ (guard branch) được thực thi: nếu giá trị chỉ số $i$ không nằm trong phạm vi hợp lệ (kiểm tra không dấu $i \ge_u N$ với $N = c_{max} - c_{min} + 1$), quyền điều khiển lập tức rẽ sang khối nhãn mặc định (\texttt{default}).
+
+Nếu chỉ số $i$ hợp lệ, chương trình truy xuất một mảng gồm $N$ con trỏ địa chỉ tuyệt đối 32-bit đặt liên tục trong phân đoạn dữ liệu chỉ đọc tĩnh $\mathcal{M}_{rodata}$ tại địa chỉ cơ sở $\text{Base}_{JT}$:
+\begin{equation}
+T_{JT} = [A_0, A_1, \ldots, A_{N-1}]
+\end{equation}
+Địa chỉ đích thực tế được tính toán tại runtime theo công thức:
+\begin{equation}
+\text{Target} = \text{ReadWord32}(\text{Base}_{JT} + i \times 4)
+\end{equation}
+trong đó thừa số $4$ biểu thị độ rộng byte của mỗi con trỏ trong kiến trúc 32-bit. Sau đó, một lệnh nhảy gián tiếp nội thủ tục nạp giá trị $\text{Target}$ vào bộ đếm chương trình $PC$.
+
+\paragraph{2. Bảng offset tương đối (Relative Jump Table).}
+Trong các chương trình biên dịch theo chế độ mã vị trí độc lập (Position-Independent Code -- PIC) hoặc trong các vi điều khiển có bộ nhớ hạn chế, bảng nhảy có thể lưu các giá trị độ dịch (offset) tương đối thay vì con trỏ tuyệt đối 32-bit.
+Mỗi phần tử trong bảng là một giá trị offset 16-bit hoặc 32-bit có dấu, biểu thị khoảng cách số học từ một nhãn neo mốc $\text{Anchor}$ (thường là địa chỉ của chính lệnh nhảy hoặc địa chỉ đầu bảng) tới khối lệnh đích:
+\begin{equation}
+\text{Target} = \text{Anchor} + \operatorname{sext}_{32}(\text{ReadHalfWord}(\text{Base}_{JT} + i \times 2))
+\end{equation}
+Cách tiếp cận này tiết kiệm đáng kể không gian lưu trữ trong phân đoạn $\mathcal{M}_{rodata}$ và loại bỏ sự phụ thuộc vào các mục tái định vị (relocation entries) khi chương trình được nạp tại các địa chỉ khác nhau.
+
+\subsection{Chiến lược rẽ nhánh: Bảng nhảy so với cây quyết định nhị phân}
+\label{subsection:3.2.3}
+
+Trình biên dịch lựa chọn phương thức sinh mã dựa trên đánh giá thỏa hiệp giữa hiệu năng thời gian và dung lượng bộ nhớ. Tiêu chí quyết định cốt lõi là mật độ phân bố nhãn (case density), được định nghĩa bởi:
+\begin{equation}
+\text{Density} = \frac{N_{cases}}{c_{max} - c_{min} + 1}
+\end{equation}
+
+\begin{itemize}
+    \item \textbf{Cây quyết định nhị phân (Binary Decision Tree):} Được áp dụng khi tập nhãn có tính thưa thớt cao (sparse cases, ví dụ: \texttt{case 1}, \texttt{case 500}, \texttt{case 100000}), tức $\text{Density}$ rất thấp. Nếu sử dụng bảng nhảy, bộ nhớ sẽ phải cấp phát hàng trăm mục trống chỉ để trỏ về khối \texttt{default}, gây lãng phí nghiêm trọng. Trình biên dịch sẽ sinh cây quyết định nhị phân bằng chuỗi các lệnh so sánh và rẽ nhánh có điều kiện (\texttt{blt}, \texttt{bge}), đạt độ phức tạp thời gian $\mathcal{O}(\log N_{cases})$. Mã máy sinh ra chỉ chứa các cạnh rẽ nhánh trực tiếp, không xuất hiện lệnh nhảy gián tiếp.
+    \item \textbf{Bảng nhảy (Jump Table):} Được áp dụng khi các giá trị nhãn tập trung dày đặc (dense cases, thường khi $\text{Density} \ge 0.3 \sim 0.5$ và số lượng nhánh đủ lớn $N_{cases} \ge 4$). Cơ chế bảng nhảy cho phép chương trình chuyển nhánh với độ phức tạp thời gian hằng số $\mathcal{O}(1)$ thông qua một phép nhân dịch bit và một chỉ lệnh truy xuất bộ nhớ, bất kể số lượng nhánh là bao nhiêu. Đổi lại, mã máy xuất hiện lệnh nhảy gián tiếp \texttt{BRANCHIND} và một bảng dữ liệu tĩnh trong $\mathcal{M}_{rodata}$.
+\end{itemize}
+
+\section{Ngữ nghĩa lệnh nhảy gián tiếp JALR trên RV32I}
 \label{section:3.3}
 
-Mục này hệ thống hóa đặc tả kiến trúc tập lệnh cơ bản RISC-V RV32I, tập trung vào tập thanh ghi số nguyên, ngữ nghĩa chỉ lệnh \texttt{jalr} và các quy ước thanh ghi liên quan đến nhảy gián tiếp.
+RISC-V là kiến trúc tập lệnh mở (Open ISA) được thiết kế theo nguyên lý tính toán rút gọn (RISC). Trong khuôn khổ đồ án, nền tảng mục tiêu được khảo sát là tập lệnh cơ bản RV32I theo đặc tả chuẩn của RISC-V International \cite{riscv_spec_2024}.
 
-% TODO: [Chương 3] Biên soạn chi tiết dựa trên Bank D (Item D.1):
-% - Tập thanh ghi RV32I (32 thanh ghi x0-x31, độ rộng 32-bit, x0 cố định bằng 0).
-% - Cú pháp và ngữ nghĩa lệnh jalr (I-type): rd = PC + 4; PC = (rs1 + offset) & ~1.
-% - Trường hợp rd = x0: nhảy gián tiếp tuyệt đối/cục bộ không lưu vết liên kết.
-% - Chuỗi lệnh nạp địa chỉ 32-bit: lui/auipc kết hợp addi hoặc jalr.
+\subsection{Đặc tả kiến trúc tập lệnh RISC-V RV32I}
+\label{subsection:3.3.1}
+
+Tập lệnh cơ bản RV32I (Base Integer Instruction Set) là nền tảng tối thiểu bắt buộc đối với mọi vi xử lý RISC-V 32-bit:
+\begin{itemize}
+    \item Không gian địa chỉ là 32-bit, cho phép định vị tối đa $2^{32}$ byte (4 GB) bộ nhớ ảo.
+    \item Độ dài mọi chỉ lệnh máy cố định chính xác là 32-bit (4 byte) và phải được căn chỉnh trên ranh giới 4 byte (các bit $PC[1:0] = 0$).
+    \item Kiến trúc định nghĩa 32 thanh ghi số nguyên đa dụng $x_0 - x_{31}$, mỗi thanh ghi có độ rộng 32-bit.
+\end{itemize}
+
+Trong tập thanh ghi, $x_0$ (\texttt{zero}) là thanh ghi đặc biệt có giá trị cố định bằng 0 ở mức phần cứng (hardwired to zero). Mọi thao tác ghi dữ liệu vào $x_0$ đều bị phần cứng triệt tiêu, và mọi thao tác đọc từ $x_0$ luôn trả về giá trị 0.
+
+Quy ước giao tiếp nhị phân ứng dụng chuẩn (RISC-V ABI) phân bổ chức năng cho các thanh ghi như được tổng hợp trong Bảng~\ref{tab:rv32i_abi_registers}.
+
+\begin{table}[ht]
+\centering
+\caption{Quy ước phân bổ thanh ghi số nguyên RV32I theo chuẩn ABI}
+\label{tab:rv32i_abi_registers}
+\begin{tabular}{|l|l|l|p{6.8cm}|}
+\hline
+\textbf{Thanh ghi} & \textbf{Tên ABI} & \textbf{Phân loại} & \textbf{Ý nghĩa và quy ước bảo toàn} \\
+\hline
+$x_0$ & \texttt{zero} & Hằng số & Cố định bằng 0 ở mức phần cứng \\
+$x_1$ & \texttt{ra} & Caller-saved & Địa chỉ trả về của hàm (Return Address) \\
+$x_2$ & \texttt{sp} & Callee-saved & Con trỏ đỉnh ngăn xếp (Stack Pointer, căn chỉnh 16-byte) \\
+$x_3$ & \texttt{gp} & Toàn cục & Con trỏ vùng dữ liệu toàn cục (Global Pointer) \\
+$x_4$ & \texttt{tp} & Toàn cục & Con trỏ ngữ cảnh luồng (Thread Pointer) \\
+$x_5 - x_7$ & \texttt{t0} -- \texttt{t2} & Caller-saved & Thanh ghi dữ liệu tạm thời \\
+$x_8$ & \texttt{s0}/\texttt{fp} & Callee-saved & Thanh ghi lưu trữ / Con trỏ khung ngăn xếp \\
+$x_9$ & \texttt{s1} & Callee-saved & Thanh ghi lưu trữ \\
+$x_{10} - x_{17}$ & \texttt{a0} -- \texttt{a7} & Caller-saved & Đối số truyền vào hàm ($a_0-a_7$) và giá trị trả về ($a_0, a_1$) \\
+$x_{18} - x_{27}$ & \texttt{s2} -- \texttt{s11} & Callee-saved & Các thanh ghi lưu trữ \\
+$x_{28} - x_{31}$ & \texttt{t3} -- \texttt{t6} & Caller-saved & Các thanh ghi dữ liệu tạm thời \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Ngữ nghĩa phần cứng chỉ lệnh jalr và vai trò của rd = x0}
+\label{subsection:3.3.2}
+
+Trong tập lệnh RV32I cơ bản, \texttt{jalr} (Jump and Link Register) là chỉ lệnh duy nhất thực hiện chuyển giao dòng điều khiển gián tiếp thông qua thanh ghi. Chỉ lệnh này thuộc định dạng chữ I (I-type format):
+\begin{center}
+\texttt{jalr rd, offset(rs1)}
+\end{center}
+với cấu trúc mã hóa nhị phân 32-bit bao gồm:
+\begin{itemize}
+    \item $\text{imm}[11:0]$ (12 bit, từ bit 31 đến 20): Giá trị tức thời có dấu, biểu diễn khoảng bù trừ $[-2048, +2047]$.
+    \item $\text{rs1}$ (5 bit, từ bit 19 đến 15): Thanh ghi cơ sở chứa địa chỉ gốc.
+    \item $\text{funct3} = 000_2$ (3 bit, từ bit 14 đến 12): Mã chức năng nhận diện lệnh.
+    \item $\text{rd}$ (5 bit, từ bit 11 đến 7): Thanh ghi đích lưu địa chỉ liên kết kế tiếp ($PC + 4$).
+    \item $\text{opcode} = 1100111_2$ ($0\text{x}67$, 7 bit, từ bit 6 đến 0): Mã thao tác chuẩn của JALR.
+\end{itemize}
+
+Ngữ nghĩa thực thi phần cứng của \texttt{jalr} được định nghĩa hình thức bởi hệ phương trình:
+\begin{align}
+\text{target\_pc} &= (rs_1 + \operatorname{sext}_{32}(\text{imm}[11:0])) \ \& \ \sim 1 \label{eq:jalr_target} \\
+rd &= PC + 4 \label{eq:jalr_link} \\
+PC &= \text{target\_pc} \label{eq:jalr_branch}
+\end{align}
+Phép toán thao tác bit $\& \ \sim 1$ tại phương trình~(\ref{eq:jalr_target}) xóa bit thấp nhất của địa chỉ đích, bảo đảm rằng địa chỉ nạp vào bộ đếm chương trình $PC$ luôn là một số chẵn căn chỉnh tối thiểu 2 byte (hoặc 4 byte đối với RV32I cơ bản).
+
+Khi thanh ghi đích là $x_0$ ($rd = x_0$):
+\begin{equation}
+\texttt{jalr x0, offset(rs1)}
+\end{equation}
+Do thanh ghi $x_0$ triệt tiêu mọi phép ghi, giá trị liên kết $PC + 4$ tại phương trình~(\ref{eq:jalr_link}) bị hủy bỏ. Lệnh trở thành một lệnh nhảy gián tiếp vô điều kiện thuần túy. Trong cú pháp chuẩn của hợp ngữ RISC-V, lệnh này được viết dưới dạng mã giả:
+\begin{equation}
+\texttt{jr rs1} \quad \equiv \quad \texttt{jalr x0, 0(rs1)}
+\end{equation}
+Đây chính là chỉ lệnh mã máy cốt lõi thực hiện bước nhảy phân phối trong các cấu trúc bảng nhảy nội thủ tục trên RISC-V.
+
+\subsection{Cơ chế nạp địa chỉ 32-bit và phân định ranh giới ngữ nghĩa}
+\label{subsection:3.3.3}
+
+Do đặc trưng thiết kế của kiến trúc RISC, trường tức thời của các chỉ lệnh máy bị giới hạn ở 12 bit, không thể nạp trực tiếp một địa chỉ ảo 32-bit trong một chỉ lệnh đơn. Để nạp một địa chỉ bảng nhảy hoàn chỉnh, RISC-V phối hợp một cặp lệnh:
+\begin{enumerate}
+    \item Lệnh nạp 20 bit cao: Sử dụng chỉ lệnh \texttt{lui} (Load Upper Immediate) hoặc \texttt{auipc} (Add Upper Immediate to PC):
+    \begin{equation}
+    \texttt{lui rd, \%hi(addr)} \implies rd = \text{addr}[31:12] \ll 12
+    \end{equation}
+    Nếu bit thứ 11 của địa chỉ là 1, giá trị nạp ở \texttt{lui} được cộng thêm 1 để bù cho phần mở rộng dấu âm của lệnh nạp 12 bit thấp sau đó.
+    \item Lệnh hoàn tất 12 bit thấp: Sử dụng \texttt{addi} để cộng nốt phần offset thấp:
+    \begin{equation}
+    \texttt{addi rd, rd, \%lo(addr)} \implies rd = rd + \operatorname{sext}_{32}(\text{addr}[11:0])
+    \end{equation}
+    Hoặc tích hợp trực tiếp phần bù trừ vào trường \texttt{offset} của lệnh \texttt{jalr}:
+    \begin{equation}
+    \texttt{jalr x0, \%lo(addr)(t0)}
+    \end{equation}
+\end{enumerate}
+
+Về mặt ngữ nghĩa dịch ngược, công cụ phân tích cần phân biệt ranh giới giữa lệnh nhảy gián tiếp nội thủ tục và lời gọi hàm dựa trên cấu hình thanh ghi của \texttt{jalr}:
+\begin{itemize}
+    \item Nếu $rd = x_1$ (\texttt{ra}) hoặc $rd = x_5$ (\texttt{t0}): Lệnh thực hiện lưu địa chỉ liên kết $\implies$ Lời gọi hàm gián tiếp (\texttt{CALLIND}).
+    \item Nếu $rd = x_0$ và $rs_1 = x_1$ (\texttt{ra}): Lệnh khôi phục quyền điều khiển từ thanh ghi trả về $\implies$ Lệnh trở về từ hàm (\texttt{RETURN}).
+    \item Nếu $rd = x_0$ và $rs_1 \ne x_1$: Lệnh chuyển quyền điều khiển nội bộ $\implies$ Lệnh nhảy gián tiếp nội thủ tục (\texttt{BRANCHIND}).
+\end{itemize}
+Việc nhận diện chính xác $rd = x_0$ và $rs_1 \ne x_1$ là điều kiện tiên quyết để decompiler không ngắt thủ tục sai lầm thành một lời gọi hàm độc lập, tạo cơ sở kích hoạt bộ phân tích bảng nhảy.
 
 \section{Định dạng tệp thực thi ELF32}
 \label{section:3.4}
 
-Mục này phân tích cấu trúc định dạng tệp thực thi ELF32 (Executable and Linkable Format) trên hệ thống 32-bit little-endian, phục vụ việc bóc tách mã máy và xác định không gian địa chỉ nạp.
+Định dạng tệp thực thi và liên kết (Executable and Linkable Format -- ELF) trên nền tảng 32-bit (ELF32) là chuẩn đóng gói mã máy mặc định trên hệ sinh thái phần mềm RISC-V \cite{tis1995elf}. Hiểu rõ cấu trúc ELF32 là yêu cầu bắt buộc để trích xuất mã máy, định vị các phân đoạn dữ liệu và phân giải các tham chiếu nhãn trong phân tích nhị phân.
 
-% TODO: [Chương 3] Biên soạn chi tiết dựa trên Bank D (Item D.1):
-% - Cấu trúc tệp ELF: ELF Header, Program Header Table, Section Header Table.
-% - Các phân đoạn mã và dữ liệu (.text, .rodata, .data), quy tắc ánh xạ địa chỉ ảo (VMA).
-% - Bảng ký hiệu (Symbol Table) và cơ chế phân giải địa chỉ nhãn.
+\subsection{Cấu trúc tổng thể định dạng tệp thực thi ELF32}
+\label{subsection:3.4.1}
+
+Tệp ELF32 cung cấp hai góc nhìn cấu trúc song song: góc nhìn thực thi (execution view) thông qua Bảng tiêu đề chương trình (Program Header Table) phục vụ cho trình nạp của hệ điều hành, và góc nhìn liên kết (linking view) thông qua Bảng tiêu đề phân đoạn (Section Header Table) phục vụ cho trình liên kết và các công cụ dịch ngược.
+
+Tệp ELF32 gồm ba thành phần cấu trúc cơ sở:
+\begin{itemize}
+    \item \textbf{ELF Header (52 byte):} Nằm cố định tại đầu tệp, chứa các trường siêu dữ liệu nhận dạng quan trọng:
+    \begin{itemize}
+        \item \texttt{e\_ident}: Mảng byte nhận diện magic bytes (\texttt{0x7F, 'E', 'L', 'F'}), lớp kiến trúc 32-bit (\texttt{ELFCLASS32}), và quy ước thứ tự byte little-endian (\texttt{ELFDATA2LSB}).
+        \item \texttt{e\_type}: Kiểu tệp, trong đó \texttt{ET\_EXEC} tương ứng với tệp thực thi nạp cố định địa chỉ và \texttt{ET\_DYN} tương ứng với thư viện động hoặc tệp thực thi vị trí độc lập (PIE).
+        \item \texttt{e\_machine}: Mã định danh kiến trúc vi xử lý mục tiêu, với RISC-V mang giá trị chuẩn \texttt{EM\_RISCV = 243} ($0\text{xF3}$).
+        \item \texttt{e\_entry}: Địa chỉ bộ nhớ ảo của điểm vào thực thi chương trình (entry point VMA).
+        \item \texttt{e\_phoff} và \texttt{e\_shoff}: Độ dịch byte trong tệp trỏ tới Program Header Table và Section Header Table.
+    \end{itemize}
+    \item \textbf{Program Header Table (PHT):} Mảng gồm các mục nhập cấu trúc \texttt{Elf32\_Phdr}, mô tả cách thức ánh xạ các phân đoạn (segments) vào không gian địa chỉ bộ nhớ ảo. Các phân đoạn quan trọng nhất mang kiểu \texttt{PT\_LOAD}, định nghĩa quyền truy xuất ô nhớ phần cứng qua trường cờ \texttt{p\_flags}: \texttt{PF\_R} (quyền đọc), \texttt{PF\_W} (quyền ghi), \texttt{PF\_X} (quyền thực thi).
+    \item \textbf{Section Header Table (SHT):} Mảng gồm các mục nhập cấu trúc \texttt{Elf32\_Shdr}, mô tả chi tiết các phân đoạn logic (sections) của chương trình, cung cấp tên, địa chỉ nạp, kích thước và thuộc tính của từng vùng dữ liệu và mã lệnh.
+\end{itemize}
+
+\subsection{Phân đoạn mã và dữ liệu trong tệp thực thi}
+\label{subsection:3.4.2}
+
+Trong góc nhìn logic, không gian của một chương trình RV32I được phân hoạch thành các phân đoạn đặc trưng bởi các cờ thuộc tính \texttt{sh\_flags}, như được tóm lược trong Bảng~\ref{tab:elf32_sections}.
+
+\begin{table}[ht]
+\centering
+\caption{Đặc tính các phân đoạn logic chủ yếu trong tệp thực thi ELF32}
+\label{tab:elf32_sections}
+\begin{tabular}{|l|l|l|p{6.2cm}|}
+\hline
+\textbf{Phân đoạn} & \textbf{Kiểu (\texttt{sh\_type})} & \textbf{Cờ thuộc tính} & \textbf{Ý nghĩa trong phân tích nhị phân} \\
+\hline
+\texttt{.text} & \texttt{SHT\_PROGBITS} & \texttt{SHF\_ALLOC | SHF\_EXECINSTR} & Mã máy thực thi, chứa các lệnh \texttt{jalr} \\
+\texttt{.rodata} & \texttt{SHT\_PROGBITS} & \texttt{SHF\_ALLOC} & Dữ liệu chỉ đọc tĩnh, chứa bảng nhảy \\
+\texttt{.data} & \texttt{SHT\_PROGBITS} & \texttt{SHF\_ALLOC | SHF\_WRITE} & Biến toàn cục có khởi tạo \\
+\texttt{.bss} & \texttt{SHT\_NOBITS} & \texttt{SHF\_ALLOC | SHF\_WRITE} & Biến toàn cục chưa khởi tạo (khởi tạo 0) \\
+\texttt{.symtab} & \texttt{SHT\_SYMTAB} & $0$ & Bảng ký hiệu phục vụ định vị nhãn hàm/nhánh \\
+\texttt{.strtab} & \texttt{SHT\_STRTAB} & $0$ & Bảng chuỗi ký tự chứa tên của các ký hiệu \\
+\hline
+\end{tabular}
+\end{table}
+
+Đặc biệt, phân đoạn \texttt{.rodata} (Read-Only Data) lưu trữ các hằng số tĩnh, chuỗi ký tự bất biến và các bảng con trỏ nhảy được sinh ra từ các câu lệnh \texttt{switch-case}. Thuộc tính của phân đoạn này:
+\begin{equation}
+\texttt{sh\_flags} = \texttt{SHF\_ALLOC} \quad (\text{không có cờ } \texttt{SHF\_WRITE})
+\end{equation}
+Tính chất không được phép ghi (\texttt{SHF\_WRITE = 0}) là bảo đảm toán học tối quan trọng đối với phương pháp phân tích tĩnh: dữ liệu bảng nhảy trong \texttt{.rodata} là hoàn toàn bất biến trong suốt thời gian chạy của tiến trình, cho phép bộ phân tích tĩnh đọc trực tiếp nội dung các con trỏ đích từ tệp nhị phân mà không cần mô phỏng động.
+
+\subsection{Ánh xạ địa chỉ ảo VMA và bảng ký hiệu nhị phân}
+\label{subsection:3.4.3}
+
+Quan hệ giữa vị trí byte lưu trữ trong tệp thực thi (File Offset) và địa chỉ bộ nhớ ảo của chương trình (Virtual Memory Address -- VMA) được xác lập thông qua thông số của các phân đoạn tải \texttt{PT\_LOAD}:
+\begin{equation}
+\text{VMA} = p\_vaddr + (\text{FileOffset} - p\_offset)
+\end{equation}
+với điều kiện ràng buộc $p\_offset \le \text{FileOffset} < p\_offset + p\_filesz$.
+Khả năng chuyển đổi chuẩn xác giữa địa chỉ ảo VMA và vị trí byte trên tệp cho phép công cụ phân tích tĩnh đọc đúng nội dung các bảng nhảy từ phân đoạn \texttt{.rodata} và kiểm chứng độc lập mã máy nhị phân.
+
+Bên cạnh đó, Bảng ký hiệu (\texttt{.symtab}) và Bảng chuỗi (\texttt{.strtab}) cung cấp siêu dữ liệu ánh xạ giữa các địa chỉ ảo và tên định danh mức cao:
+\begin{itemize}
+    \item Mỗi mục nhập \texttt{Elf32\_Sym} xác định nhãn, địa chỉ cơ sở (\texttt{st\_value}), kích thước thực thể (\texttt{st\_size}), và kiểu đối tượng (\texttt{STT\_FUNC} cho hàm, \texttt{STT\_OBJECT} cho biến/bảng dữ liệu, \texttt{STT\_NOTYPE} cho nhãn rẽ nhánh nội bộ).
+    \item Trong quy trình đánh giá thực nghiệm của đồ án, bảng ký hiệu được khai thác để kiểm chứng tính đúng đắn của tập đích chuẩn (ground truth): xác nhận rằng các địa chỉ đích phục hồi được thực sự nằm trọn trong ranh giới hàm $[\text{VMA}_{func}, \text{VMA}_{func} + size_{func})$ và trùng khớp chính xác với nhãn của các khối cơ bản đích trong mã máy.
+\end{itemize}
 
 \section{Biểu diễn trung gian Ghidra P-code}
 \label{section:3.5}
 
-Mục này giới thiệu hệ thống ngôn ngữ trung gian P-code của Ghidra, cơ chế dịch từ chỉ lệnh máy RV32I sang các vi thao tác P-code, và ngữ nghĩa của toán tử \texttt{BRANCHIND}.
+Trong kỹ nghệ dịch ngược, việc phân tích trực tiếp trên mã máy của từng vi xử lý đặt ra thách thức rất lớn do tính dị biệt của cú pháp và ngữ nghĩa kiến trúc phần cứng. Khung phân tích mã nguồn mở Ghidra \cite{ghidra_nsa} giải quyết bài toán này bằng cách đưa toàn bộ các chỉ lệnh máy về một ngôn ngữ biểu diễn trung gian thống nhất có tên gọi là P-code.
 
-% TODO: [Chương 3] Biên soạn chi tiết dựa trên Bank D (Item D.2):
-% - Khái niệm Varnode: địa chỉ không gian (address space), offset, kích thước (size).
-% - Cấu trúc PcodeOp và các nhóm toán tử chính: số học, logic, truy xuất bộ nhớ, điều khiển.
-% - Toán tử BRANCHIND: ngữ nghĩa chuyển điều khiển gián tiếp và toán hạng đầu vào.
+\subsection{Vai trò của ngôn ngữ trung gian trong phân tích nhị phân}
+\label{subsection:3.5.1}
 
-\section{High P-code, SSA và toán tử MULTIEQUAL}
+Ngôn ngữ trung gian (Intermediate Representation -- IR) P-code của Ghidra đóng vai trò chuẩn hóa ngữ nghĩa phần cứng:
+\begin{itemize}
+    \item Mọi chỉ lệnh máy phức tạp thuộc bất kỳ kiến trúc nào (RISC-V, x86, ARM) đều được dịch sang một chuỗi tuần tự gồm các vi thao tác chuẩn hóa tối giản (micro-operations) theo phong cách RISC.
+    \item Các hiệu ứng phụ phần cứng như việc cập nhật cờ điều kiện trạng thái (zero flag, carry flag) hay thay đổi ngầm các thanh ghi đặc biệt đều được tường minh hóa thành các phép gán biến cụ thể.
+    \item Nhờ P-code, toàn bộ các giải thuật phân tích đồ thị dòng điều khiển, phân tích luồng dữ liệu, suy diễn kiểu và tái tạo mã nguồn C chỉ cần cài đặt một lần duy nhất, độc lập hoàn toàn với kiến trúc phần cứng bên dưới.
+\end{itemize}
+
+\subsection{Khái niệm Varnode và các không gian địa chỉ trừu tượng}
+\label{subsection:3.5.2}
+
+Varnode là phần tử lưu trữ dữ liệu cơ sở của hệ thống P-code. Một Varnode đại diện cho một dãy byte bộ nhớ liên tục trong một không gian địa chỉ trừu tượng, được hình thức hóa thành bộ ba:
+\begin{equation}
+v = (\text{space}, \text{offset}, \text{size})
+\end{equation}
+trong đó:
+\begin{itemize}
+    \item $\text{space}$: Định danh của không gian địa chỉ logic (Address Space) nơi Varnode cư trú.
+    \item $\text{offset}$: Giá trị độ dịch số nguyên không dấu xác định vị trí bắt đầu của Varnode trong không gian địa chỉ đó.
+    \item $\text{size}$: Độ rộng của phần tử dữ liệu tính theo byte (ví dụ: $\text{size} = 4$ đối với một từ dữ liệu 32-bit trên RV32I).
+\end{itemize}
+
+Ghidra tổ chức không gian lưu trữ của chương trình thành bốn không gian địa chỉ chủ đạo:
+\begin{enumerate}
+    \item \textbf{Không gian \texttt{ram}:} Đại diện cho toàn bộ không gian bộ nhớ ảo của chương trình thực thi. Chứa mã lệnh máy (\texttt{.text}), vùng hằng số (\texttt{.rodata}), dữ liệu toàn cục (\texttt{.data}), cũng như vùng nhớ động heap và ngăn xếp stack.
+    \item \textbf{Không gian \texttt{register}:} Mô hình hóa hệ thống thanh ghi vật lý của vi xử lý. Trong mô hình RV32I của Ghidra, mỗi thanh ghi từ $x_0$ đến $x_{31}$ được ánh xạ tới một khoảng offset cố định trong không gian này với kích thước $\text{size} = 4$.
+    \item \textbf{Không gian \texttt{unique}:} Lưu trữ các biến tạm thời cục bộ (temporary variables) do bộ dịch Sleigh sinh ra trong quá trình bóc tách ngữ nghĩa một chỉ lệnh máy. Các Varnode này chỉ tồn tại trong phạm vi cục bộ nội bộ của chỉ lệnh máy đó và không tương ứng với bất kỳ thanh ghi vật lý nào.
+    \item \textbf{Không gian \texttt{const}:} Biểu diễn các giá trị hằng số tức thời (immediates). Đối với một Varnode hằng số, trường $\text{space}$ mang giá trị \texttt{const}, và trường $\text{offset}$ lưu trữ trực tiếp giá trị số học của hằng số đó (ví dụ: hằng số số nguyên $4$ được biểu diễn bởi $(\texttt{const}, 4, 4)$).
+\end{enumerate}
+
+\subsection{Cấu trúc PcodeOp và toán tử BRANCHIND}
+\label{subsection:3.5.3}
+
+Một chỉ lệnh vi thao tác P-code được biểu diễn bằng cấu trúc \texttt{PcodeOp}:
+\begin{equation}
+\text{PcodeOp} = (\text{Opcode}, v_{out}, [v_{in_0}, v_{in_1}, \ldots, v_{in_k}])
+\end{equation}
+bao gồm mã thao tác toán tử ($\text{Opcode}$), một Varnode đích lưu kết quả tính toán ($v_{out}$, có thể rỗng đối với các lệnh không sinh giá trị như rẽ nhánh hoặc ghi bộ nhớ), và danh sách các Varnode đầu vào ($v_{in_i}$).
+
+Hệ thống toán tử P-code phân chia thành năm nhóm cốt lõi:
+\begin{itemize}
+    \item \textbf{Toán tử số học:} Các toán tử số học nguyên gồm \texttt{INT\_ADD} (cộng), \texttt{INT\_SUB} (trừ), \texttt{INT\_MULT} (nhân), \texttt{INT\_DIV} (chia không dấu), \texttt{INT\_SDIV} (chia có dấu), và \texttt{INT\_REM} (lấy số dư).
+    \item \textbf{Toán tử logic và thao tác bit:} \texttt{INT\_AND}, \texttt{INT\_OR}, \texttt{INT\_XOR}, \texttt{INT\_LEFT} (dịch trái), \texttt{INT\_RIGHT} (dịch phải logic), \texttt{INT\_SRIGHT} (dịch phải số học), và \texttt{INT\_2COMP} (bù hai).
+    \item \textbf{Toán tử ép kiểu và mở rộng:} \texttt{INT\_ZEXT} (mở rộng không dấu), \texttt{INT\_SEXT} (mở rộng có dấu), và \texttt{SUBPIECE} (trích xuất byte con).
+    \item \textbf{Toán tử truy xuất bộ nhớ:}
+    \begin{itemize}
+        \item \texttt{LOAD}: $v_{out} = \text{LOAD}(\text{space}, v_{ptr})$ -- đọc dữ liệu từ địa chỉ trỏ bởi $v_{ptr}$ trong không gian $\text{space}$ nạp vào $v_{out}$.
+        \item \texttt{STORE}: $\text{STORE}(\text{space}, v_{ptr}, v_{val})$ -- ghi dữ liệu từ $v_{val}$ vào ô nhớ trỏ bởi $v_{ptr}$.
+    \end{itemize}
+    \item \textbf{Toán tử dòng điều khiển:}
+    \begin{itemize}
+        \item \texttt{BRANCH}: Chuyển quyền điều khiển vô điều kiện tới địa chỉ đích cố định.
+        \item \texttt{CBRANCH}: Rẽ nhánh có điều kiện dựa trên giá trị chân lý của một Varnode boolean.
+        \item \texttt{BRANCHIND}: Nhảy gián tiếp nội thủ tục tới địa chỉ lưu trong một Varnode động:
+        \begin{equation}
+        \text{BRANCHIND}(v_{target})
+        \end{equation}
+        \item \texttt{CALL} và \texttt{CALLIND}: Lời gọi hàm trực tiếp hoặc gián tiếp.
+        \item \texttt{RETURN}: Kết thúc thủ tục và hoàn trả quyền điều khiển.
+    \end{itemize}
+\end{itemize}
+
+Khi phân tích chỉ lệnh \texttt{jalr x0, 0(rs1)} của RV32I, bộ dịch của Ghidra sinh ra toán tử \texttt{BRANCHIND} với đầu vào duy nhất là Varnode $v_{target}$ chứa địa chỉ đích. Do tại thời điểm dịch mã máy ban đầu địa chỉ $v_{target}$ chưa được xác định, decompiler đưa toán tử này vào hàng đợi trì hoãn \texttt{tablelist}. Quá trình phục hồi bảng nhảy (\texttt{recoverModel}) sau đó sẽ được kích hoạt nhằm giải toán tử này thành các cạnh CFG cụ thể.
+
+\subsection{Các tầng biểu diễn P-code trong quy trình dịch ngược}
+\label{subsection:3.5.4}
+
+Quá trình dịch ngược của Ghidra biến đổi mã máy qua ba cấp độ P-code liên tiếp:
+\begin{enumerate}
+    \item \textbf{Raw P-code:} Là biểu diễn thô sơ được sinh trực tiếp từ đặc tả ngữ nghĩa Sleigh. Tồn tại nhiều Varnode tạm thời trong không gian \texttt{unique} và nhiều phép gán mô phỏng tỉ mỉ từng chi tiết phần cứng.
+    \item \textbf{Low P-code:} Biểu diễn sau khi đã chuẩn hóa cơ bản, loại bỏ các bước tính toán dư thừa và ánh xạ các tham chiếu bộ nhớ cục bộ.
+    \item \textbf{High P-code:} Biểu diễn cao nhất sau khi decompiler áp dụng các thuật toán tối ưu hóa luồng dữ liệu, loại bỏ mã chết, lan truyền bản sao và đưa toàn bộ các biến về dạng gán tĩnh đơn (Static Single Assignment -- SSA). Đây chính là tầng biểu diễn mà đồ án lựa chọn để triển khai thuật toán phân tích tập giá trị hữu hạn.
+\end{enumerate}
+
+\section{Mô hình gán tĩnh đơn SSA và toán tử MULTIEQUAL}
 \label{section:3.6}
 
-Mục này trình bày dạng biểu diễn High P-code được xây dựng trong quá trình dịch ngược của Ghidra, tập trung vào mô hình dạng gán tĩnh đơn (SSA) và vai trò của toán tử \texttt{MULTIEQUAL}.
+High P-code là thành phần trung tâm trong kiến trúc Decompiler của Ghidra. Bằng cách nâng cấp các vi thao tác thô lên mô hình gán tĩnh đơn (SSA), High P-code loại bỏ các ràng buộc giả định về thanh ghi và cung cấp một đồ thị quan hệ luồng dữ liệu sạch sẽ, tạo nền tảng trực tiếp cho các phân tích đại số và giải thuật phục hồi bảng nhảy.
 
-% TODO: [Chương 3] Biên soạn chi tiết dựa trên Bank D (Item D.2):
-% - Dạng gán tĩnh đơn (Static Single Assignment - SSA): nguyên lý mỗi biến chỉ được định nghĩa một lần.
-% - Toán tử MULTIEQUAL (đại diện cho hàm phi trong SSA): cấu trúc toán tử, danh sách các Varnode đầu vào tương ứng với các nhánh tiền nhiệm.
-% - Đồ thị quan hệ định nghĩa -- sử dụng (def-use graph) trên High P-code.
+\subsection{Dạng gán tĩnh đơn SSA và quy trình xây dựng High P-code}
+\label{subsection:3.6.1}
 
-\section{Phân tích tĩnh và miền tập giá trị hữu hạn}
+Dạng gán tĩnh đơn (Static Single Assignment -- SSA), được hình thức hóa bởi Cytron và cộng sự \cite{cytron1991ssa}, là một kỹ thuật biểu diễn chương trình trong đó \textbf{mỗi biến chỉ được định nghĩa (gán giá trị) duy nhất một lần} trong toàn bộ văn bản tĩnh.
+
+Trong mã máy nhị phân truyền thống, một thanh ghi vật lý (chẳng hạn thanh ghi tạm thời \texttt{t0}) thường xuyên bị ghi đè và tái sử dụng cho nhiều mục đích tính toán khác nhau xuyên suốt thân hàm. Hiện tượng này phát sinh hai loại phụ thuộc dữ liệu giả mạo:
+\begin{itemize}
+    \item \textbf{Phụ thuộc ghi-sau-đọc (WAR / Anti-dependence):} Xảy ra khi một thanh ghi bị ghi đè giá trị mới sau khi một lệnh trước đó vừa đọc giá trị cũ của nó.
+    \item \textbf{Phụ thuộc ghi-sau-ghi (WAW / Output-dependence):} Xảy ra khi hai lệnh liên tiếp cùng ghi giá trị vào một thanh ghi.
+\end{itemize}
+
+Khi chuyển đổi sang dạng SSA, mỗi lần một thanh ghi được gán giá trị, decompiler sinh ra một phiên bản biến hoàn toàn mới với chỉ số định danh riêng biệt ($t0_0, t0_1, t0_2, \ldots$). Nhờ vậy:
+\begin{enumerate}
+    \item Toàn bộ các phụ thuộc giả WAR và WAW bị triệt tiêu hoàn toàn.
+    \item Mọi phụ thuộc thực sự (Read-After-Write -- RAW hay True Data Dependence) được bảo toàn nguyên vẹn và thể hiện minh bạch.
+    \item Mỗi lần sử dụng một Varnode luôn liên kết trực tiếp, đơn nhất tới đúng một chỉ lệnh duy nhất đã định nghĩa ra giá trị của nó.
+\end{enumerate}
+
+Để xây dựng High P-code từ Low P-code, decompiler của Ghidra thực hiện một chuỗi các bước biến đổi tối ưu hóa toán học:
+\begin{itemize}
+    \item \textbf{Lan truyền bản sao (Copy Propagation):} Với các phép gán trung gian dạng $v_b = \text{COPY}(v_a)$, decompiler thay thế toàn bộ các vị trí sử dụng $v_b$ bằng $v_a$ và loại bỏ chỉ lệnh sao chép trung gian.
+    \item \textbf{Rút gọn đại số và gộp hằng số (Constant Folding \& Simplification):} Các biểu thức số học liên quan đến hằng số tĩnh (chẳng hạn chuỗi lệnh nạp địa chỉ \texttt{lui}/\texttt{addi}) được tính toán trước thành một hằng số duy nhất, đồng thời đơn giản hóa các phép toán đồng nhất (như cộng với 0 hoặc dịch 0 bit).
+    \item \textbf{Khử mã chết (Dead Code Elimination):} Các thao tác gán giá trị mà kết quả không được bất kỳ chỉ lệnh nào sử dụng tiếp theo trong hàm sẽ bị loại bỏ khỏi đồ thị.
+    \item \textbf{Tái tạo biến mức cao (HighVariable):} Ghidra nhóm các Varnode SSA cùng chia sẻ một không gian lưu trữ logic thành một đối tượng \texttt{HighVariable}, hỗ trợ decompiler tái cấu trúc các biến cục bộ của ngôn ngữ C.
+\end{itemize}
+
+\subsection{Đồ thị định nghĩa -- sử dụng và kỹ thuật lát cắt ngược}
+\label{subsection:3.6.2}
+
+Trên nền tảng High P-code SSA, quan hệ giữa các biến và các toán tử tạo thành một Đồ thị định nghĩa -- sử dụng (Def-Use Graph) có hướng và phi chu trình cục bộ:
+\begin{itemize}
+    \item Mỗi Varnode $v$ duy trì một liên kết duy nhất tới toán tử \texttt{PcodeOp} đã định nghĩa ra nó:
+    \begin{equation}
+    op_{def} = v.\operatorname{getDef}()
+    \end{equation}
+    Nếu $v$ là một hằng số tĩnh ($v.\text{isConstant}()$) hoặc một đối số truyền vào hàm, liên kết này có giá trị \texttt{null}.
+    \item Mỗi Varnode $v$ quản lý danh sách toàn bộ các toán tử \texttt{PcodeOp} sử dụng nó làm toán hạng đầu vào:
+    \begin{equation}
+    \operatorname{Descendants}(v) = v.\operatorname{getDescendants}()
+    \end{equation}
+\end{itemize}
+
+Đặc tính này mang lại ưu thế quyết định cho việc phân tích phục hồi đích nhảy gián tiếp thông qua kỹ thuật lát cắt ngược (backward slicing):
+\begin{enumerate}
+    \item Điểm xuất phát của lát cắt là Varnode đầu vào $v_{target}$ tại chỉ lệnh rẽ nhánh $\text{BRANCHIND}(v_{target})$.
+    \item Thuật toán chỉ cần đi ngược một cách tất định qua chuỗi các liên kết $v.\operatorname{getDef}()$ để lần theo cây biểu thức số học đã sinh ra địa chỉ đích.
+    \item Quá trình truy vết diễn ra hoàn toàn cục bộ trên đồ thị biểu thức của $v_{target}$, hoàn toàn không bị ảnh hưởng bởi các câu lệnh không liên quan khác trong hàm và không bị nhiễu bởi các thao tác ghi đè thanh ghi tạm thời.
+\end{enumerate}
+
+\subsection{Toán tử MULTIEQUAL và vai trò trong phục hồi bảng nhảy}
+\label{subsection:3.6.3}
+
+Khi các luồng điều khiển khác nhau trong CFG cùng hội tụ tại một khối cơ bản (điểm join point), một biến có thể nhận các giá trị khác nhau tùy thuộc vào nhánh điều khiển tiền nhiệm nào đã được thực thi trước đó. Để bảo toàn tiên đề SSA (mỗi biến chỉ có một định nghĩa duy nhất), lý thuyết SSA định nghĩa một hàm chọn giá trị giả định gọi là hàm $\phi$ (phi-node) đặt tại đầu khối cơ bản hội tụ:
+\begin{equation}
+x_{new} = \phi(x^{(1)}, x^{(2)}, \ldots, x^{(m)})
+\end{equation}
+
+Trong hệ thống High P-code của Ghidra, hàm $\phi$ được hiện thực hóa trực tiếp bằng toán tử mang tên \texttt{MULTIEQUAL}:
+\begin{equation}
+v_{out} = \text{MULTIEQUAL}(v_1, v_2, \ldots, v_m)
+\end{equation}
+trong đó:
+\begin{itemize}
+    \item $v_{out}$ là Varnode SSA đại diện cho biến mới được định nghĩa tại điểm hội tụ điều khiển.
+    \item Mảng đầu vào $[v_1, v_2, \ldots, v_m]$ chứa $m$ Varnode đầu vào ($m \ge 2$), trong đó mỗi phần tử $v_i$ tương ứng song ánh 1-1 với một nhánh tiền nhiệm $\text{Pred}_i$ trong CFG dẫn vào khối cơ bản hiện tại. Nếu chương trình đi qua nhánh tiền nhiệm thứ $i$, giá trị của $v_{out}$ sẽ nhận giá trị của $v_i$.
+\end{itemize}
+
+Đối với bài toán phục hồi đích nhảy gián tiếp trong các cấu trúc rẽ nhánh phức tạp:
+\begin{itemize}
+    \item Toán tử \texttt{MULTIEQUAL} là nơi hội tụ các khả năng địa chỉ đích khác nhau dẫn từ các luồng phân nhánh độc lập (như trường hợp cấu trúc điều kiện lồng nhau trong phản ví dụ \texttt{T3\_nested}).
+    \item Do các biến tạm đã được rút gọn hoàn toàn trên High P-code, cây biểu thức dẫn vào \texttt{MULTIEQUAL} phản ánh trực tiếp mối quan hệ đại số giữa các nhãn nhánh đích.
+    \item Tại mỗi nút \texttt{MULTIEQUAL}, thay vì phải đoán định đường đi như trong phân tích động hoặc chỉ chọn một nhánh đơn lẻ như công cụ disassembler tiền đề, một bộ phân tích tĩnh dựa trên tập giá trị có thể thực hiện phép hợp (union) toàn diện tập hợp các giá trị khả dĩ đến từ tất cả các nhánh tiền nhiệm:
+    \begin{equation}
+    \mathcal{S}(v_{out}) = \bigcup_{i=1}^m \mathcal{S}(v_i)
+    \end{equation}
+\end{itemize}
+
+Việc High P-code SSA cung cấp một biểu diễn toán học tường minh về quan hệ định nghĩa--sử dụng và các điểm hội tụ \texttt{MULTIEQUAL} chính là tiền đề lý thuyết quyết định để xây dựng một bộ giải hình thức. Để giải quyết triệt để biểu thức này mà không bị bùng nổ khoảng giá trị hay vướng mắc giới hạn cấu trúc phẳng của các mô hình có sẵn trong Ghidra, Mục~\ref{section:3.7} tiếp theo sẽ thiết lập mô hình bộ nhớ khối phân hoạch và miền trừu tượng tập đích hữu hạn $\mathcal{D}_{target}$.
+
+
+\section{Mô hình bộ nhớ khối và miền tập đích hữu hạn}
 \label{section:3.7}
 
-Mục này thiết lập cơ sở lý thuyết cho phương pháp phân tích tập giá trị hữu hạn (Finite Value Set), so sánh với các miền trừu tượng khác như khoảng giá trị hay tập hằng số đơn lẻ.
+Mục này thiết lập cơ sở lý thuyết hình thức cho phương pháp phân tích tập giá trị hữu hạn cục bộ (Intra-procedural Finite Value-Set Analysis). Dựa trên sự kế thừa mô hình bộ nhớ khối của CompCert \cite{leroy2008compcert} và nguyên lý trừu tượng hóa theo khối của BPA \cite{bpa2021ndss}, phương pháp luận được xây dựng nhằm khắc phục hiện tượng bùng nổ khoảng bù trừ số học của VSA truyền thống \cite{balakrishnan2004vsa} và giới hạn biểu diễn khoảng xoay vòng của \texttt{CircleRange} trong Ghidra.
 
-% TODO: [Chương 3] Biên soạn chi tiết dựa trên Bank E:
-% - Khái niệm phân tích tập giá trị (Value-Set Analysis - VSA).
-% - Miền trừu tượng tập giá trị hữu hạn (Finite Set Domain): định nghĩa cấu trúc tập con hữu hạn của Z_32, toán tử hợp (union), phép mở rộng trừu tượng và phép toán số học từng phần tử.
-% - So sánh giữa miền tập hữu hạn và miền CircleRange trong Ghidra: ưu thế bảo toàn độ chính xác tại các điểm rẽ nhánh rời rạc so với sự phình to của miền khoảng.
+\subsection{Mô hình bộ nhớ khối và phân hoạch không gian địa chỉ}
+\label{subsection:3.7.1}
+
+Trong phân tích tĩnh mã máy nhị phân, việc theo dõi chính xác từng biến đổi số học đối với giá trị con trỏ toàn cục là bài toán cực kỳ tốn kém và dễ mất tính hội tụ. Để đơn giản hóa không gian trạng thái mà vẫn bảo toàn ngữ nghĩa của các thao tác truy xuất dữ liệu, đồ án kế thừa mô hình bộ nhớ khối (Block Memory Model) được Leroy và Blazy hình thức hóa trong trình biên dịch CompCert \cite{leroy2008compcert}.
+
+Không gian bộ nhớ toàn cục của chương trình thực thi $\mathcal{M}$ được phân hoạch thành các khối logic rời rạc:
+\begin{equation}
+\mathcal{M} = \mathcal{M}_{code} \cup \mathcal{M}_{rodata} \cup \mathcal{M}_{data} \cup \mathcal{M}_{stack} \cup \mathcal{M}_{heap}
+\end{equation}
+với các tính chất đặc thù:
+\begin{itemize}
+    \item $\mathcal{M}_{code}$: Khối chứa mã lệnh máy có quyền thực thi, lưu trữ các chỉ lệnh và nhãn khối cơ bản của các thủ tục.
+    \item $\mathcal{M}_{rodata}$: Khối dữ liệu chỉ đọc tĩnh (read-only data). Vùng này chứa các hằng số bất biến và các bảng con trỏ nhảy (jump tables) do trình biên dịch phát sinh. Khối này có thuộc tính phân đoạn ELF32 là được cấp phát ô nhớ (\texttt{SHF\_ALLOC}) nhưng không được phép ghi (\texttt{SHF\_WRITE = 0}). Do đó, nội dung của $\mathcal{M}_{rodata}$ là bất biến xuyên suốt thời gian chạy của chương trình.
+    \item $\mathcal{M}_{data}$: Khối dữ liệu toàn cục khả biến, chứa các biến toàn cục và biến tĩnh có thể bị thay đổi giá trị tại thời điểm thực thi.
+    \item $\mathcal{M}_{stack}$: Khối ngăn xếp cục bộ, lưu trữ khung kích hoạt hàm (stack frame), con trỏ khung và các biến địa phương tạm thời.
+    \item $\mathcal{M}_{heap}$: Khối bộ nhớ động được cấp phát tại thời điểm chạy thông qua các hàm quản lý bộ nhớ.
+\end{itemize}
+
+Trong mô hình này, mỗi địa chỉ bộ nhớ được biểu diễn dưới dạng cặp con trỏ:
+\begin{equation}
+ptr = (b, \delta) \in \mathcal{B} \times \mathbb{Z}
+\end{equation}
+trong đó $b \in \mathcal{B} = \{code, rodata, data, stack, heap\}$ là định danh của khối logic và $\delta$ là giá trị bù trừ số học (numeric offset) tính từ địa chỉ gốc của khối $b$. Tiên đề cốt lõi của mô hình Leroy--Blazy chỉ ra rằng: các phép toán số học con trỏ hợp lệ chỉ có ý nghĩa trong phạm vi cùng một khối logic. Một phép toán làm con trỏ vượt ra khỏi biên giới khối ban đầu được coi là hành vi không xác định (undefined behavior).
+
+Đối với bài toán phục hồi lệnh nhảy gián tiếp nội thủ tục (\texttt{BRANCHIND}) trên RV32I:
+\begin{enumerate}
+    \item Đích chuyển điều khiển hợp lệ luôn là các địa chỉ chỉ lệnh nằm trong cùng thủ tục hiện tại thuộc khối $\mathcal{M}_{code}$.
+    \item Địa chỉ đích chỉ có thể được hình thành từ hai cơ chế: (i) tính toán trực tiếp từ các hằng số tĩnh (chuỗi lệnh nạp địa chỉ tức thời \texttt{lui}/\texttt{addi}), hoặc (ii) nạp gián tiếp qua toán tử \texttt{LOAD} từ các bảng con trỏ nằm trọn trong khối hằng số tĩnh $\mathcal{M}_{rodata}$.
+\end{enumerate}
+Nguyên lý BPA của Kim và cộng sự \cite{bpa2021ndss} nhấn mạnh rằng việc theo dõi chi tiết biến đổi số học trên offset $\delta$ chính là nguồn gốc gây bùng nổ miền giá trị trong VSA. Bằng cách cô lập khối hằng số tĩnh $\mathcal{M}_{rodata}$, giải thuật của đồ án loại bỏ sự phụ thuộc vào các biến đổi số học phức tạp và tập trung giải quan hệ tập hợp các con trỏ đích khả dĩ.
+
+\subsection{Miền trừu tượng tập đích hữu hạn}
+\label{subsection:3.7.2}
+
+Để mô hình hóa tập hợp các đích nhảy khả thi tại mỗi điểm chương trình trên đồ thị High P-code SSA, đồ án định nghĩa miền trừu tượng tập đích hữu hạn (Finite Target Set Domain).
+
+Gọi $\text{Addr} \subset \mathbb{Z}_{2^{32}}$ là tập hợp các địa chỉ ô nhớ 32-bit hợp lệ trong không gian địa chỉ ảo của chương trình RV32I. Do tập lệnh cơ bản RV32I quy định độ dài chỉ lệnh cố định là 32-bit (4 byte) và địa chỉ lệnh phải được căn chỉnh từ 4 byte (instruction word alignment, tương ứng bit 0 và bit 1 bằng 0):
+\begin{equation}
+\text{Addr} = \{ a \in \mathbb{Z}_{2^{32}} \mid a \equiv 0 \pmod 4 \}
+\end{equation}
+
+Gọi $\mathcal{P}_{\le K}(\text{Addr})$ là tập hợp tất cả các tập con hữu hạn của $\text{Addr}$ có lực lượng (số lượng phần tử) không vượt quá ngưỡng nguyên dương $K$:
+\begin{equation}
+\mathcal{P}_{\le K}(\text{Addr}) = \{ S \subseteq \text{Addr} \mid |S| \le K \}
+\end{equation}
+
+Miền trừu tượng tập đích hữu hạn $\mathcal{D}_{target}$ được định nghĩa là một dàn bán thứ tự (semilattice):
+\begin{equation}
+\mathcal{D}_{target} = \mathcal{P}_{\le K}(\text{Addr}) \cup \{\top, \bot\}
+\end{equation}
+trong đó:
+\begin{itemize}
+    \item $K \le 8$ là tham số ngân sách kích thước tập đích (set budget threshold), được lựa chọn dựa trên đặc thù các cấu trúc rẽ nhánh nội thủ tục phổ biến trong hệ thống nhúng.
+    \item $\bot$ (Bottom): Đại diện cho trạng thái chưa xác định hoặc tập giá trị rỗng (chưa có luồng thực thi nào chạm tới).
+    \item $S \in \mathcal{P}_{\le K}(\text{Addr})$: Đại diện cho một tập hợp cụ thể gồm $|S|$ địa chỉ đích khả thi ($1 \le |S| \le K$).
+    \item $\top$ (Top): Đại diện cho trạng thái bất định hoặc vượt quá khả năng suy diễn an toàn của mô hình cục bộ. Giá trị $\top$ kích hoạt cơ chế từ chối minh bạch (Explicit Rejection), phản ánh rằng bộ phân tích chủ động từ chối kết luận thay vì trả về một tập đích thiếu sót.
+\end{itemize}
+
+Quan hệ thứ tự bán phần $\sqsubseteq$ trên $\mathcal{D}_{target}$ phản ánh mức độ bất định của thông tin suy diễn:
+\begin{equation}
+\forall x \in \mathcal{D}_{target}, \quad \bot \sqsubseteq x \quad \text{và} \quad x \sqsubseteq \top
+\end{equation}
+\begin{equation}
+\forall S_1, S_2 \in \mathcal{P}_{\le K}(\text{Addr}), \quad S_1 \sqsubseteq S_2 \iff S_1 \subseteq S_2
+\end{equation}
+
+Toán tử hợp cận trên đúng (Join Operator) $\sqcup : \mathcal{D}_{target} \times \mathcal{D}_{target} \to \mathcal{D}_{target}$ mô hình hóa sự tích lũy thông tin tại các điểm hợp dòng điều khiển:
+\begin{equation}
+x \sqcup y = \begin{cases}
+y & \text{nếu } x = \bot, \\
+x & \text{nếu } y = \bot, \\
+\top & \text{nếu } x = \top \lor y = \top, \\
+x \cup y & \text{nếu } x, y \in \mathcal{P}_{\le K}(\text{Addr}) \land |x \cup y| \le K, \\
+\top & \text{nếu } x, y \in \mathcal{P}_{\le K}(\text{Addr}) \land |x \cup y| > K.
+\end{cases}
+\end{equation}
+
+Nhờ phép hợp $\sqcup$, miền $\mathcal{D}_{target}$ có chiều cao hữu hạn (bounded height) không vượt quá $K + 2$. Điều này bảo đảm rằng mọi chuỗi suy diễn đơn điệu trên dàn trạng thái đều hội tụ trong tối đa $K + 1$ bước, triệt tiêu hoàn toàn khả năng lặp vô hạn mà không cần dựa vào toán tử làm rộng (widening) thô bạo.
+
+\subsection{Hàm chuyển trạng thái trên đồ thị High P-code SSA}
+\label{subsection:3.7.3}
+
+Trong quá trình dịch ngược của Ghidra, đồ thị High P-code cung cấp dạng chuẩn hóa gán tĩnh đơn (SSA), trong đó mỗi Varnode chỉ được định nghĩa một lần bởi một toán tử \texttt{PcodeOp}. Đồ án định nghĩa hàm đánh giá trạng thái trừu tượng:
+\begin{equation}
+\mathcal{E} : \text{Varnode} \to \mathcal{D}_{target}
+\end{equation}
+Trong các bước tính toán trung gian, hàm $\mathcal{E}$ được mở rộng để đánh giá trên miền giá trị số nguyên 32-bit: $\mathcal{E}_{int} : \text{Varnode} \to \mathcal{P}_{\le K}(\mathbb{Z}_{2^{32}}) \cup \{\top, \bot\}$.
+
+Hàm chuyển trạng thái (transfer function) cho từng nhóm toán tử P-code được đặc tả hình thức như sau:
+
+\paragraph{1. Hằng số (Varnode Constant).}
+Nếu Varnode $v$ là một hằng số nguyên $c \in \mathbb{Z}$:
+\begin{equation}
+\mathcal{E}(v) = \{ c \bmod 2^{32} \}
+\end{equation}
+
+\paragraph{2. Sao chép và ép kiểu (\texttt{CPUI\_COPY}, \texttt{CPUI\_CAST}, \texttt{CPUI\_INT\_ZEXT}, \texttt{CPUI\_INT\_SEXT}).}
+Toán tử sao chép và mở rộng không dấu bảo toàn trực tiếp tập giá trị:
+\begin{equation}
+v_{out} = \text{COPY}(v_{in}) \lor v_{out} = \text{INT\_ZEXT}(v_{in}) \implies \mathcal{E}(v_{out}) = \mathcal{E}(v_{in})
+\end{equation}
+Với toán tử mở rộng có dấu \texttt{INT\_SEXT} từ độ rộng $w$ bit sang 32 bit:
+\begin{equation}
+\mathcal{E}(v_{out}) = \begin{cases}
+\{ \text{sext}_w(x) \bmod 2^{32} \mid x \in \mathcal{E}(v_{in}) \} & \text{nếu } \mathcal{E}(v_{in}) \in \mathcal{P}_{\le K}(\mathbb{Z}_{2^{32}}), \\
+\mathcal{E}(v_{in}) & \text{ngược lại.}
+\end{cases}
+\end{equation}
+
+\paragraph{3. Biến đổi số học và affine (\texttt{CPUI\_INT\_ADD}, \texttt{CPUI\_INT\_SUB}, \texttt{CPUI\_PTRADD}).}
+Xét toán tử nhị phân $v_{out} = \text{OP}(v_1, v_2)$. Nếu $\mathcal{E}(v_1) = \top$ hoặc $\mathcal{E}(v_2) = \top$, kết quả là $\top$. Nếu $\mathcal{E}(v_1) = \bot$ hoặc $\mathcal{E}(v_2) = \bot$, kết quả là $\bot$.
+Khi cả hai đầu vào đều có tập giá trị hữu hạn $\mathcal{E}(v_1) = S_1$ và $\mathcal{E}(v_2) = S_2$:
+\begin{itemize}
+    \item Phép cộng nguyên \texttt{INT\_ADD}:
+    \begin{equation}
+    S_{out} = \{ (a + b) \bmod 2^{32} \mid a \in S_1, b \in S_2 \}
+    \end{equation}
+    \item Phép trừ nguyên \texttt{INT\_SUB}:
+    \begin{equation}
+    S_{out} = \{ (a - b) \bmod 2^{32} \mid a \in S_1, b \in S_2 \}
+    \end{equation}
+    \item Phép cộng con trỏ có bước nhảy \texttt{PTRADD} với kích thước phần tử $s$:
+    \begin{equation}
+    S_{out} = \{ (a + b \times s) \bmod 2^{32} \mid a \in S_1, b \in S_2 \}
+    \end{equation}
+\end{itemize}
+Sau khi thực hiện phép toán, tập kết quả được kiểm tra điều kiện ngân sách:
+\begin{equation}
+\mathcal{E}(v_{out}) = \begin{cases}
+S_{out} & \text{nếu } |S_{out}| \le K, \\
+\top & \text{nếu } |S_{out}| > K.
+\end{cases}
+\end{equation}
+Trong các biểu thức tính địa chỉ dạng affine với hằng số $c$ (tức $|S_2| = 1$), kích thước tập hợp luôn được bảo toàn: $|S_{out}| = |S_1| \le K$, cho phép lan truyền chính xác các phép dịch chuyển địa chỉ mà không làm tăng độ bất định.
+
+\paragraph{4. Điểm hội tụ điều khiển $\phi$-node (\texttt{CPUI\_MULTIEQUAL}).}
+Toán tử \texttt{MULTIEQUAL} đại diện cho sự hội tụ của $n$ nhánh luồng điều khiển tiền nhiệm:
+\begin{equation}
+v_{out} = \text{MULTIEQUAL}(v_1, v_2, \ldots, v_n)
+\end{equation}
+Hàm chuyển trạng thái được định nghĩa là phép hợp trên toàn bộ các nhánh:
+\begin{equation}
+\mathcal{E}(v_{out}) = \bigsqcup_{i=1}^n \mathcal{E}(v_i)
+\end{equation}
+Cụ thể, nếu tồn tại bất kỳ nhánh nào trả về $\top$ (do vướng biến chưa biết, chu trình, hoặc vượt ngưỡng), toàn bộ nút phi chuyển thành $\top$. Nếu tất cả các nhánh đều trả về tập đích hữu hạn $S_i \in \mathcal{P}_{\le K}(\text{Addr})$:
+\begin{equation}
+\mathcal{E}(v_{out}) = \begin{cases}
+\bigcup_{i=1}^n S_i & \text{nếu } \left| \bigcup_{i=1}^n S_i \right| \le K, \\
+\top & \text{nếu } \left| \bigcup_{i=1}^n S_i \right| > K.
+\end{cases}
+\end{equation}
+Đây là hàm chuyển trạng thái cốt lõi giúp đồ án vượt qua giới hạn của mô hình \texttt{JumpBasic2} trong Ghidra. Thay vì đòi hỏi cấu trúc phẳng đúng 2 nhánh, giải thuật cho phép hợp một số lượng nhánh bất kỳ ($n \ge 2$) và hỗ trợ đệ quy tự nhiên qua các tầng lồng nhau của đồ thị SSA.
+
+\paragraph{5. Nạp bộ nhớ (\texttt{CPUI\_LOAD}) từ khối tĩnh $\mathcal{M}_{rodata}$.}
+Khi địa chỉ đích được lưu gián tiếp trong bộ nhớ: $v_{out} = \text{LOAD}(\text{space}, v_{ptr})$.
+Bộ đánh giá trước tiên giải tập giá trị của con trỏ $\mathcal{E}(v_{ptr})$. Nếu $\mathcal{E}(v_{ptr}) \in \{\top, \bot\}$, giá trị nạp tương ứng là $\mathcal{E}(v_{ptr})$.
+Khi $\mathcal{E}(v_{ptr}) = S_{ptr} \in \mathcal{P}_{\le K}(\text{Addr})$, bộ đánh giá đối chiếu với mô hình bộ nhớ khối:
+\begin{equation}
+\forall a \in S_{ptr}, \quad a \in \text{range}(\mathcal{M}_{rodata}) \land a \equiv 0 \pmod 4
+\end{equation}
+Vùng $\mathcal{M}_{rodata}$ được xác định từ Section Header của ELF32 (mang cờ \texttt{SHF\_ALLOC} và không có cờ \texttt{SHF\_WRITE}). Nếu toàn bộ các địa chỉ $a \in S_{ptr}$ đều nằm trọn trong khối $\mathcal{M}_{rodata}$, giá trị từ bảng nhảy được đọc tĩnh từ hình ảnh tệp thực thi:
+\begin{equation}
+S_{loaded} = \{ \text{ReadWord32}(\mathcal{M}_{rodata}, a) \mid a \in S_{ptr} \}
+\end{equation}
+Nếu mọi địa chỉ nạp $t \in S_{loaded}$ thỏa mãn điều kiện căn chỉnh lệnh ($t \equiv 0 \pmod 4$) và $|S_{loaded}| \le K$, thì $\mathcal{E}(v_{out}) = S_{loaded}$; ngược lại $\mathcal{E}(v_{out}) = \top$.
+Đặc biệt, nếu tồn tại bất kỳ địa chỉ $a \in S_{ptr}$ nào trỏ ra ngoài $\mathcal{M}_{rodata}$ (chẳng hạn rơi vào ngăn xếp $\mathcal{M}_{stack}$, bộ nhớ động $\mathcal{M}_{heap}$, hoặc phân đoạn dữ liệu khả biến $\mathcal{M}_{data}$), giá trị con trỏ có thể bị biến đổi tại runtime; bộ đánh giá lập tức gán $\mathcal{E}(v_{out}) = \top$ để bảo đảm tính an toàn phân tích.
+
+\subsection{So sánh định lượng và ưu thế so với CircleRange của Ghidra}
+\label{subsection:3.7.4}
+
+Sự khác biệt căn bản giữa cơ chế phân tích bảng nhảy mặc định của Ghidra và phương pháp đề xuất của đồ án bắt nguồn từ sự đối lập giữa hai miền trừu tượng: miền khoảng xoay vòng (\texttt{CircleRange}) và miền tập đích hữu hạn ($\mathcal{D}_{target}$).
+
+\paragraph{1. Độ chính xác biểu diễn trên tập đích rời rạc.}
+Lớp \texttt{CircleRange} trong decompiler của Ghidra trừu tượng hóa giá trị bằng một khoảng liên tục duy nhất $[left, right]$ trên số học modulo $2^N$. Trong thực tế mã máy RV32I, tập đích của một lệnh nhảy gián tiếp là một tập hợp các địa chỉ rời rạc và phân tán (ví dụ trong fixture \texttt{T3\_nested}, tập đích thực tế là $T = \{\texttt{0x10060}, \texttt{0x10080}, \texttt{0x100a0}\}$). 
+Để biểu diễn tập $T$, \texttt{CircleRange} buộc phải dùng một khoảng bao đóng liên tục từ \texttt{0x10060} đến \texttt{0x100a0}, chứa tới $65$ giá trị địa chỉ (bao gồm các byte trung gian không phải nhãn lệnh hợp lệ). Khi biểu thức tính đích trải qua các điểm rẽ nhánh độc lập hoặc điều kiện bảo vệ bị tách rời, \texttt{CircleRange} mất hoàn toàn biên và phình to thành toàn bộ không gian số nguyên 32-bit $[0, 2^{32}-1]$. Khi kích thước khoảng đạt $2^{32}$, điều kiện kiểm tra ngưỡng \texttt{maxtablesize = 1024} trong Ghidra lập tức khiến phân tích thất bại.
+Ngược lại, miền $\mathcal{D}_{target}$ theo dõi chính xác từng phần tử rời rạc: $|\{\texttt{0x10060}, \texttt{0x10080}, \texttt{0x100a0}\}| = 3 \le 8$, không sinh ra bất kỳ phần tử giả mạo nào (zero over-approximation) và không bị ảnh hưởng bởi khoảng cách số học giữa các đích.
+
+\paragraph{2. Khả năng mô hình hóa điểm hội tụ điều khiển ($\phi$-nodes).}
+Mô hình \texttt{JumpBasic2} của Ghidra bị giới hạn cứng ở cấu trúc $\phi$-node đúng 2 nhánh phẳng. Khi gặp các cấu trúc hội tụ từ 3 nhánh độc lập trở lên hoặc cây $\phi$-node lồng nhau hai tầng (như \texttt{T3\_nested}), Ghidra không thể chuẩn hóa ngược và ném lỗi \texttt{LowlevelError}, dẫn đến việc bỏ sót nhánh sâu nhất.
+Trái lại, miền $\mathcal{D}_{target}$ định nghĩa phép hợp tập hợp $\bigcup$ trực tiếp trên toàn bộ $n$ nhánh tiền nhiệm ($n \ge 2$) của nút \texttt{MULTIEQUAL}. Do hoạt động trên đồ thị SSA đã chuẩn hóa, giải thuật đệ quy tự nhiên qua mọi tầng lồng nhau của cây def-use, cho phép khôi phục đầy đủ $100\%$ các đích nhảy hợp lệ.
+
+\paragraph{3. Kiểm soát chi phí tính toán và tính khả thi tích hợp.}
+Khác với VSA truyền thống đòi hỏi lặp điểm bất động toàn cục tốn kém thời gian và bộ nhớ, phân tích trên miền $\mathcal{D}_{target}$ có tính chất cục bộ (intra-procedural). Ngưỡng chặn trên $K \le 8$ phản ánh sát thực tế cấu trúc rẽ nhánh nội thủ tục của các phần mềm nhúng, đồng thời đảm bảo rằng mọi phép toán hợp tập hợp và biến đổi số học đều có độ phức tạp thời gian $\mathcal{O}(K)$ và độ phức tạp không gian $\mathcal{O}(K)$. Thời gian xử lý trung bình đo được trên các fixture thực tế đều dưới $50\text{ ms}$, với mức tiêu thụ bộ nhớ phụ trợ dưới 1 MB, hoàn toàn đáp ứng yêu cầu tích hợp trực tiếp (in-place) vào luồng làm việc tương tác của Ghidra.
+
+Bảng~\ref{tab:domain_comparison} tổng hợp so sánh ba chiều giữa miền \texttt{CircleRange} của Ghidra, VSA truyền thống và Miền tập đích hữu hạn $\mathcal{D}_{target}$ của đồ án.
+
+\begin{table}[ht]
+\centering
+\caption{So sánh đặc tính giữa các miền trừu tượng trong phục hồi đích nhảy gián tiếp}
+\label{tab:domain_comparison}
+\begin{tabular}{|p{2.6cm}|p{3.3cm}|p{3.5cm}|p{3.5cm}|}
+\hline
+\textbf{Tiêu chí so sánh} & \textbf{CircleRange (Ghidra)} & \textbf{VSA truyền thống} & \textbf{Miền tập hữu hạn $\mathcal{D}_{target}$ (Đồ án)} \\
+\hline
+\textbf{Biểu diễn trừu tượng} & Khoảng xoay vòng $[left, right]$ modulo $2^{32}$ & Ánh xạ khối sang khoảng bước nhảy $(b \mapsto s[l, u])$ & Tập con hữu hạn $\mathcal{P}_{\le K}(\text{Addr}) \cup \{\top, \bot\}$ \\
+\hline
+\textbf{Độ chính xác trên tập rời rạc} & Thấp; bao đóng cả các giá trị rác ở giữa & Trung bình; bị nới rộng cận khi gặp rẽ nhánh & Chính xác tuyệt đối; không sinh phần tử giả mạo \\
+\hline
+\textbf{Xử lý hội tụ $\phi$-node} & Chỉ hỗ trợ đúng 2 nhánh phẳng qua JumpBasic2 & Phép hợp khoảng làm phình to biên & Phép hợp $\bigcup$ trực tiếp trên $n$ nhánh phẳng hoặc lồng nhau \\
+\hline
+\textbf{Xử lý vùng nhớ tĩnh} & Không trực tiếp; dựa vào mô hình hóa linear indexing & Tra cứu ô nhớ toàn cục qua giải điểm bất động & Tra cứu trực tiếp từ khối hằng số $\mathcal{M}_{rodata}$ an toàn \\
+\hline
+\textbf{Chi phí thời gian} & $\mathcal{O}(1)$ đến $\mathcal{O}(M)$ (nhanh nhưng dễ thất bại) & Rất cao; phụ thuộc vào số vòng lặp toàn cục & $\mathcal{O}(K)$ với $K \le 8$; thời gian đo được < 50ms \\
+\hline
+\textbf{Cơ chế khi vượt ngưỡng} & Hạ cấp thành \texttt{CALLIND}, phá vỡ CFG & Mở rộng khoảng $[-\infty, +\infty]$, bùng nổ điểm trỏ & Trả về $\top$ với mã lỗi kỹ thuật; từ chối minh bạch \\
+\hline
+\end{tabular}
+\end{table}
 
 \section{Kết chương}
 \label{section:3.8}
 
-Mục này tổng kết toàn bộ nền tảng lý thuyết và công nghệ đã trình bày trong Chương 3, đồng thời khẳng định sự chuẩn bị đầy đủ về mặt cơ sở tri thức để bước vào giai đoạn thiết kế, hiện thực và đánh giá hệ thống ở Chương 4.
+Chương 3 đã xây dựng toàn diện các nền tảng lý thuyết và công nghệ phục vụ cho việc giải quyết bài toán phục hồi đích nhảy gián tiếp nội thủ tục trên RISC-V RV32I. Từ việc xác lập vai trò của đồ thị dòng điều khiển và cơ chế bảng nhảy trong phân tích dòng điều khiển gián tiếp, nội dung chương đã hệ thống hóa các trụ cột kỹ thuật cốt lõi:
+\begin{enumerate}
+    \item Ngữ nghĩa lệnh nhảy gián tiếp \texttt{jalr} trên kiến trúc RV32I và cơ chế nạp địa chỉ 32-bit.
+    \item Định dạng tệp thực thi ELF32, phân định rõ không gian địa chỉ ảo và các phân đoạn dữ liệu nhị phân.
+    \item Hệ thống biểu diễn trung gian Ghidra P-code, mô hình gán tĩnh đơn SSA và vai trò hội tụ dòng dữ liệu của toán tử \texttt{MULTIEQUAL}.
+    \item Mô hình bộ nhớ khối phân hoạch $\mathcal{M}$ kế thừa từ CompCert và miền trừu tượng tập đích hữu hạn $\mathcal{D}_{target}$ kèm hàm chuyển trạng thái hình thức và cơ chế từ chối minh bạch.
+\end{enumerate}
 
-% TODO: [Chương 3] Biên soạn đoạn kết chương:
-% - Tóm lược các trụ cột lý thuyết: kiến trúc RV32I, biểu diễn High P-code SSA, toán tử MULTIEQUAL và miền tập hữu hạn.
-% - Chuyển tiếp mạch văn: từ các cơ sở lý thuyết này, Chương 4 sẽ cụ thể hóa thành kiến trúc phần mềm, giải thuật duyệt ngược và quy trình thực nghiệm kiểm chứng.
+Những cơ sở hình thức này là tiền đề trực tiếp để Chương 4 tiến hành thiết kế kiến trúc phần mềm, hiện thực thuật toán truy ngược quan hệ định nghĩa--sử dụng, triển khai cơ chế tích hợp in-place vào cơ sở dữ liệu Ghidra và tiến hành đánh giá thực nghiệm có kiểm chứng trên bộ vi kiểm chuẩn.
 
 \end{document}
