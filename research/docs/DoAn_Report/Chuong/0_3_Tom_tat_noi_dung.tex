@@ -5,12 +5,16 @@
     \Large{\textbf{TÓM TẮT NỘI DUNG ĐỒ ÁN}}\\
 \end{center}
 \vspace{1cm}
-Sinh viên viết tóm tắt ĐATN của mình trong mục này, với 200 đến 350 từ. Theo trình tự, các nội dung tóm tắt cần có: (i) Giới thiệu vấn đề (tại sao có vấn đề đó, hiện tại được giải quyết chưa, có những hướng tiếp cận nào, các hướng này giải quyết như thế nào, hạn chế là gì), (ii) Hướng tiếp cận sinh viên lựa chọn là gì, vì sao chọn hướng đó, (iii) Tổng quan giải pháp của sinh viên theo hướng tiếp cận đã chọn, và (iv) Đóng góp chính của ĐATN là gì, kết quả đạt được sau cùng là gì. Sinh viên cần viết thành đoạn văn, không được viết ý hoặc gạch đầu dòng.
+Đồ án tốt nghiệp tập trung giải quyết bài toán phục hồi đích nhảy gián tiếp cục bộ trên kiến trúc tập lệnh RISC-V RV32I trong khuôn khổ phân tích nhị phân và dịch ngược với Ghidra. Trong các công cụ dịch ngược hiện nay, dòng điều khiển gián tiếp (toán tử \texttt{BRANCHIND}) thường được xử lý bằng các thuật toán khớp mẫu đại số tuyến tính như \texttt{JumpBasic} hoặc lần ngược cấu trúc hạn chế trong \texttt{JumpBasic2}. Khi đối mặt với các cấu trúc rẽ nhánh lồng nhau hoặc đa nhánh phức tạp, lớp trừu tượng khoảng modulo \texttt{CircleRange} của Ghidra dễ bị suy biến khoảng giá trị, đồng thời ràng buộc nghiêm ngặt hai nhánh đầu vào (\texttt{numInput() != 2}) dẫn đến thất bại trong việc khôi phục bảng nhảy. Khi đó, decompiler hạ cấp sai lệch lệnh nhảy gián tiếp thành lời gọi hàm (\textit{Treating indirect jump as call}), làm phân mảnh đồ thị dòng điều khiển (CFG) và phát sinh các cảnh báo lỗi nghiêm trọng trong mã giả C.
+
+Để khắc phục khoảng trống kỹ thuật này, đồ án đề xuất hướng tiếp cận phân tích tập giá trị ngược cục bộ (BPA-Lite) trên biểu diễn High P-code dạng gán tĩnh đơn (SSA). Khác với các mô hình xấp xỉ khoảng liên tục, giải pháp kế thừa nguyên lý mô hình bộ nhớ khối phân hoạch và theo dõi tập rời rạc các con trỏ mã hữu hạn (với ngưỡng cận an toàn $K=8$) tại các nút toán tử $\phi$ (\texttt{MULTIEQUAL}). Giải pháp tích hợp cơ chế chốt chặn căn chỉnh chỉ lệnh phần cứng, kiểm tra phân đoạn thực thi tĩnh ELF32, cùng chính sách từ chối an toàn (Fail-Safe) với các mã trạng thái minh bạch. Đồng thời, đồ án thiết lập quy trình can thiệp tại chỗ (\textit{in-place override}) thông qua kịch bản mở rộng Java, thiết lập tham chiếu \texttt{COMPUTED\_JUMP}, ghi đè \texttt{JumpTable}, tái đồng bộ thân hàm và kích hoạt dịch ngược hai lượt để khôi phục cấu trúc \texttt{switch-case} tường minh.
+
+Kết quả thực nghiệm trên bộ vi kiểm chuẩn RV32I 12 ca kiểm thử với tập chân lý mặt đất độc lập chứng minh giải pháp giải quyết triệt để phản ví dụ kinh điển \texttt{T3\_nested} (phục hồi trọn vẹn 3/3 đích so với 2/3 của Ghidra mặc định), đạt độ thu hồi đích $100\%$ ($26/26$ đích), độ chính xác tuyệt đối $100\%$ và độ trễ phản hồi tương tác chỉ từ $2$ đến $8$ mili-giây. Đóng góp của đề tài cung cấp một giải pháp bổ cứu thực tiễn cho Ghidra và đặt nền móng phương pháp luận vững chắc cho việc bảo vệ tính toàn vẹn CFG nội thủ tục.
+
 \begin{flushright}
 Sinh viên thực hiện\\
-\begin{tabular}{@{}c@{}}
-\textit{(Ký và ghi rõ họ tên)}
-\end{tabular}
+\vspace{1.5cm}
+\textbf{NGUYỄN VĂN A}
 \end{flushright}
 
 \end{document}
