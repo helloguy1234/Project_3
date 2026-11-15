@@ -73,7 +73,7 @@ class FiniteSetArtifact(unittest.TestCase):
         memory = {0x11000: 0x10060}
         res = evaluate(graph, memory=memory)
         self.assertEqual(res['status'], 'REFUSED')
-        self.assertEqual(res['reason'], 'RV32I_ALIGNMENT')
+        self.assertEqual(res['reason'], 'RV32_ALIGNMENT')
 
     def test_load_set_limit_refusal(self):
         # Set limit k=1 on multi-target load
@@ -101,6 +101,95 @@ class FiniteSetArtifact(unittest.TestCase):
         mem_unsafe = {'rodata': {'start': 0x11000, 'bytes': b'\x00' * 0x100},
                       'data': {'start': 0x12000, 'end': 0x13000}}
         self.assertEqual(evaluate(graph_unsafe, memory=mem_unsafe)['reason'], 'UNSAFE_MEMORY_LOAD')
+
+    def test_rv32c_alignment_support(self):
+        # 0x10062 is a 2-byte aligned RV32C address, not 4-byte aligned
+        graph = {'root': 2, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': str(0x10060)},
+            {'id': 1, 'size': 4, 'constant': '2'},
+            {'id': 2, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 1]}]}
+
+        # 2-byte alignment explicitly passed -> passes
+        res_2 = evaluate(graph, alignment=2)
+        self.assertEqual(res_2['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_2['targets'], ['0x10062'])
+
+        # 2-byte alignment via graph attribute -> passes
+        graph_rvc = dict(graph, alignment=2)
+        res_graph = evaluate(graph_rvc)
+        self.assertEqual(res_graph['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_graph['targets'], ['0x10062'])
+
+        # 4-byte alignment (default or explicit) -> fails for 0x10062
+        res_4 = evaluate(graph, alignment=4)
+        self.assertEqual(res_4['status'], 'REFUSED')
+        self.assertEqual(res_4['reason'], 'RV32_ALIGNMENT')
+        self.assertEqual(evaluate(graph)['reason'], 'RV32_ALIGNMENT')
+
+        # Odd address (0x10063) fails for both 2-byte and 4-byte alignment
+        graph_odd = {'root': 2, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': str(0x10060)},
+            {'id': 1, 'size': 4, 'constant': '3'},
+            {'id': 2, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 1]}]}
+        res_odd_2 = evaluate(graph_odd, alignment=2)
+        self.assertEqual(res_odd_2['status'], 'REFUSED')
+        self.assertEqual(res_odd_2['reason'], 'RV32_ALIGNMENT')
+        res_odd_4 = evaluate(graph_odd, alignment=4)
+        self.assertEqual(res_odd_4['status'], 'REFUSED')
+        self.assertEqual(res_odd_4['reason'], 'RV32_ALIGNMENT')
+
+    def test_int_notequal_transfer_function(self):
+        # Test INT_NOTEQUAL boolean evaluation: (a != b) -> 1 if true, 0 if false
+        # Multiplied by 4 and added to 0x10060 to produce valid aligned targets:
+        # For inputs 0 and 1 compared to 0:
+        # 0 != 0 -> 0 -> target 0x10060
+        # 1 != 0 -> 1 -> target 0x10064
+        graph = {'root': 8, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': '0'},
+            {'id': 1, 'size': 4, 'constant': '1'},
+            {'id': 2, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [0, 1]},
+            {'id': 3, 'size': 4, 'constant': '0'},
+            {'id': 4, 'size': 1, 'opcode': 'INT_NOTEQUAL', 'inputs': [2, 3]},
+            {'id': 5, 'size': 4, 'constant': '4'},
+            {'id': 6, 'size': 4, 'opcode': 'INT_MULT', 'inputs': [4, 5]},
+            {'id': 7, 'size': 4, 'constant': str(0x10060)},
+            {'id': 8, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [7, 6]}]}
+        res = evaluate(graph)
+        self.assertEqual(res['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res['targets'], ['0x10060', '0x10064'])
+
+        # Deterministic single comparison: 10 != 20 -> 1 -> 0x10060 + 1 * 4 = 0x10064
+        graph_true = {'root': 6, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': '10'},
+            {'id': 1, 'size': 4, 'constant': '20'},
+            {'id': 2, 'size': 1, 'opcode': 'INT_NOTEQUAL', 'inputs': [0, 1]},
+            {'id': 3, 'size': 4, 'constant': '4'},
+            {'id': 4, 'size': 4, 'opcode': 'INT_MULT', 'inputs': [2, 3]},
+            {'id': 5, 'size': 4, 'constant': str(0x10060)},
+            {'id': 6, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [5, 4]}]}
+        self.assertEqual(evaluate(graph_true)['targets'], ['0x10064'])
+
+        # Deterministic single comparison: 10 != 10 -> 0 -> 0x10060 + 0 * 4 = 0x10060
+        graph_false = {'root': 6, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': '10'},
+            {'id': 1, 'size': 4, 'constant': '10'},
+            {'id': 2, 'size': 1, 'opcode': 'INT_NOTEQUAL', 'inputs': [0, 1]},
+            {'id': 3, 'size': 4, 'constant': '4'},
+            {'id': 4, 'size': 4, 'opcode': 'INT_MULT', 'inputs': [2, 3]},
+            {'id': 5, 'size': 4, 'constant': str(0x10060)},
+            {'id': 6, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [5, 4]}]}
+        self.assertEqual(evaluate(graph_false)['targets'], ['0x10060'])
+
+        # Also verify INT_EQUAL: 10 == 10 -> 1 -> 0x10064
+        graph_eq = {'root': 6, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': '10'},
+            {'id': 1, 'size': 4, 'constant': '10'},
+            {'id': 2, 'size': 1, 'opcode': 'INT_EQUAL', 'inputs': [0, 1]},
+            {'id': 3, 'size': 4, 'constant': '4'},
+            {'id': 4, 'size': 4, 'opcode': 'INT_MULT', 'inputs': [2, 3]},
+            {'id': 5, 'size': 4, 'constant': str(0x10060)},
+            {'id': 6, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [5, 4]}]}
+        self.assertEqual(evaluate(graph_eq)['targets'], ['0x10064'])
 
 
 if __name__ == '__main__':

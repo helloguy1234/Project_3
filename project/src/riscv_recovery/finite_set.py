@@ -91,9 +91,9 @@ class BlockMemory:
                 return True
         return False
 
-    def read_word(self, addr):
-        if addr % 4 != 0:
-            raise Refuse("RV32I_ALIGNMENT")
+    def read_word(self, addr, alignment=4):
+        if addr % alignment != 0:
+            raise Refuse("RV32_ALIGNMENT")
         if self.is_writable(addr):
             raise Refuse("UNSAFE_MEMORY_LOAD")
         if addr in self.words:
@@ -130,9 +130,18 @@ def _discover_elf_memory(program_name):
 RAM_STORAGE_RE = re.compile(r'\(ram,\s*(0x[0-9a-fA-F]+|\d+),\s*(\d+)\)')
 
 
-def evaluate(graph, k=8, budget=200, max_depth=100, memory=None):
+def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None):
     if k < 1 or budget < 1 or max_depth < 1:
         raise ValueError("k, budget and max_depth must be positive")
+
+    if alignment is not None:
+        req_align = alignment
+    elif "alignment" in graph:
+        req_align = int(graph["alignment"])
+    elif graph.get("rvc") or graph.get("is_rvc"):
+        req_align = 2
+    else:
+        req_align = 4
 
     if isinstance(memory, BlockMemory):
         block_model = memory
@@ -173,7 +182,7 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None):
                 m = RAM_STORAGE_RE.match(storage)
                 if m:
                     addr = int(m.group(1), 0)
-                    val = block_model.read_word(addr)
+                    val = block_model.read_word(addr, alignment=req_align)
                     values = {val & mask}
                 else:
                     raise Refuse("UNSUPPORTED_INPUT")
@@ -183,6 +192,7 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None):
                     "INT_ADD", "INT_SUB", "INT_MULT", "INT_AND", "INT_OR", "INT_XOR",
                     "INT_LEFT", "INT_RIGHT", "INT_SRIGHT",
                     "INT_ZEXT", "INT_SEXT",
+                    "INT_NOTEQUAL", "INT_EQUAL",
                     "PTRADD", "PTRSUB",
                     "LOAD"
                 }
@@ -206,7 +216,7 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None):
                     ptr_addrs = args[ptr_idx]
                     values = set()
                     for ptr_addr in ptr_addrs:
-                        val = block_model.read_word(ptr_addr)
+                        val = block_model.read_word(ptr_addr, alignment=req_align)
                         values.add(val & mask)
                         if len(values) > k:
                             raise Refuse("SET_LIMIT")
@@ -235,6 +245,10 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None):
                         elif op == "INT_SRIGHT":
                             signed = a - (1 << width) if a & (1 << (width - 1)) else a
                             v = signed >> min(b, width)
+                        elif op == "INT_NOTEQUAL":
+                            v = 1 if a != b else 0
+                        elif op == "INT_EQUAL":
+                            v = 1 if a == b else 0
                         values.add(v & mask)
                         if len(values) > k:
                             raise Refuse("SET_LIMIT")
@@ -249,8 +263,8 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None):
 
     try:
         result = visit(graph["root"])
-        if any(v % 4 for v in result):
-            raise Refuse("RV32I_ALIGNMENT")
+        if any(v % req_align != 0 for v in result):
+            raise Refuse("RV32_ALIGNMENT")
         return {"status": "FINITE_UNDER_MODEL", "targets": [hex(v) for v in sorted(result)], "visited": visits}
     except Refuse as exc:
         return {"status": "REFUSED", "reason": str(exc), "targets": [], "visited": visits}

@@ -92,9 +92,11 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
 
             try {
                 Set<Long> rawResult = visit(root, 0);
+                int minAlignment = currentProgram.getLanguage().getLanguageDescription().getInstructionAlignment();
+                int requiredAlignment = (minAlignment <= 2) ? 2 : 4;
                 for (long val : rawResult) {
-                    if ((val % 4) != 0) {
-                        throw new RefuseException("RV32I_ALIGNMENT");
+                    if ((val % requiredAlignment) != 0) {
+                        throw new RefuseException("RV32_ALIGNMENT");
                     }
                 }
                 List<Long> sortedTargets = new ArrayList<>(rawResult);
@@ -106,8 +108,10 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         }
 
         private long readWord(long addr) {
-            if ((addr % 4) != 0) {
-                throw new RefuseException("RV32I_ALIGNMENT");
+            int minAlignment = currentProgram.getLanguage().getLanguageDescription().getInstructionAlignment();
+            int requiredAlignment = (minAlignment <= 2) ? 2 : 4;
+            if ((addr % requiredAlignment) != 0) {
+                throw new RefuseException("RV32_ALIGNMENT");
             }
             Address ghidraAddr = toAddr(addr);
             Memory mem = currentProgram.getMemory();
@@ -175,6 +179,8 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                     case PcodeOp.INT_LEFT:
                     case PcodeOp.INT_RIGHT:
                     case PcodeOp.INT_SRIGHT:
+                    case PcodeOp.INT_NOTEQUAL:
+                    case PcodeOp.INT_EQUAL:
                     case PcodeOp.PTRADD:
                     case PcodeOp.PTRSUB:
                     case PcodeOp.LOAD:
@@ -256,6 +262,12 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                                     break;
                                 case PcodeOp.INT_XOR:
                                     v = a ^ b;
+                                    break;
+                                case PcodeOp.INT_NOTEQUAL:
+                                    v = (a != b) ? 1L : 0L;
+                                    break;
+                                case PcodeOp.INT_EQUAL:
+                                    v = (a == b) ? 1L : 0L;
                                     break;
                                 case PcodeOp.INT_LEFT:
                                     v = (b >= width) ? 0L : (a << (int) b);
