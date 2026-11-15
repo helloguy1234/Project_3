@@ -57,12 +57,12 @@ Bên cạnh những kết quả nổi bật, giải pháp đề xuất vẫn t�
 
 Để khắc phục các hạn chế nêu trên và nâng cao tính ứng dụng thực tiễn của giải pháp, các định hướng nghiên cứu và hoàn thiện tiếp theo được đề xuất bao gồm:
 
-\subsection{Hoàn thiện mô-đun mở rộng tích hợp vào quy trình Auto-Analysis của Ghidra}
+\subsection{Tích hợp ngầm tự động vào quy trình phân tích của AutoAnalysisManager}
 \label{subsection:6.2.1}
 
-Hiện tại, giải pháp đã được chứng minh tính khả thi thông qua mô hình prototype và kịch bản can thiệp. Hướng phát triển ưu tiên là đóng gói toàn bộ thuật toán thành một mô-đun mở rộng (Extension Plugin) hoàn chỉnh viết bằng Java, đăng ký trực tiếp vào hệ thống phân tích tự động (\texttt{AutoAnalysisManager}) của Ghidra.
+Hiện tại, giải pháp đã được hiện thực hóa hoàn chỉnh bằng Java dưới dạng kịch bản mở rộng \texttt{RV32IBPARecoveryPlugin} (kế thừa \texttt{GhidraScript}), cho phép vận hành tương tác trên giao diện Ghidra GUI cũng như thực thi tự động hàng loạt trong môi trường dòng lệnh không đầu (\texttt{analyzeHeadless}) thông qua tham số \texttt{-postScript}. 
 
-Khi được tích hợp vào đường ống phân tích chuẩn, plugin sẽ tự động kích hoạt sau lượt phân tích dòng điều khiển cơ sở. Mọi vị trí nhảy gián tiếp bị decompiler bỏ sót hoặc giáng cấp sẽ được tự động nhận diện, giải quyết và ghi đè kết quả mà không đòi hỏi sự can thiệp thủ công từ người dùng, mang lại trải nghiệm liền mạch trong giao diện đồ họa Ghidra GUI cũng như trong môi trường thực thi dòng lệnh không đầu (Headless Analyzer).
+Hướng phát triển tiếp theo là tái cấu trúc kịch bản thành một mô-đun phân tích ngầm (kế thừa \texttt{AbstractAnalyzer}) đăng ký trực tiếp vào hệ thống điều phối phân tích tự động (\texttt{AutoAnalysisManager}) của Ghidra. Việc chuyển đổi từ kịch bản bổ cứu độc lập (standalone post-script pass) sang bộ phân tích ngầm tự động trong pipeline đòi hỏi giải quyết bài toán đồng bộ hóa đa luồng (multi-threaded worker synchronization) và chống xung đột khóa giao tác (transaction lock contention) trên cơ sở dữ liệu \texttt{ProgramDB}. Khi hoàn thiện, bộ giải sẽ tự động kích hoạt ngay trong lượt phân tích cơ sở mà không cần bất kỳ bước khởi chạy bổ sung nào từ người dùng.
 
 \subsection{Mở rộng phân tích liên thủ tục}
 \label{subsection:6.2.2}

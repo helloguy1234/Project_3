@@ -54,7 +54,7 @@ Kiến trúc giải pháp được hiện thực hóa thông qua bốn mô-đun 
     \item \textbf{Mô-đun định vị (\texttt{IndirectJumpSite}):} Đóng gói ngữ cảnh phân tích tại vị trí lệnh nhảy, bao gồm địa chỉ ảo của chỉ lệnh trong bộ nhớ (\texttt{Address}), tham chiếu chỉ lệnh máy cấp thấp (\texttt{Instruction}), và đối tượng đại diện cho biểu thức đích trong SSA (\texttt{Varnode}).
     \item \textbf{Mô-đun bộ nhớ khối (\texttt{BlockMemory}):} Đọc cấu trúc Program Header và Section Header của tệp thực thi ELF32, phân hoạch không gian địa chỉ ảo thành các khối logic $\mathcal{M}_{code}, \mathcal{M}_{rodata}, \mathcal{M}_{data}$. Mô-đun này cung cấp giao diện \texttt{readWord(addr)} thực hiện nạp 4 byte dữ liệu little-endian, đồng thời kiểm tra nghiêm ngặt cờ thuộc tính phân đoạn để từ chối các truy xuất ngoài vùng chỉ đọc bất biến.
     \item \textbf{Bộ giải tập giá trị hữu hạn (\texttt{BPALiteSolver}):} Cài đặt giải thuật duyệt đồ thị ngược và hàm chuyển trạng thái trừu tượng trên dàn $\mathcal{D}_{target}$. Mô-đun quản lý bộ đếm nút duyệt (\texttt{visits}), ngăn xếp chu trình (\texttt{active set}), và bảng nhớ tạm (\texttt{cache map}) để bảo đảm hiệu năng tính toán.
-    \item \textbf{Mô-đun tích hợp Ghidra (\texttt{RV32IBPARecoveryPlugin}):} Điều phối vòng đời phân tích, quản lý giao tác cơ sở dữ liệu (\texttt{startTransaction} / \texttt{endTransaction}), giao tiếp với hệ thống quản lý tham chiếu (\texttt{ReferenceManager}) và decompiler interface của Ghidra.
+    \item \textbf{Kịch bản mở rộng tích hợp Ghidra (\texttt{RV32IBPARecoveryPlugin}):} Hiện thực hóa dưới dạng Ghidra Extension Script (kế thừa \texttt{GhidraScript}), điều phối vòng đời phân tích, quản lý giao tác cơ sở dữ liệu độc lập (\texttt{startTransaction} / \texttt{endTransaction}), giao tiếp với hệ thống quản lý tham chiếu (\texttt{ReferenceManager}) và decompiler interface của Ghidra. Kịch bản có thể kích hoạt theo yêu cầu trên giao diện đồ họa GUI hoặc chạy tự động hàng loạt qua công cụ dòng lệnh \texttt{analyzeHeadless} thông qua tham số \texttt{-postScript}.
 \end{itemize}
 
 \section{Xác định vị trí nhảy cần phân tích}
@@ -451,7 +451,7 @@ Bảng~\ref{tab:refusal_codes} tổng hợp danh mục các mã trạng thái t�
 \section{Tích hợp kết quả trở lại Ghidra}
 \label{section:4.7}
 
-Mục này trình bày giải pháp kỹ thuật nhằm chuyển giao các địa chỉ đích đã phục hồi trở lại cơ sở dữ liệu phân tích của Ghidra, đồng bộ hóa đồ thị dòng điều khiển và kích hoạt dịch ngược lại toàn diện.
+Mục này trình bày giải pháp kỹ thuật nhằm chuyển giao các địa chỉ đích đã phục hồi trở lại cơ sở dữ liệu phân tích của Ghidra, đồng bộ hóa đồ thị dòng điều khiển và kích hoạt dịch ngược lại toàn diện. Mô-đun tích hợp được hiện thực hóa dưới dạng một kịch bản mở rộng độc lập (\texttt{GhidraScript}), cho phép thực thi theo yêu cầu trên giao diện tương tác Ghidra GUI hoặc xử lý hàng loạt tự động trong môi trường dòng lệnh không đầu (\texttt{analyzeHeadless} thông qua tham số \texttt{-postScript}). Kiến trúc kịch bản mở rộng độc lập này được lựa chọn nhằm bảo đảm tính cô lập giao tác, tránh xung đột khóa ghi đa luồng trên cơ sở dữ liệu chương trình (\texttt{ProgramDB}) vốn thường gặp khi can thiệp trực tiếp vào quy trình phân tích nền tự động.
 
 \subsection{Giao tiếp tầng cơ sở dữ liệu và quản lý giao tác}
 \label{subsection:4.7.1}
@@ -470,7 +470,7 @@ try {
     currentProgram.endTransaction(txId, commit);
 }
 \end{lstlisting}
-Nếu có bất kỳ ngoại lệ nào phát sinh trong quá trình sửa đổi, giao tác sẽ được hủy bỏ hoàn toàn (\texttt{rollback}), bảo đảm cơ sở dữ liệu chương trình không bao giờ rơi vào trạng thái phân mảnh hoặc mâu thuẫn nội bộ.
+Nếu có bất kỳ ngoại lệ nào phát sinh trong quá trình sửa đổi, giao tác sẽ được hủy bỏ hoàn toàn (\texttt{rollback}), bảo đảm cơ sở dữ liệu chương trình không bao giờ rơi vào trạng thái phân mảnh hoặc mâu thuẫn nội bộ. Việc đóng gói trong giao tác độc lập của \texttt{GhidraScript} đảm bảo quyền ghi an toàn và nguyên tử, loại trừ rủi ro tranh chấp tài nguyên với các luồng phân tích ngầm khác.
 
 \subsection{Thiết lập tham chiếu luồng và ghi đè mô hình JumpTable}
 \label{subsection:4.7.2}
