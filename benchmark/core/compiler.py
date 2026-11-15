@@ -33,8 +33,9 @@ def validate_elf(path):
         raise BenchmarkError('INVALID_ELF', 'Expected ELF32 little-endian v1')
     typ, machine, version = struct.unpack_from('<HHI', data, 16)
     flags = struct.unpack_from('<I', data, 36)[0]
-    if (typ, machine, version) != (2, 243, 1) or flags != 0:
-        raise BenchmarkError('INVALID_ELF', 'Expected RV32I ET_EXEC with soft-float ABI, no compressed/other e_flags')
+    # Allow EF_RISCV_RVC = 0x0001 for compressed instructions while enforcing ET_EXEC and soft-float ABI
+    if (typ, machine, version) != (2, 243, 1) or (flags & ~0x0001) != 0:
+        raise BenchmarkError('INVALID_ELF', 'Expected RV32I/RV32C ET_EXEC with soft-float ABI, no compressed/other e_flags')
     phoff = struct.unpack_from('<I', data, 28)[0]
     size, count = struct.unpack_from('<HH', data, 42)
     if size != 32 or not count or phoff + size * count > len(data):

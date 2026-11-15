@@ -53,11 +53,14 @@ def validate(data, directory=None):
         raise ValueError('Finite ground truth requires explicit nonempty targets')
     if gt['kind'] == 'UNKNOWN' and targets:
         raise ValueError('UNKNOWN ground truth cannot carry a finite target list')
+    align = int(data.get('alignment', 2 if data.get('rvc') or data.get('is_rvc') or 'c' in str(data.get('isa', '')).lower() or 'rv32c' in str(data.get('arch', '')).lower() else 4))
+    if align not in (2, 4):
+        align = 4
     if gt['type'] == 'addresses':
         for target in targets:
             value = int(target, 0)
-            if value < 0 or value > 0xffffffff or value % 4:
-                raise ValueError('RV32I targets must be aligned 32-bit virtual addresses')
+            if value < 0 or value > 0xffffffff or value % align:
+                raise ValueError('RV32 targets must be aligned 32-bit virtual addresses')
     if data['kind'] == 'fixture' and (not data.get('fixture_id') or not re.fullmatch('[0-9a-f]{64}', data.get('binary_sha256', ''))):
         raise ValueError('Fixture requires fixture_id and binary_sha256')
     if data['kind'] == 'source' and source.suffix not in ('.c', '.s', '.S'):
@@ -66,8 +69,8 @@ def validate(data, directory=None):
         raise ValueError('site_type must be address or label')
     if data.get('site_type', 'address') == 'address':
         address = int(data['site'], 0)
-        if not 0 <= address <= 0xffffffff or address % 4:
-            raise ValueError('Site must be an aligned RV32I address')
+        if not 0 <= address <= 0xffffffff or address % align:
+            raise ValueError('Site must be an aligned RV32 address')
     if not data.get('compilers') or not set(data['compilers']) <= {'fixture', 'gcc', 'clang'}:
         raise ValueError('Select fixture, gcc or clang compilers')
     if data['kind'] == 'fixture' and data['compilers'] != ['fixture']:
