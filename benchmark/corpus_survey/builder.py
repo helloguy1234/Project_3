@@ -47,6 +47,7 @@ class BuildRecipe:
     extra_stub_c: str
     recipe_id: str | None = None
     sub_name: str | None = None
+    gcc_extra_cflags: list[str] | None = None
 
     @property
     def artifact_id(self) -> str:
@@ -399,10 +400,11 @@ def validate_elf_pair(
 
 
 _DEFAULT_ENTRY_STUB_C = """/* Auto-generated entry and weak syscall stubs outside corpus tree. */
+#include <stdio.h>
 __attribute__((weak)) int main(void) { return 0; }
-__attribute__((weak)) void * const stdin = 0;
-__attribute__((weak)) void * const stdout = 0;
-__attribute__((weak)) void * const stderr = 0;
+__attribute__((weak)) FILE * const stdin = 0;
+__attribute__((weak)) FILE * const stdout = 0;
+__attribute__((weak)) FILE * const stderr = 0;
 __attribute__((weak)) void _exit(int status) { (void)status; while (1) {} }
 __attribute__((weak)) void *_sbrk(long incr) { (void)incr; return (void *)-1; }
 __attribute__((weak)) int _close(int fd) { (void)fd; return -1; }
@@ -521,6 +523,9 @@ def build_cell(
         gen_inc_arg = to_tool_path(gen_inc_dir, allow_repo_rel=False)
         includes_arg = [gen_inc_arg, *[to_tool_path(inc) for inc in recipe.include_dirs]]
         label_prefix = f"build_{_safe_slug(recipe.artifact_id)}_{_safe_slug(cell.cell_id)}"
+        cc_extra_cflags = list(recipe.extra_cflags)
+        if cell.compiler != "clang" and recipe.gcc_extra_cflags:
+            cc_extra_cflags.extend(recipe.gcc_extra_cflags)
 
         obj_args: list[str] = []
         for idx, src in enumerate(recipe.c_files):
@@ -534,7 +539,7 @@ def build_cell(
                 obj_arg,
                 includes_arg,
                 recipe.defines,
-                recipe.extra_cflags,
+                cc_extra_cflags,
             )
             label = f"{label_prefix}_cc_{idx:03d}_{_safe_slug(Path(src).stem)}"
             _invoke_with_retry(tool_command(cfg, cc_argv), work_dir, label, timeout=timeout)
@@ -550,7 +555,7 @@ def build_cell(
             stub_obj_arg,
             includes_arg,
             recipe.defines,
-            recipe.extra_cflags,
+            cc_extra_cflags,
         )
         _invoke_with_retry(tool_command(cfg, stub_argv), work_dir, f"{label_prefix}_cc_stub", timeout=timeout)
 

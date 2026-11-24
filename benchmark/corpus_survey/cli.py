@@ -14,7 +14,7 @@ from benchmark.core.paths import ROOT
 from benchmark.core.storage import read_json, write_json
 from benchmark.core.toolchain import backend, wsl_path
 
-from .builder import BuildArtifact, _repo_dir_name_for, build_cell
+from .builder import _repo_dir_name_for, build_cell
 from .classifier import classify_site, extract_rodata_ranges, write_spot_check_sample
 from .dwarf_mapper import map_sites_with_dwarf
 from .fetcher import fetch_repos
@@ -76,19 +76,27 @@ def _load_jsonl_keyed(path: Path) -> dict[tuple[str, str], dict]:
 
 
 def _write_jsonl(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(row, ensure_ascii=False) for row in rows]
-    path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    temp.replace(path)
 
 
 def _load_build_artifacts(run_dir: Path) -> list[dict]:
     manifest_path = run_dir / "build_manifest.json"
+    status_path = run_dir / "build_status.jsonl"
+    if not manifest_path.is_file() and not status_path.is_file():
+        raise FileNotFoundError(f"Missing build_manifest.json and build_status.jsonl in {run_dir}")
+    merged: dict[tuple[str, str], dict] = {}
     if manifest_path.is_file():
         data = read_json(manifest_path)
-        return list(data.get("artifacts", []))
-    status_path = run_dir / "build_status.jsonl"
+        for item in data.get("artifacts") or []:
+            key = (str(item.get("artifact_id") or item["repo_id"]), str(item["cell_id"]))
+            merged[key] = item
     if status_path.is_file():
-        return list(_load_jsonl_keyed(status_path).values())
-    raise FileNotFoundError(f"Missing build_manifest.json and build_status.jsonl in {run_dir}")
+        merged.update(_load_jsonl_keyed(status_path))
+    return list(merged.values())
 
 
 def _artifact_parts(artifact_id: str) -> list[str]:
@@ -102,6 +110,123 @@ def _matches_filters(item: dict, repo_filter: set[str] | None, cell_filter: set[
     if cell_filter is not None and item.get("cell_id") not in cell_filter:
         return False
     return True
+
+
+def _union_ordered(*seqs: list[str]) -> list[str]:
+    merged: list[str] = []
+    seen: set[str] = set()
+    for seq in seqs:
+        for val in seq:
+            if val not in seen:
+                seen.add(val)
+                merged.append(val)
+    return merged
+
+
+def _run_build(
+    config: dict,
+    run_dir: Path,
+    corpus_root: Path,
+    run_id: str,
+    specs: list[RepoSpec],
+    matrix_arg: str | None,
+    configs_arg: str | None,
+    resume: bool,
+    partial_filter: bool = False,
+) -> tuple[dict, list[dict]]:
+    from . import SCHEMA_VERSION
+
+    run_dir.mkdir(parents=True, exist_ok=True)
+    build_status_path = run_dir / "build_status.jsonl"
+    manifest_path = run_dir / "build_manifest.json"
+
+    preserve_existing = resume or partial_filter
+    existing_builds: dict[tuple[str, str], dict] = {}
+    prior_manifest: dict = {}
+    if preserve_existing:
+        if manifest_path.is_file():
+            prior_manifest = read_json(manifest_path)
+            for item in prior_manifest.get("artifacts") or []:
+                key = (str(item.get("artifact_id") or item["repo_id"]), str(item["cell_id"]))
+                existing_builds[key] = item
+        existing_builds.update(_load_jsonl_keyed(build_status_path))
+
+    effective_matrix = matrix_arg or (prior_manifest.get("matrix") if preserve_existing else None) or "pilot"
+    cells = _select_cells(effective_matrix, configs_arg)
+    manifest_matrix = (
+        "full"
+        if effective_matrix == "full" or (preserve_existing and prior_manifest.get("matrix") == "full")
+        else effective_matrix
+    )
+
+    build_records: list[dict] = []
+
+    def _flush_manifest() -> dict:
+        all_artifacts = list(existing_builds.values()) if preserve_existing else build_records
+        if preserve_existing and existing_builds:
+            _write_jsonl(build_status_path, all_artifacts)
+        manifest_ok = sum(1 for item in all_artifacts if item.get("status") == "OK")
+        manifest_failed = len(all_artifacts) - manifest_ok
+        merged_repos = (
+            _union_ordered(
+                list(prior_manifest.get("repos") or []),
+                [str(item["repo_id"]) for item in all_artifacts if item.get("repo_id")],
+                [s.id for s in specs],
+            )
+            if preserve_existing
+            else [s.id for s in specs]
+        )
+        merged_cells = (
+            _union_ordered(
+                list(prior_manifest.get("cells") or []),
+                [str(item["cell_id"]) for item in all_artifacts if item.get("cell_id")],
+                [c.cell_id for c in cells],
+            )
+            if preserve_existing
+            else [c.cell_id for c in cells]
+        )
+        manifest_obj = {
+            "schema_version": SCHEMA_VERSION,
+            "run_id": run_id,
+            "matrix": manifest_matrix,
+            "repos": merged_repos,
+            "cells": merged_cells,
+            "summary": {
+                "total": len(all_artifacts),
+                "ok": manifest_ok,
+                "failed": manifest_failed,
+            },
+            "artifacts": all_artifacts,
+        }
+        write_json(manifest_path, manifest_obj)
+        return manifest_obj
+
+    manifest: dict = {}
+    try:
+        for spec in specs:
+            recipes = get_recipes(spec.id, corpus_root)
+            for recipe in recipes:
+                for cell in cells:
+                    key = (recipe.artifact_id, cell.cell_id)
+                    if resume and key in existing_builds:
+                        prev = existing_builds[key]
+                        dbg = prev.get("debug_elf")
+                        stp = prev.get("stripped_elf")
+                        if prev.get("status") == "OK" and dbg and stp and Path(dbg).is_file() and Path(stp).is_file():
+                            build_records.append(prev)
+                            continue
+                    art = build_cell(config, recipe, cell, corpus_root, run_dir)
+                    rec = art.to_dict()
+                    existing_builds[key] = rec
+                    build_records.append(rec)
+                    _write_jsonl(build_status_path, list(existing_builds.values()))
+    finally:
+        if existing_builds or build_records:
+            manifest = _flush_manifest()
+
+    if not manifest:
+        manifest = _flush_manifest()
+    return manifest, build_records
 
 
 def _run_scan(
@@ -122,11 +247,18 @@ def _run_scan(
         artifact_id = str(item.get("artifact_id") or item["repo_id"])
         cell_id = str(item["cell_id"])
         key = (artifact_id, cell_id)
+        current_text_sha256 = (item.get("check") or {}).get("text_sha256")
 
         if resume and key in existing:
             prev = existing[key]
             prev_json = prev.get("survey_json")
-            if prev.get("status") == "OK" and prev_json and Path(prev_json).is_file():
+            prev_sha = prev.get("text_sha256")
+            if (
+                prev.get("status") == "OK"
+                and prev_json
+                and Path(prev_json).is_file()
+                and (prev_sha is None or current_text_sha256 is None or prev_sha == current_text_sha256)
+            ):
                 selected_records.append(prev)
                 continue
 
@@ -139,6 +271,7 @@ def _run_scan(
                 "stripped_elf": item.get("stripped_elf"),
                 "status": f"SKIPPED_BUILD_{item.get('status', 'FAILED')}",
                 "survey_json": None,
+                "text_sha256": current_text_sha256,
                 "duration_sec": 0.0,
                 "error": item.get("error"),
             }
@@ -153,6 +286,7 @@ def _run_scan(
                 "stripped_elf": str(outcome.elf_path),
                 "status": outcome.status,
                 "survey_json": str(outcome.survey_json) if outcome.survey_json is not None else None,
+                "text_sha256": current_text_sha256,
                 "duration_sec": round(outcome.duration_sec, 3),
                 "error": outcome.error,
             }
@@ -166,6 +300,20 @@ def _run_scan(
     return selected_records, failed_count
 
 
+def _load_sites_grouped(sites_path: Path) -> dict[tuple[str, str], list[dict]]:
+    grouped: dict[tuple[str, str], list[dict]] = {}
+    if not sites_path.is_file():
+        return grouped
+    for raw in sites_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        row = json.loads(line)
+        key = (str(row.get("artifact_id") or row["repo_id"]), str(row["cell_id"]))
+        grouped.setdefault(key, []).append(row)
+    return grouped
+
+
 def _run_classify(
     config: dict,
     run_dir: Path,
@@ -173,6 +321,7 @@ def _run_classify(
     repo_filter: set[str] | None,
     cell_filter: set[str] | None,
     spot_check_max: int,
+    resume: bool = False,
 ) -> dict:
     build_items = _load_build_artifacts(run_dir)
     build_map = {
@@ -188,80 +337,143 @@ def _run_classify(
     corpus_root_resolved = corpus_root.resolve()
     corpus_root_arg = wsl_path(config, corpus_root_resolved) if use_wsl else str(corpus_root_resolved)
 
-    classified_sites: list[dict] = []
-    scanned_ok_pairs = 0
+    sites_path = run_dir / "sites.jsonl"
+    classify_status_path = run_dir / "classify_status.jsonl"
+    preserve_existing = resume or repo_filter is not None or cell_filter is not None
+    existing_classify = _load_jsonl_keyed(classify_status_path) if preserve_existing else {}
+    legacy_sites_by_key: dict[tuple[str, str], list[dict]] = {}
+    if preserve_existing and sites_path.is_file():
+        for k, rows in _load_sites_grouped(sites_path).items():
+            if k not in existing_classify:
+                legacy_sites_by_key[k] = rows
 
-    for scan_item in scan_items:
-        if not _matches_filters(scan_item, repo_filter, cell_filter):
-            continue
-        if scan_item.get("status") != "OK" or not scan_item.get("survey_json"):
-            continue
-        artifact_id = str(scan_item.get("artifact_id") or scan_item["repo_id"])
-        cell_id = str(scan_item["cell_id"])
-        build_item = build_map.get((artifact_id, cell_id))
-        if not build_item or not build_item.get("debug_elf") or not build_item.get("stripped_elf"):
-            continue
+    selected_ok_pairs = 0
 
-        survey_path = Path(scan_item["survey_json"])
-        debug_elf = Path(build_item["debug_elf"])
-        stripped_elf = Path(build_item["stripped_elf"])
-        survey_data = json.loads(survey_path.read_text(encoding="utf-8"))
-        raw_sites = survey_data.get("sites", [])
+    try:
+        for scan_item in scan_items:
+            if not _matches_filters(scan_item, repo_filter, cell_filter):
+                continue
+            if scan_item.get("status") != "OK" or not scan_item.get("survey_json"):
+                continue
+            artifact_id = str(scan_item.get("artifact_id") or scan_item["repo_id"])
+            cell_id = str(scan_item["cell_id"])
+            key = (artifact_id, cell_id)
+            build_item = build_map.get(key)
+            if not build_item or not build_item.get("debug_elf") or not build_item.get("stripped_elf"):
+                continue
 
-        repo_id = str(scan_item["repo_id"])
-        repo_dir_name = _repo_dir_name_for(repo_id)
-        corpus_repo_wsl = (
-            posixpath.join(corpus_root_arg, repo_dir_name)
-            if use_wsl
-            else str(corpus_root_resolved / repo_dir_name)
-        )
-        local_repo_dir = corpus_root_resolved / repo_dir_name
+            current_text_sha256 = (build_item.get("check") or {}).get("text_sha256")
+            if resume and key in existing_classify:
+                prev = existing_classify[key]
+                prev_sites = prev.get("sites_jsonl")
+                prev_sha = prev.get("text_sha256")
+                if (
+                    prev.get("status") == "OK"
+                    and prev_sites
+                    and Path(prev_sites).is_file()
+                    and prev.get("survey_json") == scan_item.get("survey_json")
+                    and (prev_sha is None or current_text_sha256 is None or prev_sha == current_text_sha256)
+                ):
+                    selected_ok_pairs += 1
+                    continue
 
-        mapped_sites = map_sites_with_dwarf(
-            config,
-            debug_elf,
-            raw_sites,
-            corpus_repo_wsl,
-            local_corpus_dir=local_repo_dir,
-        )
+            survey_path = Path(scan_item["survey_json"])
+            debug_elf = Path(build_item["debug_elf"])
+            stripped_elf = Path(build_item["stripped_elf"])
+            survey_data = json.loads(survey_path.read_text(encoding="utf-8"))
+            raw_sites = survey_data.get("sites", [])
 
-        elf_bytes = stripped_elf.read_bytes()
-        elf_memory = BlockMemory.from_elf_bytes(elf_bytes)
-        rodata_ranges = extract_rodata_ranges(elf_bytes)
-        is_rvc = bool((build_item.get("check") or {}).get("is_rvc", survey_data.get("alignment", 2) == 2))
-        alignment = 2 if is_rvc else 4
+            repo_id = str(scan_item["repo_id"])
+            repo_dir_name = _repo_dir_name_for(repo_id)
+            corpus_repo_wsl = (
+                posixpath.join(corpus_root_arg, repo_dir_name)
+                if use_wsl
+                else str(corpus_root_resolved / repo_dir_name)
+            )
+            local_repo_dir = corpus_root_resolved / repo_dir_name
 
-        for ms in mapped_sites:
-            enriched = {
-                **ms,
+            mapped_sites = map_sites_with_dwarf(
+                config,
+                debug_elf,
+                raw_sites,
+                corpus_repo_wsl,
+                local_corpus_dir=local_repo_dir,
+            )
+
+            elf_bytes = stripped_elf.read_bytes()
+            elf_memory = BlockMemory.from_elf_bytes(elf_bytes)
+            rodata_ranges = extract_rodata_ranges(elf_bytes)
+            is_rvc = bool((build_item.get("check") or {}).get("is_rvc", survey_data.get("alignment", 2) == 2))
+            alignment = 2 if is_rvc else 4
+
+            elf_classified: list[dict] = []
+            for ms in mapped_sites:
+                enriched = {
+                    **ms,
+                    "repo_id": repo_id,
+                    "recipe_id": build_item.get("recipe_id"),
+                    "artifact_id": artifact_id,
+                    "cell_id": cell_id,
+                    "is_rvc": is_rvc,
+                }
+                elf_classified.append(
+                    classify_site(enriched, elf_memory, alignment, rodata_ranges=rodata_ranges)
+                )
+
+            per_elf_sites_path = run_dir / "classify" / Path(*_artifact_parts(artifact_id)) / cell_id / "sites.jsonl"
+            _write_jsonl(per_elf_sites_path, elf_classified)
+
+            elf_corpus = [s for s in elf_classified if s.get("is_corpus_source")]
+            elf_dwarf_resolved = sum(1 for s in elf_corpus if s.get("source_file") and s.get("source_line"))
+            existing_classify[key] = {
                 "repo_id": repo_id,
                 "recipe_id": build_item.get("recipe_id"),
                 "artifact_id": artifact_id,
                 "cell_id": cell_id,
-                "is_rvc": is_rvc,
+                "status": "OK",
+                "sites_jsonl": str(per_elf_sites_path),
+                "survey_json": str(survey_path),
+                "text_sha256": current_text_sha256,
+                "total_sites": len(elf_classified),
+                "corpus_sites": len(elf_corpus),
+                "dwarf_resolved": elf_dwarf_resolved,
             }
-            classified_sites.append(
-                classify_site(enriched, elf_memory, alignment, rodata_ranges=rodata_ranges)
-            )
-        scanned_ok_pairs += 1
+            legacy_sites_by_key.pop(key, None)
+            _write_jsonl(classify_status_path, list(existing_classify.values()))
+            selected_ok_pairs += 1
+    finally:
+        merged_sites: list[dict] = []
+        for key, rec in existing_classify.items():
+            per_path_str = rec.get("sites_jsonl")
+            if rec.get("status") == "OK" and per_path_str and Path(per_path_str).is_file():
+                for raw in Path(per_path_str).read_text(encoding="utf-8").splitlines():
+                    line = raw.strip()
+                    if line:
+                        merged_sites.append(json.loads(line))
+        for key, rows in legacy_sites_by_key.items():
+            if key not in existing_classify:
+                merged_sites.extend(rows)
 
-    sites_path = run_dir / "sites.jsonl"
-    _write_jsonl(sites_path, classified_sites)
-    spot_path = write_spot_check_sample(
-        classified_sites,
-        run_dir / "spot_check_sample.md",
-        max_samples=spot_check_max,
-    )
+        _write_jsonl(sites_path, merged_sites)
+        spot_path = write_spot_check_sample(
+            merged_sites,
+            run_dir / "spot_check_sample.md",
+            max_samples=spot_check_max,
+        )
 
-    corpus_sites = [s for s in classified_sites if s.get("is_corpus_source")]
+    corpus_sites = [s for s in merged_sites if s.get("is_corpus_source")]
     dwarf_resolved = sum(1 for s in corpus_sites if s.get("source_file") and s.get("source_line"))
     resolve_rate = (dwarf_resolved / len(corpus_sites)) if corpus_sites else 1.0
+    total_ok_pairs = sum(1 for rec in existing_classify.values() if rec.get("status") == "OK") + sum(
+        1 for k in legacy_sites_by_key if k not in existing_classify
+    )
 
     return {
-        "scanned_ok_pairs": scanned_ok_pairs,
-        "total_sites": len(classified_sites),
+        "scanned_ok_pairs": total_ok_pairs,
+        "selected_ok_pairs": selected_ok_pairs,
+        "total_sites": len(merged_sites),
         "corpus_sites": len(corpus_sites),
-        "non_corpus_sites": len(classified_sites) - len(corpus_sites),
+        "non_corpus_sites": len(merged_sites) - len(corpus_sites),
         "dwarf_resolved": dwarf_resolved,
         "dwarf_resolve_rate": round(resolve_rate, 4),
         "sites_jsonl": str(sites_path),
@@ -284,9 +496,10 @@ def build_parser() -> argparse.ArgumentParser:
     build_cmd.add_argument("--batch", choices=["1", "2", "all"], default="all")
     build_cmd.add_argument("--include-fallbacks", action="store_true")
     build_cmd.add_argument("--repos", help="Comma-separated subset of repo IDs to build")
-    build_cmd.add_argument("--matrix", choices=["pilot", "full"], default="pilot")
+    build_cmd.add_argument("--matrix", choices=["pilot", "full"], default=None)
     build_cmd.add_argument("--configs", help="Comma-separated subset of cell_ids to build")
     build_cmd.add_argument("--run-id", help="Run identifier under benchmark/runs/corpus-survey-<run_id>")
+    build_cmd.add_argument("--resume", action="store_true", help="Skip cells already built OK in build checkpoints")
 
     scan_cmd = commands.add_parser("scan", help="Run CorpusSurveyScan.java headlessly on stripped ELFs")
     scan_cmd.add_argument("--run-id", required=True, help="Existing run identifier under benchmark/runs/")
@@ -299,17 +512,18 @@ def build_parser() -> argparse.ArgumentParser:
     classify_cmd.add_argument("--run-id", required=True, help="Existing run identifier under benchmark/runs/")
     classify_cmd.add_argument("--repos", help="Comma-separated repo_id or artifact_id filter")
     classify_cmd.add_argument("--configs", help="Comma-separated cell_id filter")
+    classify_cmd.add_argument("--resume", action="store_true", help="Skip ELFs already classified OK")
     classify_cmd.add_argument("--spot-check-max", type=int, default=20, help="Max samples in spot_check_sample.md")
 
     batch_cmd = commands.add_parser("run-batch", help="Resumable build + scan + classify pipeline")
     batch_cmd.add_argument("--batch", choices=["1", "2", "all"], default="all")
     batch_cmd.add_argument("--include-fallbacks", action="store_true")
     batch_cmd.add_argument("--repos", help="Comma-separated subset of repo IDs")
-    batch_cmd.add_argument("--matrix", choices=["pilot", "full"], default="pilot")
+    batch_cmd.add_argument("--matrix", choices=["pilot", "full"], default=None)
     batch_cmd.add_argument("--configs", help="Comma-separated subset of cell_ids")
     batch_cmd.add_argument("--run-id", help="Run identifier under benchmark/runs/corpus-survey-<run_id>")
     batch_cmd.add_argument("--timeout", type=int, default=300, help="Per-ELF Ghidra timeout in seconds")
-    batch_cmd.add_argument("--resume", action="store_true", help="Resume existing build/scan checkpoints")
+    batch_cmd.add_argument("--resume", action="store_true", help="Resume existing build/scan/classify checkpoints")
     batch_cmd.add_argument("--spot-check-max", type=int, default=20)
 
     return main
@@ -333,41 +547,22 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == "build":
-            from . import SCHEMA_VERSION
-
             specs = _select_specs(args.batch, args.include_fallbacks, args.repos)
-            cells = _select_cells(args.matrix, args.configs)
             run_id = args.run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
             corpus_root = ROOT / ".local/corpus"
             run_dir = ROOT / "benchmark/runs" / f"corpus-survey-{run_id}"
-            run_dir.mkdir(parents=True, exist_ok=True)
-
-            artifacts: list[BuildArtifact] = []
-            for spec in specs:
-                recipes = get_recipes(spec.id, corpus_root)
-                for recipe in recipes:
-                    for cell in cells:
-                        artifacts.append(build_cell(config, recipe, cell, corpus_root, run_dir))
-
-            status_path = run_dir / "build_status.jsonl"
-            _write_jsonl(status_path, [item.to_dict() for item in artifacts])
-
-            ok_count = sum(1 for item in artifacts if item.status == "OK")
-            failed_count = len(artifacts) - ok_count
-            manifest = {
-                "schema_version": SCHEMA_VERSION,
-                "run_id": run_id,
-                "matrix": args.matrix,
-                "repos": [s.id for s in specs],
-                "cells": [c.cell_id for c in cells],
-                "summary": {
-                    "total": len(artifacts),
-                    "ok": ok_count,
-                    "failed": failed_count,
-                },
-                "artifacts": [item.to_dict() for item in artifacts],
-            }
-            write_json(run_dir / "build_manifest.json", manifest)
+            manifest, build_records = _run_build(
+                config=config,
+                run_dir=run_dir,
+                corpus_root=corpus_root,
+                run_id=run_id,
+                specs=specs,
+                matrix_arg=args.matrix,
+                configs_arg=args.configs,
+                resume=args.resume,
+                partial_filter=bool(args.repos or args.configs),
+            )
+            build_failed = sum(1 for item in build_records if item.get("status") != "OK")
             print(
                 json.dumps(
                     {
@@ -379,7 +574,7 @@ def main(argv: list[str] | None = None) -> int:
                     indent=2,
                 )
             )
-            return 0 if artifacts and failed_count == 0 else 1
+            return 0 if build_records and build_failed == 0 else 1
 
         if args.command == "scan":
             run_dir = ROOT / "benchmark/runs" / f"corpus-survey-{args.run_id}"
@@ -422,103 +617,34 @@ def main(argv: list[str] | None = None) -> int:
                 repo_filter=repo_filter,
                 cell_filter=cell_filter,
                 spot_check_max=args.spot_check_max,
+                resume=args.resume,
             )
             print(json.dumps({"run_id": args.run_id, "run_dir": str(run_dir), **summary}, ensure_ascii=False, indent=2))
             return 0
 
         if args.command == "run-batch":
-            from . import SCHEMA_VERSION
-
             specs = _select_specs(args.batch, args.include_fallbacks, args.repos)
-            cells = _select_cells(args.matrix, args.configs)
             run_id = args.run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
             corpus_root = ROOT / ".local/corpus"
             run_dir = ROOT / "benchmark/runs" / f"corpus-survey-{run_id}"
-            run_dir.mkdir(parents=True, exist_ok=True)
 
-            build_status_path = run_dir / "build_status.jsonl"
-            manifest_path = run_dir / "build_manifest.json"
-            existing_builds: dict[tuple[str, str], dict] = {}
-            prior_manifest: dict = {}
-            if args.resume:
-                if manifest_path.is_file():
-                    prior_manifest = read_json(manifest_path)
-                    for item in prior_manifest.get("artifacts") or []:
-                        key = (str(item.get("artifact_id") or item["repo_id"]), str(item["cell_id"]))
-                        existing_builds[key] = item
-                existing_builds.update(_load_jsonl_keyed(build_status_path))
-            build_records: list[dict] = []
-
-            for spec in specs:
-                recipes = get_recipes(spec.id, corpus_root)
-                for recipe in recipes:
-                    for cell in cells:
-                        key = (recipe.artifact_id, cell.cell_id)
-                        if args.resume and key in existing_builds:
-                            prev = existing_builds[key]
-                            dbg = prev.get("debug_elf")
-                            stp = prev.get("stripped_elf")
-                            if prev.get("status") == "OK" and dbg and stp and Path(dbg).is_file() and Path(stp).is_file():
-                                build_records.append(prev)
-                                continue
-                        art = build_cell(config, recipe, cell, corpus_root, run_dir)
-                        rec = art.to_dict()
-                        existing_builds[key] = rec
-                        build_records.append(rec)
-                        _write_jsonl(build_status_path, list(existing_builds.values()))
-
-            if args.resume and existing_builds:
-                _write_jsonl(build_status_path, list(existing_builds.values()))
-
-            all_artifacts = list(existing_builds.values()) if args.resume else build_records
-            manifest_ok = sum(1 for item in all_artifacts if item.get("status") == "OK")
-            manifest_failed = len(all_artifacts) - manifest_ok
-
-            def _union_ordered(*seqs: list[str]) -> list[str]:
-                merged: list[str] = []
-                seen: set[str] = set()
-                for seq in seqs:
-                    for val in seq:
-                        if val not in seen:
-                            seen.add(val)
-                            merged.append(val)
-                return merged
-
-            merged_repos = (
-                _union_ordered(
-                    list(prior_manifest.get("repos") or []),
-                    [str(item["repo_id"]) for item in all_artifacts if item.get("repo_id")],
-                    [s.id for s in specs],
-                )
-                if args.resume
-                else [s.id for s in specs]
+            manifest, build_records = _run_build(
+                config=config,
+                run_dir=run_dir,
+                corpus_root=corpus_root,
+                run_id=run_id,
+                specs=specs,
+                matrix_arg=args.matrix,
+                configs_arg=args.configs,
+                resume=args.resume,
+                partial_filter=bool(args.repos or args.configs),
             )
-            merged_cells = (
-                _union_ordered(
-                    list(prior_manifest.get("cells") or []),
-                    [str(item["cell_id"]) for item in all_artifacts if item.get("cell_id")],
-                    [c.cell_id for c in cells],
-                )
-                if args.resume
-                else [c.cell_id for c in cells]
-            )
-            manifest = {
-                "schema_version": SCHEMA_VERSION,
-                "run_id": run_id,
-                "matrix": args.matrix,
-                "repos": merged_repos,
-                "cells": merged_cells,
-                "summary": {
-                    "total": len(all_artifacts),
-                    "ok": manifest_ok,
-                    "failed": manifest_failed,
-                },
-                "artifacts": all_artifacts,
-            }
-            write_json(manifest_path, manifest)
 
             repo_filter = {s.id for s in specs}
-            cell_filter = {c.cell_id for c in cells}
+            cell_filter = {
+                c.cell_id
+                for c in _select_cells(args.matrix or manifest["matrix"], args.configs)
+            }
             scan_records, scan_failed = _run_scan(
                 config=config,
                 run_dir=run_dir,
@@ -531,9 +657,10 @@ def main(argv: list[str] | None = None) -> int:
                 config=config,
                 run_dir=run_dir,
                 corpus_root=corpus_root,
-                repo_filter=None if args.resume else repo_filter,
-                cell_filter=None if args.resume else cell_filter,
+                repo_filter=repo_filter,
+                cell_filter=cell_filter,
                 spot_check_max=args.spot_check_max,
+                resume=args.resume,
             )
             build_failed = sum(1 for item in build_records if item.get("status") != "OK")
             print(

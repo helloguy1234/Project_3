@@ -18,8 +18,8 @@ _COMPUTED_GOTO_RE = re.compile(r"\bgoto\s*\*")
 _SWITCH_RE = re.compile(r"\bswitch\s*\(")
 _CASE_RE = re.compile(r"\b(?:case\s+[^:]+|default)\s*:")
 _MEMBER_OR_ARRAY_CALL_RE = re.compile(
-    r"(?:[A-Za-z_]\w*\s*(?:->|\.)\s*[A-Za-z_]\w*\s*\(|"
-    r"[A-Za-z_]\w*\s*\[[^\]]+\]\s*\()"
+    r"(?:[A-Za-z_]\w*(?:\s*\[[^\]]+\])*\s*(?:->|\.)\s*[A-Za-z_]\w*(?:\s*\[[^\]]+\])*\s*\(|"
+    r"[A-Za-z_]\w*(?:\s*\[[^\]]+\])+\s*\()"
 )
 _DEREF_FP_CALL_RE = re.compile(r"\(\s*\*[^)]+\)\s*\(")
 _RETURN_CALL_RE = re.compile(r"\breturn\s+[A-Za-z_]\w*\s*\(")
@@ -119,7 +119,9 @@ def _starts_func_def_header(clean_lines: list[str], start_idx: int, max_lookahea
     stripped_first = first.strip()
     if not stripped_first or stripped_first.startswith(("}", "#")):
         return False
-    if _CASE_RE.search(first):
+    brace_in_first = first.find("{")
+    first_head = first if brace_in_first == -1 else first[:brace_in_first]
+    if _CASE_RE.search(first_head):
         return False
 
     buf_parts: list[str] = []
@@ -176,6 +178,61 @@ def _starts_func_def_header(clean_lines: list[str], start_idx: int, max_lookahea
     return True
 
 
+def _find_matching_paren(text: str, open_idx: int) -> int:
+    depth = 0
+    for i in range(open_idx, len(text)):
+        ch = text[i]
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def _has_cast_fp_call(text: str, prev_context: str = "") -> bool:
+    for open_idx, ch in enumerate(text):
+        if ch != "(":
+            continue
+        close_idx = _find_matching_paren(text, open_idx)
+        if close_idx == -1:
+            continue
+        j = close_idx + 1
+        while j < len(text) and text[j].isspace():
+            j += 1
+        if j >= len(text) or text[j] != "(":
+            continue
+
+        inner = text[open_idx + 1 : close_idx].strip()
+        while inner.startswith("*"):
+            inner = inner[1:].lstrip()
+        while inner.startswith("("):
+            m_close = _find_matching_paren(inner, 0)
+            if m_close == len(inner) - 1:
+                inner = inner[1:-1].strip()
+            else:
+                break
+        if not inner.startswith("("):
+            continue
+        inner_close = _find_matching_paren(inner, 0)
+        if inner_close == -1 or inner_close >= len(inner) - 1:
+            continue
+        if not inner[inner_close + 1 :].strip():
+            continue
+
+        prefix = text[:open_idx]
+        if prev_context and not any(sep in prefix for sep in (";", "{", "}", "=", ",", "(")):
+            before = prev_context + " " + prefix
+        else:
+            before = prefix
+        tail_m = _WORD_QUAL_BEFORE_FP_RE.search(before)
+        if tail_m and tail_m.group(1) not in _STMT_KW_BEFORE_CALL:
+            continue
+        return True
+    return False
+
+
 def _has_indirect_fp_call(text: str, prev_context: str = "") -> bool:
     if _MEMBER_OR_ARRAY_CALL_RE.search(text):
         return True
@@ -189,6 +246,8 @@ def _has_indirect_fp_call(text: str, prev_context: str = "") -> bool:
         if tail_m and tail_m.group(1) not in _STMT_KW_BEFORE_CALL:
             # Syntactically a C declaration/parameter: `<type> (*name)(...)`.
             continue
+        return True
+    if _has_cast_fp_call(text, prev_context=prev_context):
         return True
     return False
 
@@ -377,6 +436,13 @@ def _select_primary_frame(frames: list[dict]) -> dict | None:
     return first
 
 
+def _is_preprocessor_line(clean_lines: list[str], line_idx: int) -> bool:
+    m = line_idx
+    while m > 0 and clean_lines[m - 1].rstrip().endswith("\\"):
+        m -= 1
+    return clean_lines[m].lstrip().startswith("#")
+
+
 def _detect_source_construct(
     lines: list[str],
     source_line: int | None,
@@ -410,8 +476,11 @@ def _detect_source_construct(
     if _is_func_def_header(clean_target):
         call_check_text = clean_target[clean_target.find("{") + 1 :]
     prev_ctx = ""
-    if idx > 0 and not clean_lines[idx - 1].rstrip().endswith((";", "{", "}", ":")):
-        prev_ctx = clean_lines[idx - 1]
+    k = idx - 1
+    while k >= 0 and (not clean_lines[k].strip() or _is_preprocessor_line(clean_lines, k)):
+        k -= 1
+    if k >= 0 and not clean_lines[k].rstrip().endswith((";", "{", "}", ":")):
+        prev_ctx = clean_lines[k]
     if not _CASE_RE.search(clean_target) and _has_indirect_fp_call(call_check_text, prev_context=prev_ctx):
         return "tail_call_fp"
 

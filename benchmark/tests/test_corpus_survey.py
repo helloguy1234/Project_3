@@ -605,11 +605,6 @@ class CorpusSurveyTests(unittest.TestCase):
             )
             self.assertIn("MQTT_DO_NOT_USE_CUSTOM_CONFIG", mqtt[0].defines)
 
-            for batch2_id in ("zlib", "picohttpparser", "lua_switch", "lua_jumptable", "freertos_kernel", "mbedtls", "mongoose"):
-                with self.subTest(batch2_id=batch2_id):
-                    with self.assertRaises(NotImplementedError):
-                        get_recipes(batch2_id, corpus)
-
             with self.assertRaises(ValueError):
                 get_recipes("unknown_repo", corpus)
 
@@ -2087,6 +2082,495 @@ class CorpusSurveyTests(unittest.TestCase):
             self.assertEqual({r["repo_id"] for r in scan_rows}, {"coremark", "coremqtt"})
             site_rows = [json.loads(line) for line in (run_dir / "sites.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
             self.assertEqual({r["repo_id"] for r in site_rows}, {"coremark", "coremqtt"})
+
+    def test_dwarf_mapper_m4_hardening_items(self):
+        from riscv_recovery.finite_set import BlockMemory
+        from benchmark.corpus_survey import classifier, dwarf_mapper
+
+        # Item 1: Preprocessor lines (#ifdef/#endif/continued #if) skipped in prev_ctx.
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void f(struct ctx *ctx, int x) {", "#ifdef USE_FAST", "  (*ctx->fn)(x);", "#endif", "}"],
+                3,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "tail_call_fp",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                [
+                    "void f(struct ctx *ctx, int x) {",
+                    "#if defined(A) \\",
+                    "    && defined(B)",
+                    "  (*ctx->fn)(x);",
+                    "#endif",
+                    "}",
+                ],
+                4,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "tail_call_fp",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["static void", "#ifdef FOO", "#endif", "(*fp)(int);"],
+                4,
+                True,
+                "a.c",
+                False,
+                source_func="fp",
+            ),
+            "other",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["int f(struct ctx *ctx, int x) {", "  return", "#ifdef FOO", "  (*ctx->fn)(x);", "#endif", "}"],
+                4,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "tail_call_fp",
+        )
+
+        # Item 2: Multi-dimensional array calls & indexed struct member calls.
+        for lines, ln in (
+            (["void f(fn_t **tbl, int i, int j, int x) {", "  tbl[i][j](x);", "}"], 2),
+            (["void f(fn_t ***tbl, int i, int j, int k, int x) {", "  tbl[i][j][k](x);", "}"], 2),
+            (["void f(struct ops *arr, int i, int x) {", "  arr[i]->cb(x);", "}"], 2),
+            (["void f(struct ops *obj, int i, int j, int x) {", "  obj->tbl[i][j](x);", "}"], 2),
+        ):
+            with self.subTest(lines=lines):
+                self.assertEqual(
+                    dwarf_mapper._detect_source_construct(lines, ln, True, "a.c", False, source_func="f"),
+                    "tail_call_fp",
+                )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void (*tbl[2][2])(int);"],
+                1,
+                True,
+                "a.c",
+                False,
+                source_func="tbl",
+            ),
+            "other",
+        )
+
+        # Item 3: _starts_func_def_header checks _CASE_RE only before '{'.
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                [
+                    "int proto(int c);",
+                    "void h(int x) { switch (x) { case 0: break; } }",
+                ],
+                1,
+                True,
+                "a.c",
+                False,
+                source_func="proto",
+            ),
+            "other",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                [
+                    "int f(int x) {",
+                    "  switch (x) {",
+                    "    case 0: { return 1; }",
+                    "  }",
+                    "}",
+                ],
+                3,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "switch",
+        )
+
+        # Item 4: Cast-style indirect calls & strict is_direct_auipc_jr Class '7' isolation.
+        cast_positives = [
+            (["typedef int (*fn_t)(int);", "int f(void *p, int x) { return ((fn_t)p)(x); }"], 2),
+            (["void f(void *p, int x) { ((fn_t)p)(x); }"], 1),
+            (["void f(void *p, int x) { ((void (*)(int))p)(x); }"], 1),
+            (["void f(void *p, int x) { (*(fn_t)p)(x); }"], 1),
+            (["void f(void *p, int x) { (*((fn_t)p))(x); }"], 1),
+            (["void f(char *a, int x) { ((void (*)(int))(a + 4))(x); }"], 1),
+            (["void f(int c, void *p, int x) {", "  if (c) { ((fn_t)p)(x); return; }", "}"], 2),
+        ]
+        for lines, ln in cast_positives:
+            with self.subTest(cast_pos=lines):
+                self.assertEqual(
+                    dwarf_mapper._detect_source_construct(lines, ln, True, "a.c", False, source_func="f"),
+                    "tail_call_fp",
+                )
+
+        cast_negatives = [
+            (["void f(void *p) {", "  fn_t q = (fn_t)p;", "}"], 2),
+            (["void f(char *a) {", "  void (*q)(int) = (void (*)(int))(a + 4);", "}"], 2),
+            (["void f(void *p) {", "  ((fn_t)p);", "}"], 2),
+            (["int (*(*cb)(int))(int);"], 1),
+        ]
+        for lines, ln in cast_negatives:
+            with self.subTest(cast_neg=lines):
+                self.assertEqual(
+                    dwarf_mapper._detect_source_construct(lines, ln, True, "a.c", False, source_func="f"),
+                    "other",
+                )
+
+        # Verify is_direct_auipc_jr remains strictly Class '7' even on cast-style line.
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void f(void *p, int x) { ((fn_t)p)(x); }"],
+                1,
+                True,
+                "a.c",
+                True,
+                source_func="f",
+            ),
+            "other",
+        )
+        mem = BlockMemory(rodata_blocks=[], writable_blocks=[])
+        direct_cls = classifier.classify_site(
+            {
+                "site": "0x80000100",
+                "mnemonic": "jr",
+                "is_direct_auipc_jr": True,
+                "high_opcode": "CALL",
+                "source_construct": "tail_call_fp",
+            },
+            mem,
+            alignment=2,
+        )
+        self.assertEqual(direct_cls["taxonomy_class"], "7")
+        cast_cls = classifier.classify_site(
+            {
+                "site": "0x80000104",
+                "mnemonic": "c.jr",
+                "is_direct_auipc_jr": False,
+                "high_opcode": "CALLIND",
+                "downgraded_to_callind": True,
+                "source_construct": "tail_call_fp",
+                "graph": {
+                    "program": "p",
+                    "site": "0x80000104",
+                    "alignment": 2,
+                    "root": 0,
+                    "nodes": [{"id": 0, "size": 4, "storage": "(register, 0x28, 4)", "opcode": "INPUT"}],
+                },
+            },
+            mem,
+            alignment=2,
+        )
+        self.assertEqual(cast_cls["taxonomy_class"], "6b_tailcall")
+
+    def test_batch2_recipes_include_lua_dual_modes_and_fallback_mongoose(self):
+        from benchmark.corpus_survey.recipes import get_recipes
+
+        with scratch() as tmp:
+            corpus = tmp / "corpus"
+
+            # zlib
+            (corpus / "zlib" / "test").mkdir(parents=True)
+            for name in ("adler32.c", "inflate.c", "gzlib.c", "gzread.c"):
+                (corpus / "zlib" / name).write_text("int z(void){return 0;}\n", encoding="utf-8")
+            (corpus / "zlib" / "test" / "example.c").write_text("int main(void){return 0;}\n", encoding="utf-8")
+
+            # picohttpparser
+            (corpus / "picohttpparser").mkdir(parents=True)
+            for name in ("picohttpparser.c", "bench.c", "test.c"):
+                (corpus / "picohttpparser" / name).write_text("int p(void){return 0;}\n", encoding="utf-8")
+
+            # lua shared directory
+            (corpus / "lua").mkdir(parents=True)
+            for name in ("lapi.c", "lvm.c", "lua.c", "luac.c", "onelua.c", "ltests.c", "loslib.c", "liolib.c", "loadlib.c", "linit.c"):
+                (corpus / "lua" / name).write_text("int l(void){return 0;}\n", encoding="utf-8")
+
+            # freertos_kernel
+            (corpus / "freertos_kernel" / "include").mkdir(parents=True)
+            (corpus / "freertos_kernel" / "portable" / "GCC" / "RISC-V" / "chip_specific_extensions" / "RV32I_CLINT_no_extensions").mkdir(parents=True)
+            (corpus / "freertos_kernel" / "portable" / "MemMang").mkdir(parents=True)
+            for name in ("tasks.c", "queue.c", "list.c", "timers.c", "event_groups.c", "stream_buffer.c"):
+                (corpus / "freertos_kernel" / name).write_text("void f(void){}\n", encoding="utf-8")
+            (corpus / "freertos_kernel" / "portable" / "GCC" / "RISC-V" / "port.c").write_text("void p(void){}\n", encoding="utf-8")
+            (corpus / "freertos_kernel" / "portable" / "MemMang" / "heap_4.c").write_text("void *pvPortMalloc(unsigned s){return 0;}\n", encoding="utf-8")
+
+            # mbedtls
+            (corpus / "mbedtls" / "library").mkdir(parents=True)
+            (corpus / "mbedtls" / "include" / "mbedtls").mkdir(parents=True)
+            for name in ("ssl_tls.c", "x509.c", "net_sockets.c", "timing.c"):
+                (corpus / "mbedtls" / "library" / name).write_text("int m(void){return 0;}\n", encoding="utf-8")
+
+            # mongoose fallback
+            (corpus / "mongoose").mkdir(parents=True)
+            (corpus / "mongoose" / "mongoose.c").write_text("void mg_mgr_init(void){}\n", encoding="utf-8")
+
+            z = get_recipes("zlib", corpus)
+            self.assertEqual([Path(p).name for p in z[0].c_files], ["adler32.c", "inflate.c"])
+
+            pico = get_recipes("picohttpparser", corpus)
+            self.assertEqual([Path(p).name for p in pico[0].c_files], ["picohttpparser.c"])
+
+            l_sw = get_recipes("lua_switch", corpus)
+            l_jt = get_recipes("lua_jumptable", corpus)
+            self.assertEqual(l_sw[0].artifact_id, "lua_switch")
+            self.assertEqual(l_jt[0].artifact_id, "lua_jumptable")
+            self.assertEqual([Path(p).name for p in l_sw[0].c_files], ["lapi.c", "lvm.c"])
+            self.assertEqual(l_sw[0].defines, ["LUA_USE_JUMPTABLE=0"])
+            self.assertEqual(l_jt[0].defines, ["LUA_USE_JUMPTABLE=1"])
+
+            fr = get_recipes("freertos_kernel", corpus)
+            fr_names = [Path(p).name for p in fr[0].c_files]
+            self.assertIn("tasks.c", fr_names)
+            self.assertIn("port.c", fr_names)
+            self.assertIn("heap_4.c", fr_names)
+            self.assertIn("FreeRTOSConfig.h", fr[0].generated_headers)
+            self.assertIn("xPortStartFirstTask", fr[0].extra_stub_c)
+
+            mb = get_recipes("mbedtls", corpus)
+            self.assertEqual([Path(p).name for p in mb[0].c_files], ["ssl_tls.c", "x509.c"])
+            self.assertIn("mbedtls_config.h", mb[0].generated_headers)
+            self.assertIn("mbedtls/mbedtls_config.h", mb[0].generated_headers)
+
+            mg = get_recipes("mongoose", corpus)
+            self.assertEqual([Path(p).name for p in mg[0].c_files], ["mongoose.c"])
+            self.assertIn("MG_ARCH=MG_ARCH_NEWLIB", mg[0].defines)
+            self.assertIn("gettimeofday", mg[0].extra_stub_c)
+
+    def test_cli_resume_skips_completed_cells(self):
+        from benchmark.corpus_survey import cli
+        from benchmark.corpus_survey.builder import BuildArtifact, BuildRecipe, ElfPairCheck
+        from benchmark.corpus_survey.ghidra_runner import ScanOutcome
+        from benchmark.core.storage import read_json
+
+        native_cfg = {"toolchain": {"backend": "native"}}
+        with scratch() as tmp:
+            minimal_elf = self._make_elf32([(0x80000000, b"\x13\x00\x00\x00" * 4, 16, 5)], e_flags=1)
+            fail_once = {"coremqtt": True}
+            build_calls = []
+            scan_calls = []
+            dwarf_calls = []
+
+            def fake_get_recipes(repo_id, corpus_root):
+                return [BuildRecipe(repo_id, ["a.c"], ["."], [], [], {}, "", recipe_id=repo_id)]
+
+            def fake_build(cfg, recipe, cell, corpus_root, run_dir):
+                build_calls.append((recipe.repo_id, cell.cell_id))
+                if recipe.repo_id == "coremqtt" and fail_once["coremqtt"]:
+                    fail_once["coremqtt"] = False
+                    return BuildArtifact(recipe.repo_id, cell.cell_id, "COMPILE_FAILED", None, None, None, "err", recipe_id=recipe.recipe_id)
+                out_dir = run_dir / "build" / recipe.repo_id / cell.cell_id
+                out_dir.mkdir(parents=True, exist_ok=True)
+                dbg = out_dir / f"{cell.cell_id}.debug.elf"
+                stp = out_dir / f"{cell.cell_id}.stripped.elf"
+                dbg.write_bytes(minimal_elf)
+                stp.write_bytes(minimal_elf)
+                return BuildArtifact(
+                    repo_id=recipe.repo_id,
+                    cell_id=cell.cell_id,
+                    status="OK",
+                    debug_elf=dbg,
+                    stripped_elf=stp,
+                    check=ElfPairCheck(True, None, f"sha_{recipe.repo_id}", [(0x80000000, 16, 16, 5)], 1, True),
+                    error=None,
+                    recipe_id=recipe.recipe_id,
+                )
+
+            def fake_scan(cfg, stripped_elf, out_dir, timeout=300):
+                scan_calls.append(stripped_elf.parent.parent.name)
+                out_dir.mkdir(parents=True, exist_ok=True)
+                sjson = out_dir / f"{stripped_elf.name}.survey.json"
+                sjson.write_text(
+                    json.dumps(
+                        {
+                            "schema_version": 1,
+                            "sites": [
+                                {
+                                    "site": "0x80000010",
+                                    "mnemonic": "jr",
+                                    "instr_len": 4,
+                                    "is_direct_auipc_jr": True,
+                                    "ghidra_disasm_missed": False,
+                                    "high_opcode": "CALL",
+                                    "downgraded_to_callind": False,
+                                    "has_jumptable_warning": False,
+                                    "pdb_computed_jump_targets": [],
+                                    "hf_jumptable_targets": [],
+                                    "graph_truncated": False,
+                                    "graph": None,
+                                    "raw_graph_truncated": False,
+                                    "raw_graph": None,
+                                }
+                            ],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                return ScanOutcome(stripped_elf, "OK", sjson, 0.1, None)
+
+            def fake_dwarf(cfg, debug_elf, raw_sites, corpus_repo_wsl, local_corpus_dir=None):
+                dwarf_calls.append(debug_elf.parent.parent.name)
+                return [
+                    {
+                        **raw_sites[0],
+                        "source_file": f"{corpus_repo_wsl}/src.c",
+                        "source_line": 10,
+                        "source_func": "fn",
+                        "inlined_frames": [],
+                        "is_corpus_source": True,
+                        "source_snippet": "",
+                        "source_construct": "other",
+                    }
+                ]
+
+            with patch.object(cli, "ROOT", tmp), \
+                 patch.object(cli, "load_config", return_value=native_cfg), \
+                 patch.object(cli, "get_recipes", side_effect=fake_get_recipes), \
+                 patch.object(cli, "build_cell", side_effect=fake_build), \
+                 patch.object(cli, "scan_elf", side_effect=fake_scan), \
+                 patch.object(cli, "map_sites_with_dwarf", side_effect=fake_dwarf), \
+                 redirect_stdout(io.StringIO()):
+                rc1 = cli.main(
+                    ["run-batch", "--repos", "coremark,coremqtt", "--configs", "rv32imac_gcc_O2", "--run-id", "skip-test"]
+                )
+                self.assertEqual(rc1, 1)
+                self.assertEqual(build_calls, [("coremark", "rv32imac_gcc_O2"), ("coremqtt", "rv32imac_gcc_O2")])
+                self.assertEqual(scan_calls, ["coremark"])
+                self.assertEqual(dwarf_calls, ["coremark"])
+
+                rc2 = cli.main(
+                    ["run-batch", "--repos", "coremark,coremqtt", "--configs", "rv32imac_gcc_O2", "--run-id", "skip-test", "--resume"]
+                )
+                self.assertEqual(rc2, 0)
+                self.assertEqual(build_calls.count(("coremark", "rv32imac_gcc_O2")), 1)
+                self.assertEqual(build_calls.count(("coremqtt", "rv32imac_gcc_O2")), 2)
+                self.assertEqual(scan_calls, ["coremark", "coremqtt"])
+                self.assertEqual(dwarf_calls, ["coremark", "coremqtt"])
+
+            run_dir = tmp / "benchmark/runs/corpus-survey-skip-test"
+            manifest = read_json(run_dir / "build_manifest.json")
+            self.assertEqual(manifest["summary"], {"total": 2, "ok": 2, "failed": 0})
+            site_rows = [json.loads(line) for line in (run_dir / "sites.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+            self.assertEqual({r["repo_id"] for r in site_rows}, {"coremark", "coremqtt"})
+            self.assertTrue((run_dir / "classify_status.jsonl").is_file())
+
+    def test_cli_partial_resume_preserves_full_matrix_and_stale_manifest_overlay(self):
+        from benchmark.corpus_survey import cli
+        from benchmark.corpus_survey.builder import BuildArtifact, BuildRecipe, ElfPairCheck
+        from benchmark.corpus_survey.ghidra_runner import ScanOutcome
+        from benchmark.core.storage import read_json
+
+        native_cfg = {"toolchain": {"backend": "native"}}
+        with scratch() as tmp:
+            minimal_elf = self._make_elf32([(0x80000000, b"\x13\x00\x00\x00" * 4, 16, 5)], e_flags=1)
+
+            def fake_get_recipes(repo_id, corpus_root):
+                return [BuildRecipe(repo_id, ["a.c"], ["."], [], [], {}, "", recipe_id=repo_id)]
+
+            def fake_build(cfg, recipe, cell, corpus_root, run_dir):
+                out_dir = run_dir / "build" / recipe.repo_id / cell.cell_id
+                out_dir.mkdir(parents=True, exist_ok=True)
+                dbg = out_dir / f"{cell.cell_id}.debug.elf"
+                stp = out_dir / f"{cell.cell_id}.stripped.elf"
+                dbg.write_bytes(minimal_elf)
+                stp.write_bytes(minimal_elf)
+                return BuildArtifact(
+                    repo_id=recipe.repo_id,
+                    cell_id=cell.cell_id,
+                    status="OK",
+                    debug_elf=dbg,
+                    stripped_elf=stp,
+                    check=ElfPairCheck(True, None, f"sha_{recipe.repo_id}_{cell.cell_id}", [(0x80000000, 16, 16, 5)], 1, True),
+                    error=None,
+                    recipe_id=recipe.recipe_id,
+                )
+
+            def fake_scan(cfg, stripped_elf, out_dir, timeout=300):
+                out_dir.mkdir(parents=True, exist_ok=True)
+                sjson = out_dir / f"{stripped_elf.name}.survey.json"
+                sjson.write_text(json.dumps({"schema_version": 1, "sites": [{"site": "0x80000010", "mnemonic": "jr", "is_direct_auipc_jr": True}]}), encoding="utf-8")
+                return ScanOutcome(stripped_elf, "OK", sjson, 0.1, None)
+
+            def fake_dwarf(cfg, debug_elf, raw_sites, corpus_repo_wsl, local_corpus_dir=None):
+                return [
+                    {
+                        **raw_sites[0],
+                        "source_file": f"{corpus_repo_wsl}/src.c",
+                        "source_line": 5,
+                        "source_func": "fn",
+                        "inlined_frames": [],
+                        "is_corpus_source": True,
+                        "source_snippet": "",
+                        "source_construct": "other",
+                    }
+                ]
+
+            with patch.object(cli, "ROOT", tmp), \
+                 patch.object(cli, "load_config", return_value=native_cfg), \
+                 patch.object(cli, "get_recipes", side_effect=fake_get_recipes), \
+                 patch.object(cli, "build_cell", side_effect=fake_build), \
+                 patch.object(cli, "scan_elf", side_effect=fake_scan), \
+                 patch.object(cli, "map_sites_with_dwarf", side_effect=fake_dwarf), \
+                 redirect_stdout(io.StringIO()):
+                # Initial full-matrix run on coremark for rv32i_gcc_O2.
+                rc1 = cli.main(
+                    ["run-batch", "--repos", "coremark", "--matrix", "full", "--configs", "rv32i_gcc_O2", "--run-id", "full-resume"]
+                )
+                self.assertEqual(rc1, 0)
+
+                # Simulate crash during build leaving newer row in build_status.jsonl while build_manifest.json is stale.
+                run_dir = tmp / "benchmark/runs/corpus-survey-full-resume"
+                stale_manifest = read_json(run_dir / "build_manifest.json")
+                self.assertEqual(stale_manifest["matrix"], "full")
+
+                # Partial build --resume omitting --matrix, adding mongoose on rv32i_gcc_O2.
+                rc2 = cli.main(
+                    [
+                        "build",
+                        "--repos",
+                        "mongoose",
+                        "--include-fallbacks",
+                        "--configs",
+                        "rv32i_gcc_O2",
+                        "--run-id",
+                        "full-resume",
+                        "--resume",
+                    ]
+                )
+                self.assertEqual(rc2, 0)
+
+                # Verify _load_build_artifacts overlays build_status.jsonl onto stale build_manifest.json.
+                stale_manifest["artifacts"] = [a for a in stale_manifest["artifacts"] if a["repo_id"] == "coremark"]
+                (run_dir / "build_manifest.json").write_text(json.dumps(stale_manifest), encoding="utf-8")
+                overlaid = cli._load_build_artifacts(run_dir)
+                self.assertEqual({a["repo_id"] for a in overlaid}, {"coremark", "mongoose"})
+
+                # Partial scan & classify --resume for mongoose preserves coremark in sites.jsonl and matrix=="full".
+                rc3 = cli.main(["scan", "--run-id", "full-resume", "--repos", "mongoose", "--resume"])
+                rc4 = cli.main(["classify", "--run-id", "full-resume", "--repos", "mongoose", "--resume"])
+                self.assertEqual(rc3, 0)
+                self.assertEqual(rc4, 0)
+
+            site_rows = [json.loads(line) for line in (run_dir / "sites.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+            self.assertEqual({r["repo_id"] for r in site_rows}, {"coremark", "mongoose"})
+            # Re-check build_manifest.json matrix after partial build --resume.
+            with patch.object(cli, "ROOT", tmp), \
+                 patch.object(cli, "load_config", return_value=native_cfg), \
+                 patch.object(cli, "get_recipes", side_effect=fake_get_recipes), \
+                 patch.object(cli, "build_cell", side_effect=fake_build), \
+                 redirect_stdout(io.StringIO()):
+                rc5 = cli.main(["build", "--repos", "coremark", "--configs", "rv32i_gcc_O2", "--run-id", "full-resume", "--resume"])
+            self.assertEqual(rc5, 0)
+            self.assertEqual(read_json(run_dir / "build_manifest.json")["matrix"], "full")
 
 
 if __name__ == "__main__":
