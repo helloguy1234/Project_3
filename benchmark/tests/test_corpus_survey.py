@@ -296,6 +296,425 @@ class CorpusSurveyTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     fetch_repos(conflict_specs, corpus_root, lock_path)
 
+    @staticmethod
+    def _make_elf32(
+        segments: list[tuple[int, bytes, int, int]],
+        *,
+        e_flags: int = 0,
+        e_machine: int = 243,
+    ) -> bytes:
+        import struct
+
+        phoff = 52
+        phdr_size = 32 * len(segments)
+        cur_offset = phoff + phdr_size
+        phdrs = bytearray()
+        payloads = bytearray()
+        for p_vaddr, payload, p_memsz, p_flags in segments:
+            phdrs.extend(
+                struct.pack("<8I", 1, cur_offset, p_vaddr, p_vaddr, len(payload), p_memsz, p_flags, 4)
+            )
+            payloads.extend(payload)
+            cur_offset += len(payload)
+
+        entry = segments[0][0] if segments else 0
+        ehdr = (
+            b"\x7fELF\x01\x01\x01"
+            + b"\x00" * 9
+            + struct.pack(
+                "<HHIIIIIHHHHHH",
+                2,
+                e_machine,
+                1,
+                entry,
+                phoff,
+                0,
+                e_flags,
+                52,
+                32,
+                len(segments),
+                40,
+                0,
+                0,
+            )
+        )
+        return bytes(ehdr + phdrs + payloads)
+
+    def test_clang_argv_includes_newlib_sysroot_and_pic(self):
+        from benchmark.corpus_survey.builder import BuildRecipe, compile_object_argv
+        from benchmark.corpus_survey.registry import BuildCell, SYSROOT_DIR, SYSROOT_INCLUDE_DIR
+
+        cell = BuildCell("rv32imac", "clang", "Os", True)
+        argv = compile_object_argv(
+            "/usr/bin/clang",
+            cell,
+            "/mnt/d/repo/foo.c",
+            "/mnt/d/out/foo.o",
+            ["/mnt/d/repo/inc"],
+            ["NDEBUG"],
+            ["-Wall"],
+        )
+        self.assertEqual(argv[0], "/usr/bin/clang")
+        self.assertIn("--target=riscv32-unknown-elf", argv)
+        self.assertIn("-march=rv32imac", argv)
+        self.assertIn("-mabi=ilp32", argv)
+        self.assertIn(f"--sysroot={SYSROOT_DIR}", argv)
+        isystem_idx = argv.index("-isystem")
+        self.assertEqual(argv[isystem_idx + 1], SYSROOT_INCLUDE_DIR)
+        self.assertIn("-Os", argv)
+        self.assertIn("-fPIC", argv)
+        self.assertIn("-g", argv)
+        self.assertIn("-c", argv)
+        self.assertIn("-I/mnt/d/repo/inc", argv)
+        self.assertIn("-DNDEBUG", argv)
+        self.assertIn("-Wall", argv)
+        o_idx = argv.index("-o")
+        self.assertEqual(argv[o_idx - 1], "/mnt/d/repo/foo.c")
+        self.assertEqual(argv[o_idx + 1], "/mnt/d/out/foo.o")
+
+        gcc_argv = compile_object_argv(
+            "/usr/bin/riscv64-unknown-elf-gcc",
+            BuildCell("rv32i", "gcc", "O2", False),
+            "/mnt/d/repo/foo.c",
+            "/mnt/d/out/foo.o",
+            [],
+            [],
+            [],
+        )
+        self.assertNotIn("--target=riscv32-unknown-elf", gcc_argv)
+        self.assertNotIn("-isystem", gcc_argv)
+        self.assertNotIn("-fPIC", gcc_argv)
+        self.assertIn("-march=rv32i", gcc_argv)
+        self.assertIn("-O2", gcc_argv)
+
+        # Backward-compatible 7-arg BuildRecipe keeps artifact_id == repo_id.
+        legacy_recipe = BuildRecipe("coremark", ["a.c"], ["."], [], [], {}, "")
+        self.assertEqual(legacy_recipe.artifact_id, "coremark")
+
+    def test_validate_elf_pair_detects_vma_mismatch(self):
+        from benchmark.corpus_survey.builder import validate_elf_pair
+
+        native_cfg = {
+            "toolchain": {"backend": "native"},
+            "tools": {
+                "gcc": "/usr/bin/riscv64-unknown-elf-gcc",
+                "readelf": "/usr/bin/readelf",
+                "addr2line": "/usr/bin/riscv64-unknown-elf-addr2line",
+            },
+        }
+        with scratch() as tmp:
+            dbg = tmp / "a.debug.elf"
+            strip_vma = tmp / "a.stripped.vma.elf"
+            strip_bytes = tmp / "a.stripped.bytes.elf"
+
+            dbg.write_bytes(self._make_elf32([(0x80000000, b"\x13\x00\x00\x00" * 4, 16, 5)]))
+            strip_vma.write_bytes(self._make_elf32([(0x80000040, b"\x13\x00\x00\x00" * 4, 16, 5)]))
+            strip_bytes.write_bytes(self._make_elf32([(0x80000000, b"\x93\x00\x00\x00" * 4, 16, 5)]))
+
+            res_vma = validate_elf_pair(dbg, strip_vma, "/mnt/d/corpus/coremark", native_cfg)
+            self.assertFalse(res_vma.ok)
+            self.assertEqual(res_vma.reason, "VMA_MISMATCH")
+
+            res_bytes = validate_elf_pair(dbg, strip_bytes, "/mnt/d/corpus/coremark", native_cfg)
+            self.assertFalse(res_bytes.ok)
+            self.assertEqual(res_bytes.reason, "VMA_MISMATCH")
+
+            corrupt = tmp / "corrupt.elf"
+            corrupt.write_bytes(b"not-an-elf")
+            res_corrupt = validate_elf_pair(dbg, corrupt, "/mnt/d/corpus/coremark", native_cfg)
+            self.assertFalse(res_corrupt.ok)
+            self.assertEqual(res_corrupt.reason, "VMA_MISMATCH")
+
+    def test_validate_elf_pair_detects_empty_corpus_symbols(self):
+        from benchmark.corpus_survey.builder import validate_elf_pair
+
+        native_cfg = {
+            "toolchain": {"backend": "native"},
+            "tools": {
+                "gcc": "/usr/bin/riscv64-unknown-elf-gcc",
+                "readelf": "/usr/bin/readelf",
+                "addr2line": "/usr/bin/riscv64-unknown-elf-addr2line",
+            },
+        }
+        readelf_out = (
+            "Symbol table '.symtab' contains 3 entries:\n"
+            "   Num:    Value  Size Type    Bind   Vis      Ndx Name\n"
+            "     1: 80000000    16 FUNC    GLOBAL DEFAULT    1 _start\n"
+            "     2: 80000010    16 FUNC    GLOBAL DEFAULT    1 memset\n"
+            "     3: 80000020     8 FUNC    GLOBAL DEFAULT    1 main\n"
+        )
+        addr2line_out = (
+            "0x80000000\n"
+            "_start\n"
+            "/build/picolibc/crt0.S:10\n"
+            "0x80000010\n"
+            "memset\n"
+            "??:?\n"
+            "0x80000020\n"
+            "main\n"
+            "/mnt/d/corpus/coremark/_build/entry_stub.c:2\n"
+        )
+
+        with scratch() as tmp:
+            dbg = tmp / "cell.debug.elf"
+            strip = tmp / "cell.stripped.elf"
+            elf_bytes = self._make_elf32([(0x80000000, b"\x13\x00\x00\x00" * 16, 64, 5)])
+            dbg.write_bytes(elf_bytes)
+            strip.write_bytes(elf_bytes)
+
+            def fake_run(cmd, capture_output=True, text=True, errors="replace", timeout=None, input=None):
+                if "-sW" in cmd:
+                    return subprocess.CompletedProcess(cmd, 0, readelf_out, "")
+                if "-e" in cmd:
+                    return subprocess.CompletedProcess(cmd, 0, addr2line_out, "")
+                raise AssertionError(f"Unexpected cmd: {cmd}")
+
+            with patch("benchmark.corpus_survey.registry.shutil.which", side_effect=lambda x: str(x)), \
+                 patch("benchmark.core.config.shutil.which", side_effect=lambda x: str(x)), \
+                 patch("benchmark.corpus_survey.builder.subprocess.run", side_effect=fake_run):
+                check = validate_elf_pair(dbg, strip, "/mnt/d/corpus/coremark", native_cfg)
+
+        self.assertFalse(check.ok)
+        self.assertEqual(check.reason, "EMPTY_CORPUS")
+        self.assertEqual(check.corpus_symbol_count, 0)
+
+    def test_validate_elf_pair_accepts_matching_pair_and_detects_rvc_flag(self):
+        from benchmark.corpus_survey.builder import validate_elf_pair
+
+        native_cfg = {
+            "toolchain": {"backend": "native"},
+            "tools": {
+                "gcc": "/usr/bin/riscv64-unknown-elf-gcc",
+                "readelf": "/usr/bin/readelf",
+                "addr2line": "/usr/bin/riscv64-unknown-elf-addr2line",
+            },
+        }
+        # Duplicate static symbol names (`helper`) at distinct addresses + save/restore alias.
+        readelf_out = (
+            "Symbol table '.symtab' contains 5 entries:\n"
+            "   Num:    Value  Size Type    Bind   Vis      Ndx Name\n"
+            "     1: 80000000    16 FUNC    GLOBAL DEFAULT    1 _start\n"
+            "     2: 80000010    16 FUNC    LOCAL  DEFAULT    1 helper\n"
+            "     3: 80000020    16 FUNC    LOCAL  DEFAULT    1 helper\n"
+            "     4: 80000020    16 FUNC    LOCAL  DEFAULT    1 helper_alias\n"
+            "     5: 00000000     0 FUNC    GLOBAL DEFAULT  UND external_undef\n"
+        )
+        addr2line_out = (
+            "0x80000000\n"
+            "_start\n"
+            "??:?\n"
+            "0x80000010\n"
+            "helper\n"
+            "/mnt/d/corpus/coremark/core_list_join.c:42 (discriminator 1)\n"
+            "0x80000020\n"
+            "helper\n"
+            "/mnt/d/corpus/coremark/core_state.c:99\n"
+        )
+
+        with scratch() as tmp:
+            dbg = tmp / "rvc.debug.elf"
+            strip = tmp / "rvc.stripped.elf"
+            # Includes PF_X (5) and -fPIC PF_R|PF_W (6) segment.
+            elf_bytes = self._make_elf32(
+                [
+                    (0x80000000, b"\x01\x00\x01\x00" * 16, 64, 5),
+                    (0x80001000, b"\x10\x00\x00\x80", 4, 6),
+                ],
+                e_flags=0x1,
+            )
+            dbg.write_bytes(elf_bytes)
+            strip.write_bytes(elf_bytes)
+
+            captured_inputs = []
+
+            def fake_run(cmd, capture_output=True, text=True, errors="replace", timeout=None, input=None):
+                if "-sW" in cmd:
+                    return subprocess.CompletedProcess(cmd, 0, readelf_out, "")
+                if "-e" in cmd:
+                    captured_inputs.append(input)
+                    return subprocess.CompletedProcess(cmd, 0, addr2line_out, "")
+                raise AssertionError(f"Unexpected cmd: {cmd}")
+
+            with patch("benchmark.corpus_survey.registry.shutil.which", side_effect=lambda x: str(x)), \
+                 patch("benchmark.core.config.shutil.which", side_effect=lambda x: str(x)), \
+                 patch("benchmark.corpus_survey.builder.subprocess.run", side_effect=fake_run):
+                check = validate_elf_pair(dbg, strip, "/mnt/d/corpus/coremark", native_cfg)
+
+        self.assertTrue(check.ok)
+        self.assertIsNone(check.reason)
+        self.assertTrue(check.is_rvc)
+        self.assertEqual(check.corpus_symbol_count, 2)
+        self.assertEqual(len(check.load_segments), 2)
+        self.assertEqual(len(check.text_sha256), 64)
+        self.assertEqual(captured_inputs[0], "0x80000000\n0x80000010\n0x80000020\n")
+
+    def test_batch1_recipes_resolve_sources(self):
+        from benchmark.corpus_survey.recipes import get_recipes
+
+        with scratch() as tmp:
+            corpus = tmp / "corpus"
+            # 1. embench-iot with 2 sub-benchmarks + support/beebsc.c + support/main.c + test/
+            (corpus / "embench-iot" / "src" / "aha-mont64").mkdir(parents=True)
+            (corpus / "embench-iot" / "src" / "aha-mont64" / "mont64.c").write_text("int benchmark(void){return 0;}\n", encoding="utf-8")
+            (corpus / "embench-iot" / "src" / "aha-mont64" / "test").mkdir()
+            (corpus / "embench-iot" / "src" / "aha-mont64" / "test" / "t.c").write_text("int t=0;\n", encoding="utf-8")
+            (corpus / "embench-iot" / "src" / "crc32").mkdir(parents=True)
+            (corpus / "embench-iot" / "src" / "crc32" / "crc_32.c").write_text("int benchmark(void){return 0;}\n", encoding="utf-8")
+            (corpus / "embench-iot" / "support").mkdir(parents=True)
+            (corpus / "embench-iot" / "support" / "beebsc.c").write_text("int rand_beebs(void){return 1;}\n", encoding="utf-8")
+            (corpus / "embench-iot" / "support" / "main.c").write_text("int main(void){return 0;}\n", encoding="utf-8")
+
+            # 2. coremark
+            (corpus / "coremark").mkdir(parents=True)
+            for name in ("core_list_join.c", "core_matrix.c", "core_state.c", "core_util.c", "core_main.c"):
+                (corpus / "coremark" / name).write_text("void f(void){}\n", encoding="utf-8")
+
+            # 3. coremqtt
+            (corpus / "coremqtt" / "source" / "include").mkdir(parents=True)
+            (corpus / "coremqtt" / "source" / "interface").mkdir(parents=True)
+            (corpus / "coremqtt" / "source" / "core_mqtt.c").write_text("void m(void){}\n", encoding="utf-8")
+            (corpus / "coremqtt" / "source" / "core_mqtt_serializer.c").write_text("void s(void){}\n", encoding="utf-8")
+            (corpus / "coremqtt" / "source" / "core_mqtt_test.c").write_text("void t(void){}\n", encoding="utf-8")
+
+            emb = get_recipes("embench-iot", corpus)
+            self.assertEqual(len(emb), 2)
+            self.assertEqual([r.sub_name for r in emb], ["aha-mont64", "crc32"])
+            self.assertEqual([r.artifact_id for r in emb], ["embench-iot/aha-mont64", "embench-iot/crc32"])
+            for r in emb:
+                basenames = [Path(p).name for p in r.c_files]
+                self.assertIn("beebsc.c", basenames)
+                self.assertNotIn("main.c", basenames)
+                self.assertNotIn("t.c", basenames)
+                self.assertIn("boardsupport.h", r.generated_headers)
+
+            cm = get_recipes("coremark", corpus)
+            self.assertEqual(len(cm), 1)
+            self.assertEqual(
+                [Path(p).name for p in cm[0].c_files],
+                ["core_list_join.c", "core_matrix.c", "core_state.c", "core_util.c"],
+            )
+            self.assertIn("core_portme.h", cm[0].generated_headers)
+
+            mqtt = get_recipes("coremqtt", corpus)
+            self.assertEqual(len(mqtt), 1)
+            self.assertEqual(
+                [Path(p).name for p in mqtt[0].c_files],
+                ["core_mqtt.c", "core_mqtt_serializer.c"],
+            )
+            self.assertIn("MQTT_DO_NOT_USE_CUSTOM_CONFIG", mqtt[0].defines)
+
+            for batch2_id in ("zlib", "picohttpparser", "lua_switch", "lua_jumptable", "freertos_kernel", "mbedtls", "mongoose"):
+                with self.subTest(batch2_id=batch2_id):
+                    with self.assertRaises(NotImplementedError):
+                        get_recipes(batch2_id, corpus)
+
+            with self.assertRaises(ValueError):
+                get_recipes("unknown_repo", corpus)
+
+    def test_build_cell_structured_errors_and_ar_resolution(self):
+        from benchmark.core.models import BenchmarkError
+        from benchmark.corpus_survey.builder import BuildRecipe, build_cell
+        from benchmark.corpus_survey.registry import BuildCell
+
+        native_cfg = {
+            "toolchain": {"backend": "native"},
+            "tools": {
+                "gcc": "/usr/bin/riscv64-unknown-elf-gcc",
+                "clang": "/usr/bin/clang",
+                "readelf": "/usr/bin/readelf",
+            },
+        }
+        cell = BuildCell("rv32imac", "gcc", "O2", False)
+
+        with scratch() as tmp:
+            corpus = tmp / "corpus"
+            run_dir = tmp / "run"
+            (corpus / "coremark").mkdir(parents=True)
+            src = corpus / "coremark" / "core_util.c"
+            src.write_text("int f(void){return 1;}\n", encoding="utf-8")
+
+            empty_recipe = BuildRecipe("coremark", [], [], [], [], {}, "")
+            empty_art = build_cell(native_cfg, empty_recipe, cell, corpus, run_dir)
+            self.assertEqual(empty_art.status, "EMPTY_CORPUS")
+
+            recipe = BuildRecipe("coremark", [str(src)], [str(corpus / "coremark")], [], [], {}, "")
+
+            # Missing ar yields structured MISSING_TOOL status.
+            with patch("benchmark.corpus_survey.builder.tool_path", return_value="/usr/bin/riscv64-unknown-elf-gcc"), \
+                 patch("benchmark.corpus_survey.builder.resolve_tool", return_value=None):
+                missing_ar_art = build_cell(native_cfg, recipe, cell, corpus, run_dir)
+            self.assertEqual(missing_ar_art.status, "MISSING_TOOL")
+            self.assertIn("ar unavailable", missing_ar_art.error or "")
+
+            # Compile failure yields structured COMPILE_FAILED status and derives -ar from gcc prefix.
+            resolved_calls = []
+
+            def fake_resolve(cfg, name, candidates=None):
+                resolved_calls.append((name, list(candidates or [])))
+                return "/usr/bin/riscv64-unknown-elf-ar"
+
+            with patch("benchmark.corpus_survey.builder.tool_path", return_value="/usr/bin/riscv64-unknown-elf-gcc"), \
+                 patch("benchmark.corpus_survey.builder.resolve_tool", side_effect=fake_resolve), \
+                 patch(
+                     "benchmark.corpus_survey.builder.invoke",
+                     side_effect=BenchmarkError("COMPILE_FAILED", "cc failed"),
+                 ):
+                fail_art = build_cell(native_cfg, recipe, cell, corpus, run_dir)
+
+            self.assertEqual(fail_art.status, "COMPILE_FAILED")
+            self.assertEqual(resolved_calls[0][0], "ar")
+            self.assertEqual(resolved_calls[0][1][0], "/usr/bin/riscv64-unknown-elf-ar")
+            self.assertTrue((run_dir / "build" / "coremark" / cell.cell_id / "entry_stub.c").is_file())
+
+    def test_cli_build_writes_manifest_and_status_without_run_json(self):
+        from benchmark.corpus_survey import cli
+        from benchmark.corpus_survey.builder import BuildArtifact, BuildRecipe, ElfPairCheck
+        from benchmark.core.storage import read_json
+
+        native_cfg = {"toolchain": {"backend": "native"}}
+        with scratch() as tmp:
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+            fake_recipe = BuildRecipe("coremark", ["a.c"], ["."], [], [], {}, "", recipe_id="coremark")
+
+            def fake_build(cfg, recipe, cell, corpus_root, run_dir):
+                return BuildArtifact(
+                    repo_id=recipe.repo_id,
+                    cell_id=cell.cell_id,
+                    status="OK",
+                    debug_elf=run_dir / f"{cell.cell_id}.debug.elf",
+                    stripped_elf=run_dir / f"{cell.cell_id}.stripped.elf",
+                    check=ElfPairCheck(True, None, "0" * 64, [(0x80000000, 16, 16, 5)], 3, True),
+                    error=None,
+                    recipe_id=recipe.recipe_id,
+                )
+
+            with patch.object(cli, "ROOT", tmp), \
+                 patch.object(cli, "load_config", return_value=native_cfg), \
+                 patch.object(cli, "get_recipes", return_value=[fake_recipe]), \
+                 patch.object(cli, "build_cell", side_effect=fake_build), \
+                 redirect_stdout(stdout_buf), \
+                 redirect_stderr(stderr_buf):
+                rc = cli.main(["build", "--repos", "coremark", "--matrix", "pilot", "--run-id", "test-b1"])
+
+            self.assertEqual(rc, 0)
+            run_dir = tmp / "benchmark/runs/corpus-survey-test-b1"
+            self.assertFalse((run_dir / "run.json").exists())
+            self.assertTrue((run_dir / "build_status.jsonl").is_file())
+            manifest = read_json(run_dir / "build_manifest.json")
+            self.assertEqual(manifest["summary"], {"total": 6, "ok": 6, "failed": 0})
+            lines = (run_dir / "build_status.jsonl").read_text(encoding="utf-8").strip().splitlines()
+            self.assertEqual(len(lines), 6)
+
+            # Invalid --configs fails with exit code 1.
+            err_buf = io.StringIO()
+            with patch.object(cli, "ROOT", tmp), \
+                 patch.object(cli, "load_config", return_value=native_cfg), \
+                 redirect_stderr(err_buf):
+                bad_rc = cli.main(["build", "--repos", "coremark", "--configs", "nonexistent_cell"])
+            self.assertEqual(bad_rc, 1)
+            self.assertIn("Unknown or out-of-scope cell_id(s)", err_buf.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
