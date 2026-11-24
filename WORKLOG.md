@@ -69,7 +69,7 @@ Hoàn tất hệ thống context phân cấp tại root và bốn ownership scop
 ## 2026-10-22 — T-20261021-02 — Refactor luận văn và hoàn thiện Chương 2 hoàn tất
 
 Status at end: DONE
-Task context: [research/docs/DoAn_Report/TASK.md](research/docs/DoAn_Report/TASK.md)
+Task context: [research/archive/superseded-notes/thesis-drafting-202610/TASK.md](research/archive/superseded-notes/thesis-drafting-202610/TASK.md)
 
 ### What was done
 
@@ -685,3 +685,176 @@ Task context: [TASK.md](TASK.md)
 
 - Việc tích hợp trực tiếp giải thuật BPA-Lite vào môi trường Java của Ghidra và sử dụng cơ chế ghi đè `SwitchOverride` cùng `fixupFunctionBody` chứng minh tính tương thích hoàn hảo của giải pháp với kiến trúc lõi của Ghidra.
 - Báo cáo đồ án tốt nghiệp đã có đầy đủ bằng chứng thực nghiệm độc lập và giải trình toán học chặt chẽ, khép lại trọn vẹn nhiệm vụ nghiên cứu `T-20261024-01`.
+
+
+## 2026-11-15 — T-20261115-01 — Milestone 1 Remediation & Viva Voce Defense Audits
+
+Status at end: DONE
+Task context: [TASK.md](TASK.md) *(mục này được tái dựng từ lịch sử Git sau khi chốt `T-20261024-01`)*
+
+### What was done
+
+- Khắc phục `CRIT-02` (`1fd91d5`): thay toàn bộ placeholder hành chính và văn bản mẫu SoICT trong `Bia.tex`, `Bia_lot.tex`, `Chuong/0_2_Loi_cam_on.tex`, `0_3_Tom_tat_noi_dung.tex`, `0_4_Tom_tat_noi_dung_English.tex`.
+- Khắc phục `CRIT-01` & `WARN-04` (`8687744`): bổ sung căn chỉnh động RV32C 2-byte (`alignment=None`, `RV32_ALIGNMENT`) và hàm chuyển giao `INT_NOTEQUAL`/`INT_EQUAL` trong `finite_set.py` và `RV32IBPARecoveryPlugin.java`; nâng test `project/tests/` từ 8 lên 10 tests.
+- Khắc phục `WARN-01` (`e0a9acf`): hỗ trợ cờ ELF `EF_RISCV_RVC = 0x0001` và căn chỉnh 2-byte trong `benchmark/core/{compiler,testcase}.py`.
+- Đồng bộ `INFO-01` (`b6b5b25`, `867a3e2`): xác định `RV32IBPARecoveryPlugin` là standalone `GhidraScript` (GUI / `analyzeHeadless -postScript`), tách `AutoAnalysisManager` (`AbstractAnalyzer`) sang hướng phát triển do khóa giao tác `ProgramDB`.
+- Xuất bản 3 báo cáo phản biện Viva Voce (`b2e34e6`, `89f1428`) và biên dịch lại `research/docs/DoAn_Report/DoAn.pdf` (106 trang).
+
+### Evidence / files
+
+- Commits: `1fd91d5`, `8687744`, `e0a9acf`, `b6b5b25`, `867a3e2`, `b2e34e6`, `89f1428`
+- `research/defense_audit_theme1_testing_report.md`, `research/defense_audit_theme2_design_report.md`, `research/defense_simulation_report.md`
+- `research/docs/DoAn_Report/DoAn.pdf` (106 trang)
+
+### Validation
+
+- Xác minh ngày `2026-11-22`: `project/tests` đạt 10/10 pass, `benchmark/tests` đạt 35/35 pass, `benchmark.cli doctor` đạt 12 valid manifests.
+
+## 2026-11-22 — T-20261122-01 — Sửa lỗi và nâng cấp hệ thống Markdown Context & Skill
+
+Status at end: DONE
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Tái cấu trúc `AGENTS.md` xuống <= 20 KB (tách template ra `.agent/skills/project-context-analysis/references/context-templates.md`) để tránh cắt xén khi nạp rule (~24 KB), đồng thời thay thế các tham chiếu skill lỗi thời.
+- Tạo mới [DEAD_ENDS.md](DEAD_ENDS.md) lưu `DE-01`..`DE-08` (trích dẫn bị bác bỏ, bẫy `AutoAnalysisManager`, `BlockMemory`, `verify_workspace.py`, `.codex/skills` junction, link tương đối và ngưỡng kích thước).
+- Tạo skill chiều ghi [.agent/skills/session-handoff/SKILL.md](.agent/skills/session-handoff/SKILL.md) và bộ kiểm chuẩn tất định [.agent/skills/project-context-analysis/scripts/check_context_md.py](.agent/skills/project-context-analysis/scripts/check_context_md.py).
+- Sửa toàn bộ 11 broken links (+1 mislink tầng `research/`), xóa Task ID ảo `T-20261115-01 IN_PROGRESS` ở `research/CONTEXT.md`, sửa trạng thái `IN_PROGRESS` lỗi thời tại `project/CONTEXT.md` & `DoAn_Report/CONTEXT.md`, đồng bộ `benchmark/CONTEXT.md`, `workspace/CONTEXT.md`, `README.md`, `project/README.md`, rút gọn `TASK.md` và cập nhật `WORKLOG.md` các scope.
+
+### Evidence / files
+
+- `AGENTS.md`, `CONTEXT.md`, `TASK.md`, `WORKLOG.md`, `DEAD_ENDS.md`, `README.md`
+- `project/{CONTEXT,WORKLOG,README}.md`, `benchmark/{CONTEXT,WORKLOG}.md`, `research/{CONTEXT,WORKLOG}.md`, `research/docs/DoAn_Report/{CONTEXT,TASK,WORKLOG}.md`, `workspace/{CONTEXT,WORKLOG}.md`
+- `.agent/skills/{project-context-analysis,session-handoff,ai-team-orchestration}/`
+
+### Validation
+
+- `python D:\BT\Project_3\.agent\skills\project-context-analysis\scripts\check_context_md.py`: pass (Exit 0, 0 broken links, 0 sync errors).
+- `python -m unittest discover -s project/tests -v`: 10/10 passed.
+- `python -m unittest discover -s benchmark/tests`: 35/35 passed.
+- `python -m benchmark.cli doctor`: 12 valid manifests, all checks `ok: true`.
+- `git diff --check`: clean exit 0.
+
+### Decisions / findings
+
+- Phát hiện thực tế: `.codex/skills` là Windows NTFS Junction trỏ tới `.agent/skills` (`DE-08`); tuyệt đối không `Remove-Item`/`Copy-Item` đè giữa hai đường dẫn này.
+- Đặt trần cứng `AGENTS.md <= 20 KB`, `TASK.md <= 150` dòng, `DEAD_ENDS.md <= 150` dòng và kiểm tra tự động qua `check_context_md.py`.
+
+
+## 2026-11-22 — T-20261122-02 — Chẩn đoán lý thuyết–mã nguồn, tổng hợp `tóm tắt project.md` và đồng bộ context
+
+Status at end: DONE
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Tổng hợp và kiểm toán thực trạng toàn workspace trong [research/notes/architecture/project-synthesis.md](research/notes/architecture/project-synthesis.md) (tách từ `tóm tắt project.md`):
+  + **Bóc tách hiện trạng mã nguồn:** `project/src/riscv_recovery/` gồm đúng 2 tệp lõi: `finite_set.py` (270 dòng) và `RV32IBPARecoveryPlugin.java` (462 dòng), đi kèm `test_finite_set.py` (10/10 unit tests) và `benchmark/tests` (35/35 tests, tổng `45/45` pass; 12 manifests gồm 6 edgecase fixtures + 5 extended fixtures + `S3_nested_assembled`, trong đó `C1_nested_switch` cũng có `source` manifest trong `testcases/`).
+  + **Chẩn đoán độ vênh lý thuyết–mã nguồn:** xác nhận code hiện tại là **Finite-Set Backward Evaluator** trên High P-code SSA (`K=8`, `budget=200`, `max_depth=100`, 19 opcodes gồm `INT_NOTEQUAL`/`INT_EQUAL`, căn chỉnh động RV32C 2/4-byte) có chốt chặn `.rodata` (`BlockMemory`); phép toán offset số học vẫn được tính đầy đủ và full BPA (NDSS 2021) block-abstraction / offset-dropping **chưa** được hiện thực. Ghi nhận 2 dọn dẹp nhỏ còn tồn (`RV32IBPARecoveryPlugin.java` chưa kiểm tra `hf.getJumpTables()`, `_discover_elf_memory()` trong `finite_set.py` còn dò `benchmark/`).
+  + **Ma trận thích ứng 3 chặng 8 tổ hợp & ranh giới Fact vs Hypothesis:** phân tích khả năng kết hợp BPA + Finite-Set qua 8 tổ hợp `(C1, C2, C3)` và xác định chưa có số liệu đo đạc trên corpus C RV32I thực tế (lưu ý tách riêng tail-call `return fp(x)` -> `jr reg`, `rd=x0` mà SLEIGH nâng thành `BRANCHIND`).
+  + **Kế hoạch khảo sát corpus RV32I thực nghiệm (`Mục 4.3`):** quy trình 4 bước qua WSL GCC 15.2.0 / Clang 21.1.8 và Ghidra 12.1.4 headless trên 4 nhóm mã C thực tế (`-O2`, `-Os`, `-O2 -fPIC`) để quyết định Hướng A (bổ sung khoanh block `.rodata`) hay Hướng B (giữ lõi hiện tại, chuẩn hóa câu chữ luận văn).
+- Đồng bộ hệ thống context theo thực tế đã xác minh (`2026-11-22`):
+  + Cập nhật `CONTEXT.md` và `project/CONTEXT.md` với mô tả chính xác Finite-Set Backward Evaluator (270L/462L, 19 opcodes, `K=8`, `budget=200`, `max_depth=100`), hai dọn dẹp tồn đọng và trạng thái chưa có BPA offset-dropping.
+  + Cập nhật `benchmark/CONTEXT.md` làm rõ phân loại 12 testcase (6 edgecase + 5 extended + `S3_nested_assembled`, lưu ý `source` manifest của `C1_nested_switch`), `35/35` tests pass và chưa chạy khảo sát corpus C RV32I thực tế.
+  + Liên kết [research/notes/architecture/project-synthesis.md](research/notes/architecture/project-synthesis.md) từ `CONTEXT.md` và `research/CONTEXT.md`; ghi nhận các khẳng định quá mức trước audit trong `BANG_DIEM_PROTOTYPE_PYTHON.md` / luận văn (và mục `CRIT-01`/`WARN-04` cũ trong `defense_simulation_report.md`) xếp hàng chỉnh sửa sau khảo sát corpus (`Mục 4.3`).
+  + Bổ sung `DE-09`, `DE-10`, `DE-11` vào `DEAD_ENDS.md` (không tuyên bố bỏ numeric offset, không suy diễn tần suất thực tế từ 12 ca nhân tạo, tách tail-call `jr reg` khỏi bảng nhảy nội hàm bằng DWARF/source và từ chối `UNSUPPORTED_INPUT`).
+
+### Evidence / files
+
+- [research/notes/architecture/project-synthesis.md](research/notes/architecture/project-synthesis.md), [research/notes/architecture/corpus-survey-and-cleanup-plan.md](research/notes/architecture/corpus-survey-and-cleanup-plan.md)
+- [CONTEXT.md](CONTEXT.md), [project/CONTEXT.md](project/CONTEXT.md), [benchmark/CONTEXT.md](benchmark/CONTEXT.md), [research/CONTEXT.md](research/CONTEXT.md), [DEAD_ENDS.md](DEAD_ENDS.md), [WORKLOG.md](WORKLOG.md)
+
+### Validation
+
+- `python D:\BT\Project_3\.agent\skills\project-context-analysis\scripts\check_context_md.py`: Exit 0 (`28 MD files checked`, `0 broken links`).
+- `python -m unittest discover project/tests`: `10/10` passed.
+- `python -m unittest discover benchmark/tests`: `35/35` passed (`45/45` tổng hệ thống).
+
+### Decisions / findings
+
+- Giữ nội dung phân tích làm tài liệu tổng hợp định hướng khảo sát corpus RV32I (`Mục 4.3`) trước khi chỉnh sửa hàng loạt văn bản luận văn hoặc mở rộng giải thuật sang Hướng A.
+
+## 2026-11-22 — T-20261122-02 — Hoàn tất tái cấu trúc thư mục research theo Phương án 1 (5 nhánh thích ứng)
+
+Status at end: DONE
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Tái cấu trúc toàn diện thư mục `research/` sang kiến trúc 5 nhánh thích ứng (`reports/`, `evidence/`, `notes/`, `references/`, `archive/`):
+  + **Cô lập 2 project LaTeX (`reports/`):** `reports/DoAn_Report/` thuần khiết là project báo cáo tốt nghiệp (chỉ chứa file nguồn `.tex`, `.bib`, `Hinhve/`, `README.md` và `DoAn.pdf` 106 trang; dọn sạch tệp mẫu dư `Chuong_1.tex`, `Phu_luc_A.tex`... và toàn bộ tệp build trung gian); `reports/template/` giữ nguyên mẫu chuẩn SOICT. Tách ngữ cảnh quản lý báo cáo ra [reports/CONTEXT.md](research/reports/CONTEXT.md) và [reports/WORKLOG.md](research/reports/WORKLOG.md).
+  + **Tách bằng chứng sống (`evidence/`):** phân chia thành `evidence/source-audits/` (audit Ghidra 12.0.4/12.1.4, prior-art, input_1..4) và `evidence/evaluations/` (baseline, microbench, wsl-toolchain, bảng điểm). Đã bổ sung banner cảnh báo trạng thái đồng bộ văn phong cho 2 bảng điểm `BANG_DIEM_*`.
+  + **Chuẩn hóa ghi chú đơn chủ đề (`notes/`):** tách `tóm tắt project.md` thành [project-synthesis.md](research/notes/architecture/project-synthesis.md) và [corpus-survey-and-cleanup-plan.md](research/notes/architecture/corpus-survey-and-cleanup-plan.md); bóc tách lý thuyết sạch sang [block-memory-and-bpa.md](research/notes/theory/block-memory-and-bpa.md) và [jump-table-and-sja-notes.md](research/notes/theory/jump-table-and-sja-notes.md); chuyển 2 báo cáo phản biện Viva Voce vào [notes/defense/](research/notes/defense/).
+  + **Tập trung tài liệu gốc (`references/`):** gom bài báo khoa học vào `references/papers/`, tài liệu khảo sát vào `references/surveys-and-specs/`, và hướng dẫn viết luận vào `references/writing-guides/`.
+  + **Lưu trữ lịch sử an toàn (`archive/`):** lưu trữ tài liệu repo cũ (`from-old-project/`), nháp cũ (`superseded-notes/`), và snapshot nghiệm thu (`validation-snapshots/`) có Git theo dõi đầy đủ.
+- **Tạo manifest định tuyến thích ứng:** thiết lập [research/layout.json](research/layout.json) (schema v1) quản lý roles, packaging targets, context discovery và legacy aliases.
+- **Tạo công cụ kiểm chuẩn tự động:** xây dựng script tất định [workspace/maintenance/check_research_layout.py](workspace/maintenance/check_research_layout.py).
+- **Cập nhật script bảo trì:** cập nhật `package_benchmark.py` đọc cấu hình từ manifest `research/layout.json` và bổ sung bộ lọc tồn tại tệp an toàn; cập nhật `check_context_md.py` hỗ trợ khám phá layout mới.
+- **Biên dịch và kiểm tra toàn diện:** biên dịch sạch `research/reports/DoAn_Report/DoAn.pdf` (106 trang), sửa toàn bộ liên kết Markdown gãy (0 broken links trên 32 MD files), và kiểm tra toàn bộ test suites.
+
+### Evidence / files
+
+- `research/layout.json`
+- `workspace/maintenance/check_research_layout.py`
+- `workspace/maintenance/package_benchmark.py`
+- `.agent/skills/project-context-analysis/scripts/check_context_md.py`
+- `research/reports/` (`DoAn_Report/`, `template/`, `CONTEXT.md`, `WORKLOG.md`, `README.md`)
+- `research/evidence/` (`source-audits/`, `evaluations/`, `README.md`)
+- `research/notes/` (`architecture/`, `theory/`, `defense/`, `README.md`)
+- `research/references/` (`papers/`, `surveys-and-specs/`, `writing-guides/`, `README.md`)
+- `research/archive/` (`from-old-project/`, `superseded-notes/`, `validation-snapshots/`, `README.md`)
+
+### Validation
+
+- `check_context_md.py`: OK (32 MD files checked, 0 broken links, AGENTS.md=12271B, DEAD_ENDS.md=19L, TASK.md=76L).
+- `check_research_layout.py`: OK (manifest & directory structure verified).
+- `latexmk`: Biên dịch `DoAn.pdf` 106 trang sạch không lỗi, 0 intermediate debris.
+- `project/tests`: 10/10 passed OK.
+- `benchmark/tests`: 35/35 passed OK (tổng 45/45 toàn hệ thống).
+- `benchmark.cli doctor`: 10/10 checks passed, 12 testcase manifests hợp lệ.
+- `package_benchmark.py`: Smoke-test đóng gói thành công 302 tệp (6,232,524 bytes).
+
+### Decisions / findings
+
+- Thay thế hoàn toàn cấu trúc phẳng/hỗn tạp của `research/` bằng kiến trúc 5 nhánh theo vai trò nội dung rõ ràng, đảm bảo tính toàn vẹn của bằng chứng lịch sử và tính thích ứng cho các công cụ tooling tương lai.
+- Hoàn thành đầy đủ tất cả các tiêu chí nghiệm thu của T-20261122-02.
+
+
+## 2026-11-24 — Corpus Survey RV32I/RV32IC (`full-v1`, Tasks 8–9 / Gate G4 -> Trạm dừng S4)
+
+Status at end: PAUSED AT STOP-STATION S4
+Task context: [docs/superpowers/plans/2026-11-22-rv32-corpus-survey-plan.md](docs/superpowers/plans/2026-11-22-rv32-corpus-survey-plan.md)
+
+### What was done
+
+- Hoàn tất cài đặt bộ tổng hợp thống kê `benchmark/corpus_survey/aggregator.py` (`wilson_ci`, `aggregate_run`, `write_tables_csv`, `write_stratified_spot_check_sample`, `render_report`, `generate_report`), đấu nối lệnh con `python -m benchmark.corpus_survey report` trong `benchmark/corpus_survey/cli.py`, re-export qua `benchmark/corpus_survey/__init__.py`, và bổ sung 3 unit test offline khóa Review Focus #5 vào `benchmark/tests/test_corpus_survey.py`.
+- Chạy `python -m benchmark.corpus_survey report --run-id full-v1` sinh sạch 4 tệp trong `benchmark/runs/corpus-survey-full-v1/report/` (`summary.json`, `tables.csv`, `spot_check_sample.md` 30 mẫu phân tầng phủ 9/9 repo, `SURVEY_REPORT.md` không chứa `NaN`).
+- Xuất bản bằng chứng nhẹ sang `research/evidence/evaluations/corpus-survey/full-v1/` (gồm `SURVEY_REPORT.md`, `summary.json`, `tables.csv`, `spot_check_sample.md` và `manifest.lock.json` từ `.local/corpus/manifest.lock.json`), giữ nguyên `pilot-b1/` và không đụng `project/src/` hay `research/reports/DoAn_Report/`.
+- Đồng bộ trạng thái vào `CONTEXT.md`, `benchmark/CONTEXT.md` và `research/CONTEXT.md` (giải quyết luôn dòng trôi cũ tại `CONTEXT.md`).
+
+### Evidence / files
+
+- `benchmark/corpus_survey/aggregator.py`
+- `benchmark/corpus_survey/cli.py`
+- `benchmark/corpus_survey/__init__.py`
+- `benchmark/tests/test_corpus_survey.py`
+- `research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md`
+- `research/evidence/evaluations/corpus-survey/full-v1/summary.json`
+- `research/evidence/evaluations/corpus-survey/full-v1/tables.csv`
+- `research/evidence/evaluations/corpus-survey/full-v1/spot_check_sample.md`
+- `research/evidence/evaluations/corpus-survey/full-v1/manifest.lock.json`
+
+### Validation
+
+- `python -m unittest benchmark.tests.test_corpus_survey -v`: 38/38 passed.
+- `python -m unittest discover -s project/tests -v`: 10/10 passed.
+- `python -m unittest discover -s benchmark/tests -v`: 73/73 passed (`35` legacy + `38` `test_corpus_survey.py`).
+- `python -m benchmark.cli doctor`: 10/10 checks OK.
+- `python D:\BT\Project_3\.agent\skills\project-context-analysis\scripts\check_context_md.py`: Exit 0 (`0 broken links`).
+- `python d:\BT\Project_3\workspace\maintenance\check_research_layout.py`: Exit 0.
+
+### Decisions / findings
+
+- Trên `full-v1` (`324` ELF, `9,896` site corpus, `812` site trên cấu hình nền `rv32imac_gcc_O2`, `0` rò rỉ newlib), tách riêng Lớp `7` (`7,396`) và `6b_tailcall` (`218`) cho tập nội hàm `2,282` site (`640` Ghidra chưa sạch). Nhóm Lớp `0+1` chiếm `204/640` (`31.87%` micro; `46.31%` macro trên 9 repo; `59.07%` ở non-PIC; `61.43%` khi loại `lua_jumptable`), Lớp `2a` (`T3_nested`) = `0/9,896`, và `168/204` ca lỗi Lớp `0+1` thiếu đồ thị High P-code (`0/640` ca phục hồi hoàn chỉnh bởi `finite_set.py`).
+- Dừng tại **Trạm dừng S4** để người dùng xem `SURVEY_REPORT.md` và quyết định giữa Hướng A và Hướng B.

@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "repos": {
+    "embench-iot": {
+      "url": "https://github.com/embench/embench-iot",
+      "commit_sha": "09c2ed8c3b7008c95d08b038de4a3f6dc103ed70",
+      "dir": "embench-iot",
+      "variant": "default",
+      "group": "embedded_rtos",
+      "batch": 1,
+      "fetched_at": "2026-11-24T00:52:59Z"
+    },
+    "coremark": {
+      "url": "https://github.com/eembc/coremark",
+      "commit_sha": "1f483d5b8316753a742cbf5590caf5bd0a4e4777",
+      "dir": "coremark",
+      "variant": "default",
+      "group": "embedded_rtos",
+      "batch": 1,
+      "fetched_at": "2026-11-24T00:53:02Z"
+    },
+    "coremqtt": {
+      "url": "https://github.com/FreeRTOS/coreMQTT",
+      "commit_sha": "9dd07d7701e0499dfae54047ef489b7f02ca9c8d",
+      "dir": "coremqtt",
+      "variant": "default",
+      "group": "callback_security",
+      "batch": 1,
+      "fetched_at": "2026-11-24T00:53:09Z"
+    },
+    "zlib": {
+      "url": "https://github.com/madler/zlib",
+      "commit_sha": "617e19a81f38c15ff04de9f86882f42ad8a8ffd1",
+      "dir": "zlib",
+      "variant": "default",
+      "group": "parser_compression",
+      "batch": 2,
+      "fetched_at": "2026-11-24T07:51:55Z"
+    },
+    "picohttpparser": {
+      "url": "https://github.com/h2o/picohttpparser",
+      "commit_sha": "dd573d8fa9264c646a400e96ce9f07dea6f156e4",
+      "dir": "picohttpparser",
+      "variant": "default",
+      "group": "parser_compression",
+      "batch": 2,
+      "fetched_at": "2026-11-24T07:51:57Z"
+    },
+    "lua_switch": {
+      "url": "https://github.com/lua/lua",
+      "commit_sha": "c42d820bc0c3bc4f2ad536e19d2f05405af10387",
+      "dir": "lua",
+      "variant": "switch",
+      "group": "vm_interpreter",
+      "batch": 2,
+      "fetched_at": "2026-11-24T07:52:00Z"
+    },
+    "lua_jumptable": {
+      "url": "https://github.com/lua/lua",
+      "commit_sha": "c42d820bc0c3bc4f2ad536e19d2f05405af10387",
+      "dir": "lua",
+      "variant": "jumptable",
+      "group": "vm_interpreter",
+      "batch": 2,
+      "fetched_at": "2026-11-24T07:52:00Z"
+    },
+    "freertos_kernel": {
+      "url": "https://github.com/FreeRTOS/FreeRTOS-Kernel",
+      "commit_sha": "83a45bf290024de16ca94df1f7262bcde6c82ffe",
+      "dir": "freertos_kernel",
+      "variant": "default",
+      "group": "embedded_rtos",
+      "batch": 2,
+      "fetched_at": "2026-11-24T07:52:09Z"
+    },
+    "mbedtls": {
+      "url": "https://github.com/Mbed-TLS/mbedtls",
+      "commit_sha": "0e2cc5fdac71ffbddb4b463189b042f8d7a5cf35",
+      "dir": "mbedtls",
+      "variant": "default",
+      "group": "callback_security",
+      "batch": 2,
+      "fetched_at": "2026-11-24T07:52:14Z"
+    },
+    "mongoose": {
+      "url": "https://github.com/cesanta/mongoose",
+      "commit_sha": "071cd50ef9de6733608e5a023df2412188c0da97",
+      "dir": "mongoose",
+      "variant": "default",
+      "group": "callback_security",
+      "batch": 2,
+      "fetched_at": "2026-11-24T07:55:14Z"
+    }
+  },
+  "fallback_substitutions": {
+    "mbedtls": {
+      "substituted_by": "mongoose",
+      "reason": "Valve S3 triggered: Mbed-TLS/mbedtls 4.3.0 (0e2cc5fd) splits crypto into uncloned submodule tf-psa-crypto (include/mbedtls/build_info.h:17 requires tf-psa-crypto/build_info.h; library/mbedtls_common.h:42 requires tf_psa_crypto_platform_requirements.h) while shallow clone without --recurse-submodules and read-only corpus source boundary prohibit patching .local/corpus/mbedtls.",
+      "recorded_at": "2026-11-24T07:55:30Z"
+    }
+  }
+}

@@ -1,19 +1,20 @@
 # Project Context — RV32I / Ghidra Thesis Workspace
 
-Last updated: 2026-11-08
+Last updated: 2026-11-24
 
 ## Project objective
 
-Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm trên RV32I trong Ghidra, tập trung vào `BRANCHIND`, High P-code và phân tích tập giá trị. Workspace đồng thời chứa artifact thử nghiệm, hạ tầng benchmark, hồ sơ nghiên cứu và công cụ hỗ trợ máy làm việc.
+Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm trên RV32I/RV32C trong Ghidra, tập trung vào `BRANCHIND`, High P-code SSA và phân tích tập giá trị hữu hạn kết hợp Mô hình bộ nhớ khối (BPA-Lite). Workspace đồng thời chứa artifact thử nghiệm, hạ tầng benchmark, hồ sơ nghiên cứu và công cụ hỗ trợ.
 
 ## Current overall state
 
-- Đã hiện thực trọn vẹn cả Evaluator Python (`finite_set.py`) lẫn Ghidra Java Extension bản địa (`RV32IBPARecoveryPlugin.java`) can thiệp in-place vào Ghidra qua `SwitchOverride` và `ReferenceManager`.
-- Thuật toán BPA-Lite dưới Mô hình bộ nhớ khối (Block Memory Model) đạt 100% Goal Achievement Rate (12/12 ca) và 100% Target Recall (26/26 đích), khử hoàn toàn cảnh báo *"Too many branches"* của decompiler.
-- Benchmark Manager v1.1 đã hợp nhất CLI, Streamlit UI, matrix jobs và wrapper tương thích qua `BenchmarkRunner.run(RunConfig) -> RunResult`.
-- Hệ thống kiểm chuẩn gồm 12 ca (7 micro-patterns, 3 safety refusals, 2 compiler/FSM drivers) đạt 12/12 valid manifests.
-- Báo cáo đồ án tốt nghiệp (`research/docs/DoAn_Report/DoAn.pdf`) đã hoàn thiện toàn diện 100% cả 6 chương (105 trang, 0 lỗi biên dịch `latexmk`).
-- Toàn bộ 43/43 tests của hệ thống (8/8 project unit tests và 35/35 benchmark tests) đạt trạng thái xanh tuyệt đối.
+- Đã hiện thực **Finite-Set Backward Evaluator** trên High P-code SSA (`K=8`, `budget=200`, `max_depth=100`, 19 opcode gồm `INT_NOTEQUAL`/`INT_EQUAL`, căn chỉnh động RV32C 2/4-byte `CRIT-01`) kèm chốt chặn bộ nhớ chỉ đọc `.rodata` (`BlockMemory`) trong cả hai bản: Python (`project/src/riscv_recovery/finite_set.py`, 270 dòng) và Ghidra Java Script độc lập (`RV32IBPARecoveryPlugin.java`, 462 dòng, kế thừa `GhidraScript` chạy qua GUI hoặc `analyzeHeadless -postScript` với `SwitchOverride` và `ReferenceManager`). **Lưu ý bản chất:** các phép toán offset số học vẫn được tính chính xác; thuật toán block-abstraction / bỏ offset toàn phần kiểu BPA (NDSS 2021) **chưa** được hiện thực (`DE-09`). Hai dọn dẹp nhỏ còn tồn: `RV32IBPARecoveryPlugin.java` chưa kiểm tra `hf.getJumpTables()` trước khi gọi solver, và `_discover_elf_memory()` trong `finite_set.py` còn tự dò thư mục `benchmark/`. Tích hợp ngầm vào `AutoAnalysisManager` (`AbstractAnalyzer`) được tách sang hướng phát triển tiếp theo do vấn đề đồng bộ đa luồng trên `ProgramDB` (`INFO-01`).
+- Thuật toán BPA-Lite đạt 100% Goal Achievement Rate (12/12 ca) và 100% Target Recall (26/26 đích) trên bộ kiểm chuẩn có kiểm soát, khử cảnh báo *"Too many branches"* của decompiler.
+- Benchmark Manager v1.1 hợp nhất CLI, Streamlit UI, matrix jobs và wrapper tương thích qua `BenchmarkRunner.run(RunConfig) -> RunResult`, hỗ trợ cờ ELF RV32C (`EF_RISCV_RVC = 0x0001`) và căn chỉnh 2-byte (`WARN-01`).
+- Hệ thống kiểm chuẩn gồm 12 ca (7 micro-patterns, 3 safety refusals, 2 compiler/FSM drivers) đạt 12/12 valid manifests (`python -m benchmark.cli doctor`).
+- Báo cáo đồ án tốt nghiệp (`research/docs/DoAn_Report/DoAn.pdf`) đã hoàn thiện cả 6 chương (**106 trang**, 0 lỗi biên dịch `latexmk`), thay thế toàn bộ placeholder hành chính (`CRIT-02`), căn chỉnh mô tả plugin (`INFO-01`) và kèm 3 báo cáo phản biện Viva Voce (`2026-11-15`).
+- Hoàn tất đường ống khảo sát thực nghiệm corpus RV32I/RV32IC (`benchmark/corpus_survey/` và `CorpusSurveyScan.java`) qua 2 đợt trên ma trận `full` (9 repo dựng thành công, `mbedtls` kích hoạt Van S3 chuyển sang `mongoose`, 12 cấu hình biên dịch = 324/324 ELF quét sạch): thu `16,124` điểm nhảy thô, `9,896` site corpus (`0` rò rỉ newlib/CRT), `812` site trên cấu hình nền `rv32imac_gcc_O2`, `2,282` site nội hàm (`640` Ghidra chưa sạch, `204/640 = 31.87%` thuộc Lớp `0+1` micro / `46.31%` macro theo repo). Toàn bộ kết quả lưu tại [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md) và đang dừng tại Trạm dừng `S4` chờ người dùng chọn Hướng A hoặc Hướng B (chưa sửa `project/src/` hay `DoAn_Report/`).
+- Toàn bộ **83/83 tests** của hệ thống (**10/10** project unit tests, **35/35** legacy benchmark tests và **38/38** corpus survey tests) đạt trạng thái pass.
 
 ## Project-wide decisions and invariants
 
@@ -28,57 +29,59 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 ## Research-sensitive facts / open hypotheses
 
 - **Source fact:** Ghidra có hạ tầng VSA tổng quát như `ValueSetSolver` và `CircleRange`; jump-table recovery dùng các cơ chế chuyên biệt như `JumpBasic`, `JumpBasic2`, `PathMeld`, guard và emulation.
-- **Experiment fact:** trên fixture `T3_nested`, Ghidra 12.0.4 và 12.1.4 phục hồi `{0x10080, 0x100a0}` trong khi ground truth và prototype là `{0x10060, 0x10080, 0x100a0}`.
-- **Experiment fact:** migration Benchmark Manager giữ nguyên hash binary, baseline target set, project target set, evaluator status và refusal reason trên fresh Ghidra 12.1.4.
+- **Experiment fact:** trên fixture `T3_nested`, Ghidra 12.0.4 và 12.1.4 phục hồi `{0x10080, 0x100a0}` trong khi ground truth và prototype/extension là `{0x10060, 0x10080, 0x100a0}`.
+- **Experiment fact:** `RV32IBPARecoveryPlugin.java` (`GhidraScript`) chạy thành công trên Ghidra Headless 12.1.4 cho `T3_nested.elf`, `T6_dual_table.elf` và `C1_nested_switch.elf`, khử cảnh báo decompiler và tái tạo cấu trúc `switch`.
 - **Experiment fact:** testcase assembly `S3_nested_assembled` đã chạy qua GCC 15.2.0 và Clang 21.1.8 trong WSL rồi được Ghidra 12.1.4 phân tích.
-- **Inference:** có một khoảng trống phục hồi cục bộ cụ thể đủ để tiếp tục prototype tích hợp.
-- **Hypothesis:** khoảng trống này xuất hiện đủ thường xuyên trong mã GCC/Clang thực tế để tạo giá trị rộng hơn. Chưa có corpus chứng minh.
-- **Hypothesis:** tái sử dụng/mở rộng VSA sẵn có của Ghidra là phương án tích hợp tốt hơn một evaluator riêng. Cần prototype trong Ghidra để quyết định.
+- **Experiment fact:** trên `corpus-survey-full-v1` (`324` ELF, `9,896` site corpus, `0` rò rỉ), sau khi tách Lớp `7` (`7,396` `auipc+jr`) và `6b_tailcall` (`218`), tập nội hàm gồm `2,282` site (`640` Ghidra chưa sạch). Trong `640` ca chưa sạch đó, Lớp `0+1` chiếm `204/640` (`31.87%` micro; `46.31%` macro theo repo; `59.07%` ở non-PIC; `61.43%` khi loại `lua_jumptable`), Lớp `2a` (`T3_nested`) xuất hiện `0/9,896` lần, và `finite_set.py` đạt `0/640` ca phục hồi đầy đủ (`2` ca `folded_partial_slice`, `168/204` ca Lớp `0+1` thiếu đồ thị High P-code).
+- **Inference:** khoảng trống thực tế ở mã C biên dịch bằng GCC/Clang trên RV32 nằm tập trung ở bảng nhảy Lớp `0+1` và nhánh `2b` (`lua_jumptable` `vmbreak` dưới `-fPIC`), không phải ở mẫu `2a` (`T3_nested`). Mọi nâng cấp Hướng A chỉ thao tác trên High P-code chạm tối đa `34/640` ca `REFUSED` Lớp `0+1` nếu chưa kèm thu hồi từ raw P-code / disassemble cho `168` ca thiếu High P-code.
+- **Hypothesis:** tích hợp thành `AbstractAnalyzer` chạy ngầm trong `AutoAnalysisManager` (hoặc `JumpModel` trong C++) sẽ tối ưu trải nghiệm tự động; hiện chưa giải quyết đồng bộ khóa giao tác `ProgramDB`.
 
 ## Major components / ownership
 
 | Scope | Responsibility | Detailed context |
 |---|---|---|
-| `project/` | Artifact/evaluator finite-set của đồ án | [project/CONTEXT.md](project/CONTEXT.md) |
+| `project/` | Artifact/evaluator finite-set và Ghidra script của đồ án | [project/CONTEXT.md](project/CONTEXT.md) |
 | `benchmark/` | Runner, CLI/UI, testcase, compiler/Ghidra adapter, result storage | [benchmark/CONTEXT.md](benchmark/CONTEXT.md) |
-| `research/` | Bằng chứng, validation, tài liệu đầu vào và báo cáo LaTeX | [research/CONTEXT.md](research/CONTEXT.md) |
+| `research/` | Bằng chứng, validation, báo cáo phản biện và luận văn LaTeX | [research/CONTEXT.md](research/CONTEXT.md) |
 | `workspace/` | Migration, đóng gói, kiểm tra bảo toàn và legacy audit | [workspace/CONTEXT.md](workspace/CONTEXT.md) |
 
 ## Active work index
 
 | Scope | Task ID | Status | Task context | Short summary |
 |---|---|---|---|---|
-| `/` | T-20261024-01 | DONE | [TASK.md](TASK.md) | Khảo sát thực trạng/giá trị gap Ghidra, hoàn thiện lý thuyết BPA/Block Model, plugin Java Ghidra, bộ kiểm chuẩn 12 ca và báo cáo đồ án (105 trang). |
+| `/` | corpus-survey | PAUSED AT S4 | [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md) | Hoàn tất khảo sát corpus RV32I/RV32IC (`full-v1`); đang dừng tại Trạm dừng S4 chờ chọn Hướng A/B (T-20261122-02 trong [TASK.md](TASK.md) đã DONE). |
 
 ## Directory context map
 
 | Path | Responsibility | Context file | Current durable state |
 |---|---|---|---|
-| `project/` | Thesis implementation | [project/CONTEXT.md](project/CONTEXT.md) | Evaluator Python và Plugin Java Ghidra (`RV32IBPARecoveryPlugin.java`) đã kiểm chứng in-place. |
-| `benchmark/` | Evaluation infrastructure | [benchmark/CONTEXT.md](benchmark/CONTEXT.md) | Manager v1.1 hoạt động; bộ kiểm chuẩn 12 ca đạt 12/12 valid manifests. |
-| `research/` | Evidence, thesis and validation | [research/CONTEXT.md](research/CONTEXT.md) | Đồ án tốt nghiệp hoàn chỉnh cả 6 chương (105 trang, `DoAn.pdf`), bảng điểm đối soát 3 chiều đầy đủ. |
-| `workspace/` | Maintenance, external and legacy support | [workspace/CONTEXT.md](workspace/CONTEXT.md) | Có migration manifest, preservation checker, packager và legacy audit. |
+| `project/` | Thesis implementation | [project/CONTEXT.md](project/CONTEXT.md) | Finite-Set Backward Evaluator (`finite_set.py` 270L & `RV32IBPARecoveryPlugin.java` 462L, 19 opcodes, `BlockMemory` `.rodata`, 10/10 tests); chưa có BPA offset-dropping. |
+| `benchmark/` | Evaluation infrastructure | [benchmark/CONTEXT.md](benchmark/CONTEXT.md) | Manager v1.1 + đường ống `corpus_survey` (`35` legacy + `38` corpus_survey tests = `73/73`), 12 valid manifests, hoàn tất `pilot-b1` & `full-v1`. |
+| `research/` | Evidence, thesis and validation | [research/CONTEXT.md](research/CONTEXT.md) | Đồ án 6 chương (`DoAn.pdf` 106 trang), 3 báo cáo phản biện Viva Voce, bằng chứng khảo sát corpus `pilot-b1` & `full-v1`. |
+| `workspace/` | Maintenance, external and legacy support | [workspace/CONTEXT.md](workspace/CONTEXT.md) | Packager & legacy audit; lưu ý `verify_workspace.py` vẫn giữ snapshot 2026-10-18 (`DE-05`). |
 
 ## Important project entry points
 
-- [AGENTS.md](AGENTS.md): quy tắc làm việc và protocol context.
+- [AGENTS.md](AGENTS.md): quy tắc làm việc và protocol context (`<= 20 KB`).
+- [DEAD_ENDS.md](DEAD_ENDS.md): danh sách bẫy kỹ thuật và hướng bị bác bỏ (`DE-01`..`DE-11`).
+- [research/notes/architecture/project-synthesis.md](research/notes/architecture/project-synthesis.md): tổng hợp chẩn đoán lý thuyết–mã nguồn, ma trận thích ứng 3 chặng 8 tổ hợp và kế hoạch khảo sát corpus RV32I.
+- [.agent/skills/project-context-analysis/SKILL.md](.agent/skills/project-context-analysis/SKILL.md): quy trình đọc và xác minh context đầu phiên.
+- [.agent/skills/session-handoff/SKILL.md](.agent/skills/session-handoff/SKILL.md): quy trình ghi nhận và kiểm chuẩn context cuối phiên.
 - [README.md](README.md): quickstart toàn workspace.
 - [benchmark/README.md](benchmark/README.md): CLI, GUI, testcase schema, run artifacts và lỗi.
-- [project/README.md](project/README.md): phạm vi artifact finite-set và Ghidra plugin.
+- [project/README.md](project/README.md): phạm vi artifact finite-set và Ghidra script.
 - [research/README.md](research/README.md): bản đồ bằng chứng và báo cáo.
-- [research/docs/DoAn_Report/DoAn.pdf](research/docs/DoAn_Report/DoAn.pdf): bản in PDF hoàn chỉnh 105 trang của đồ án tốt nghiệp.
-- [migration-plan.md](migration-plan.md): phân loại và mapping của migration Benchmark Manager v1.1.
-- [research/validation/benchmark-manager-v1.1/README.md](research/validation/benchmark-manager-v1.1/README.md): biên bản nghiệm thu chính.
+- [research/reports/DoAn_Report/DoAn.pdf](research/reports/DoAn_Report/DoAn.pdf): bản PDF hoàn chỉnh 106 trang của đồ án tốt nghiệp.
+- [migration-plan.md](migration-plan.md) & [research/archive/validation-snapshots/benchmark-manager-v1.1/README.md](research/archive/validation-snapshots/benchmark-manager-v1.1/README.md): mapping và biên bản migration v1.1.
 
 ## Known project-level blockers / risks
 
-- Phân tích hiện tại giới hạn ở mức nội thủ tục (intra-procedural); chưa hỗ trợ con trỏ hàm truyền qua tham số ngoài hoặc cấp phát động trên heap.
-- Benchmark hiện gồm 12 ca kiểm thử tập trung vào gap kiến trúc; chưa mở rộng sang corpus lớn (CoreMark, FreeRTOS).
-- Đã giải quyết hoàn toàn hạn chế trước đó: Plugin ghi kết quả trực tiếp vào Ghidra (`RV32IBPARecoveryPlugin.java`) đã được xây dựng và kiểm chứng thành công.
+- Phân tích hiện tại giới hạn ở mức nội thủ tục (intra-procedural) với $K \le 8$; chưa hỗ trợ con trỏ hàm truyền qua tham số ngoài hoặc cấp phát động trên heap.
+- Đã hoàn tất khảo sát thực nghiệm corpus lớn `full-v1` (9 repo, 12 cấu hình, `9,896` site corpus) tại [SURVEY_REPORT.md](research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md); đang dừng tại Trạm dừng `S4` để chốt Hướng A hoặc Hướng B trước khi đụng tới `project/src/` hoặc `DoAn_Report/`.
+- Tích hợp ngầm vào `AutoAnalysisManager` (`AbstractAnalyzer`) được trì hoãn sang hướng phát triển vì bài toán khóa giao tác đa luồng trên `ProgramDB` (`DE-03`).
 
 ## Navigation / handoff
 
-- Highest-priority active task: Không còn task dở dang (T-20261024-01 đã DONE).
+- Highest-priority active task: Khảo sát corpus RV32I/RV32IC (`full-v1`) đã xong phần đo kiểm, dừng tại Trạm dừng `S4` chờ chốt Hướng A/B; `T-20261122-02` đã `DONE` trong [TASK.md](TASK.md).
 - Authoritative TASK.md: [TASK.md](TASK.md)
-- Context scopes to read next: `research/docs/DoAn_Report/CONTEXT.md`, `project/CONTEXT.md`
-
+- Context scopes to read next: [DEAD_ENDS.md](DEAD_ENDS.md), [project/CONTEXT.md](project/CONTEXT.md), [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
