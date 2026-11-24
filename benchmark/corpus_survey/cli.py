@@ -2,15 +2,23 @@
 import argparse
 from datetime import datetime, timezone
 import json
+from pathlib import Path
+import posixpath
 import sys
+
+from riscv_recovery.finite_set import BlockMemory
 
 from benchmark.core.config import load_config
 from benchmark.core.models import BenchmarkError
 from benchmark.core.paths import ROOT
-from benchmark.core.storage import write_json
+from benchmark.core.storage import read_json, write_json
+from benchmark.core.toolchain import backend, wsl_path
 
-from .builder import BuildArtifact, build_cell
+from .builder import BuildArtifact, _repo_dir_name_for, build_cell
+from .classifier import classify_site, extract_rodata_ranges, write_spot_check_sample
+from .dwarf_mapper import map_sites_with_dwarf
 from .fetcher import fetch_repos
+from .ghidra_runner import ScanOutcome, scan_elf
 from .recipes import get_recipes
 from .registry import RepoSpec, default_build_matrix, default_repos, run_preflight
 
@@ -44,6 +52,223 @@ def _select_cells(matrix: str, configs_arg: str | None):
     return cells
 
 
+def _parse_csv_filter(value: str | None) -> set[str] | None:
+    if value is None:
+        return None
+    items = {item.strip() for item in value.split(",") if item.strip()}
+    if not items:
+        raise ValueError("Filter argument must not be empty")
+    return items
+
+
+def _load_jsonl_keyed(path: Path) -> dict[tuple[str, str], dict]:
+    records: dict[tuple[str, str], dict] = {}
+    if not path.is_file():
+        return records
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        item = json.loads(line)
+        key = (str(item.get("artifact_id") or item.get("repo_id")), str(item["cell_id"]))
+        records[key] = item
+    return records
+
+
+def _write_jsonl(path: Path, rows: list[dict]) -> None:
+    lines = [json.dumps(row, ensure_ascii=False) for row in rows]
+    path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+
+
+def _load_build_artifacts(run_dir: Path) -> list[dict]:
+    manifest_path = run_dir / "build_manifest.json"
+    if manifest_path.is_file():
+        data = read_json(manifest_path)
+        return list(data.get("artifacts", []))
+    status_path = run_dir / "build_status.jsonl"
+    if status_path.is_file():
+        return list(_load_jsonl_keyed(status_path).values())
+    raise FileNotFoundError(f"Missing build_manifest.json and build_status.jsonl in {run_dir}")
+
+
+def _artifact_parts(artifact_id: str) -> list[str]:
+    return [p for p in artifact_id.replace("\\", "/").split("/") if p and p not in {".", ".."}]
+
+
+def _matches_filters(item: dict, repo_filter: set[str] | None, cell_filter: set[str] | None) -> bool:
+    if repo_filter is not None:
+        if item.get("repo_id") not in repo_filter and item.get("artifact_id") not in repo_filter:
+            return False
+    if cell_filter is not None and item.get("cell_id") not in cell_filter:
+        return False
+    return True
+
+
+def _run_scan(
+    config: dict,
+    run_dir: Path,
+    repo_filter: set[str] | None,
+    cell_filter: set[str] | None,
+    timeout: int,
+    resume: bool,
+) -> tuple[list[dict], int]:
+    build_items = _load_build_artifacts(run_dir)
+    selected = [item for item in build_items if _matches_filters(item, repo_filter, cell_filter)]
+    status_path = run_dir / "scan_status.jsonl"
+    existing = _load_jsonl_keyed(status_path)
+
+    selected_records: list[dict] = []
+    for item in selected:
+        artifact_id = str(item.get("artifact_id") or item["repo_id"])
+        cell_id = str(item["cell_id"])
+        key = (artifact_id, cell_id)
+
+        if resume and key in existing:
+            prev = existing[key]
+            prev_json = prev.get("survey_json")
+            if prev.get("status") == "OK" and prev_json and Path(prev_json).is_file():
+                selected_records.append(prev)
+                continue
+
+        if item.get("status") != "OK" or not item.get("stripped_elf"):
+            rec = {
+                "repo_id": item["repo_id"],
+                "recipe_id": item.get("recipe_id"),
+                "artifact_id": artifact_id,
+                "cell_id": cell_id,
+                "stripped_elf": item.get("stripped_elf"),
+                "status": f"SKIPPED_BUILD_{item.get('status', 'FAILED')}",
+                "survey_json": None,
+                "duration_sec": 0.0,
+                "error": item.get("error"),
+            }
+        else:
+            out_dir = run_dir / "scan" / Path(*_artifact_parts(artifact_id)) / cell_id
+            outcome: ScanOutcome = scan_elf(config, Path(item["stripped_elf"]), out_dir, timeout=timeout)
+            rec = {
+                "repo_id": item["repo_id"],
+                "recipe_id": item.get("recipe_id"),
+                "artifact_id": artifact_id,
+                "cell_id": cell_id,
+                "stripped_elf": str(outcome.elf_path),
+                "status": outcome.status,
+                "survey_json": str(outcome.survey_json) if outcome.survey_json is not None else None,
+                "duration_sec": round(outcome.duration_sec, 3),
+                "error": outcome.error,
+            }
+
+        existing[key] = rec
+        selected_records.append(rec)
+        _write_jsonl(status_path, list(existing.values()))
+
+    ok_count = sum(1 for r in selected_records if r["status"] == "OK")
+    failed_count = len(selected_records) - ok_count
+    return selected_records, failed_count
+
+
+def _run_classify(
+    config: dict,
+    run_dir: Path,
+    corpus_root: Path,
+    repo_filter: set[str] | None,
+    cell_filter: set[str] | None,
+    spot_check_max: int,
+) -> dict:
+    build_items = _load_build_artifacts(run_dir)
+    build_map = {
+        (str(item.get("artifact_id") or item["repo_id"]), str(item["cell_id"])): item
+        for item in build_items
+    }
+    scan_path = run_dir / "scan_status.jsonl"
+    if not scan_path.is_file():
+        raise FileNotFoundError(f"Missing scan_status.jsonl in {run_dir}")
+    scan_items = list(_load_jsonl_keyed(scan_path).values())
+
+    use_wsl = backend(config) == "wsl"
+    corpus_root_resolved = corpus_root.resolve()
+    corpus_root_arg = wsl_path(config, corpus_root_resolved) if use_wsl else str(corpus_root_resolved)
+
+    classified_sites: list[dict] = []
+    scanned_ok_pairs = 0
+
+    for scan_item in scan_items:
+        if not _matches_filters(scan_item, repo_filter, cell_filter):
+            continue
+        if scan_item.get("status") != "OK" or not scan_item.get("survey_json"):
+            continue
+        artifact_id = str(scan_item.get("artifact_id") or scan_item["repo_id"])
+        cell_id = str(scan_item["cell_id"])
+        build_item = build_map.get((artifact_id, cell_id))
+        if not build_item or not build_item.get("debug_elf") or not build_item.get("stripped_elf"):
+            continue
+
+        survey_path = Path(scan_item["survey_json"])
+        debug_elf = Path(build_item["debug_elf"])
+        stripped_elf = Path(build_item["stripped_elf"])
+        survey_data = json.loads(survey_path.read_text(encoding="utf-8"))
+        raw_sites = survey_data.get("sites", [])
+
+        repo_id = str(scan_item["repo_id"])
+        repo_dir_name = _repo_dir_name_for(repo_id)
+        corpus_repo_wsl = (
+            posixpath.join(corpus_root_arg, repo_dir_name)
+            if use_wsl
+            else str(corpus_root_resolved / repo_dir_name)
+        )
+        local_repo_dir = corpus_root_resolved / repo_dir_name
+
+        mapped_sites = map_sites_with_dwarf(
+            config,
+            debug_elf,
+            raw_sites,
+            corpus_repo_wsl,
+            local_corpus_dir=local_repo_dir,
+        )
+
+        elf_bytes = stripped_elf.read_bytes()
+        elf_memory = BlockMemory.from_elf_bytes(elf_bytes)
+        rodata_ranges = extract_rodata_ranges(elf_bytes)
+        is_rvc = bool((build_item.get("check") or {}).get("is_rvc", survey_data.get("alignment", 2) == 2))
+        alignment = 2 if is_rvc else 4
+
+        for ms in mapped_sites:
+            enriched = {
+                **ms,
+                "repo_id": repo_id,
+                "recipe_id": build_item.get("recipe_id"),
+                "artifact_id": artifact_id,
+                "cell_id": cell_id,
+                "is_rvc": is_rvc,
+            }
+            classified_sites.append(
+                classify_site(enriched, elf_memory, alignment, rodata_ranges=rodata_ranges)
+            )
+        scanned_ok_pairs += 1
+
+    sites_path = run_dir / "sites.jsonl"
+    _write_jsonl(sites_path, classified_sites)
+    spot_path = write_spot_check_sample(
+        classified_sites,
+        run_dir / "spot_check_sample.md",
+        max_samples=spot_check_max,
+    )
+
+    corpus_sites = [s for s in classified_sites if s.get("is_corpus_source")]
+    dwarf_resolved = sum(1 for s in corpus_sites if s.get("source_file") and s.get("source_line"))
+    resolve_rate = (dwarf_resolved / len(corpus_sites)) if corpus_sites else 1.0
+
+    return {
+        "scanned_ok_pairs": scanned_ok_pairs,
+        "total_sites": len(classified_sites),
+        "corpus_sites": len(corpus_sites),
+        "non_corpus_sites": len(classified_sites) - len(corpus_sites),
+        "dwarf_resolved": dwarf_resolved,
+        "dwarf_resolve_rate": round(resolve_rate, 4),
+        "sites_jsonl": str(sites_path),
+        "spot_check_sample": str(spot_path),
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     main = argparse.ArgumentParser(prog="python -m benchmark.corpus_survey", description=__doc__)
     commands = main.add_subparsers(dest="command", required=True)
@@ -62,6 +287,30 @@ def build_parser() -> argparse.ArgumentParser:
     build_cmd.add_argument("--matrix", choices=["pilot", "full"], default="pilot")
     build_cmd.add_argument("--configs", help="Comma-separated subset of cell_ids to build")
     build_cmd.add_argument("--run-id", help="Run identifier under benchmark/runs/corpus-survey-<run_id>")
+
+    scan_cmd = commands.add_parser("scan", help="Run CorpusSurveyScan.java headlessly on stripped ELFs")
+    scan_cmd.add_argument("--run-id", required=True, help="Existing run identifier under benchmark/runs/")
+    scan_cmd.add_argument("--repos", help="Comma-separated repo_id or artifact_id filter")
+    scan_cmd.add_argument("--configs", help="Comma-separated cell_id filter")
+    scan_cmd.add_argument("--timeout", type=int, default=300, help="Per-ELF Ghidra timeout in seconds")
+    scan_cmd.add_argument("--resume", action="store_true", help="Skip ELFs already scanned OK in scan_status.jsonl")
+
+    classify_cmd = commands.add_parser("classify", help="Map sites with DWARF, classify (C1,C2,C3), run finite_set")
+    classify_cmd.add_argument("--run-id", required=True, help="Existing run identifier under benchmark/runs/")
+    classify_cmd.add_argument("--repos", help="Comma-separated repo_id or artifact_id filter")
+    classify_cmd.add_argument("--configs", help="Comma-separated cell_id filter")
+    classify_cmd.add_argument("--spot-check-max", type=int, default=20, help="Max samples in spot_check_sample.md")
+
+    batch_cmd = commands.add_parser("run-batch", help="Resumable build + scan + classify pipeline")
+    batch_cmd.add_argument("--batch", choices=["1", "2", "all"], default="all")
+    batch_cmd.add_argument("--include-fallbacks", action="store_true")
+    batch_cmd.add_argument("--repos", help="Comma-separated subset of repo IDs")
+    batch_cmd.add_argument("--matrix", choices=["pilot", "full"], default="pilot")
+    batch_cmd.add_argument("--configs", help="Comma-separated subset of cell_ids")
+    batch_cmd.add_argument("--run-id", help="Run identifier under benchmark/runs/corpus-survey-<run_id>")
+    batch_cmd.add_argument("--timeout", type=int, default=300, help="Per-ELF Ghidra timeout in seconds")
+    batch_cmd.add_argument("--resume", action="store_true", help="Resume existing build/scan checkpoints")
+    batch_cmd.add_argument("--spot-check-max", type=int, default=20)
 
     return main
 
@@ -101,8 +350,7 @@ def main(argv: list[str] | None = None) -> int:
                         artifacts.append(build_cell(config, recipe, cell, corpus_root, run_dir))
 
             status_path = run_dir / "build_status.jsonl"
-            status_lines = [json.dumps(item.to_dict(), ensure_ascii=False) for item in artifacts]
-            status_path.write_text("\n".join(status_lines) + ("\n" if status_lines else ""), encoding="utf-8")
+            _write_jsonl(status_path, [item.to_dict() for item in artifacts])
 
             ok_count = sum(1 for item in artifacts if item.status == "OK")
             failed_count = len(artifacts) - ok_count
@@ -133,8 +381,182 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 0 if artifacts and failed_count == 0 else 1
 
+        if args.command == "scan":
+            run_dir = ROOT / "benchmark/runs" / f"corpus-survey-{args.run_id}"
+            repo_filter = _parse_csv_filter(args.repos)
+            cell_filter = _parse_csv_filter(args.configs)
+            records, failed_count = _run_scan(
+                config=config,
+                run_dir=run_dir,
+                repo_filter=repo_filter,
+                cell_filter=cell_filter,
+                timeout=args.timeout,
+                resume=args.resume,
+            )
+            print(
+                json.dumps(
+                    {
+                        "run_id": args.run_id,
+                        "run_dir": str(run_dir),
+                        "summary": {
+                            "total": len(records),
+                            "ok": len(records) - failed_count,
+                            "failed": failed_count,
+                        },
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+            return 0 if records and failed_count == 0 else 1
+
+        if args.command == "classify":
+            run_dir = ROOT / "benchmark/runs" / f"corpus-survey-{args.run_id}"
+            corpus_root = ROOT / ".local/corpus"
+            repo_filter = _parse_csv_filter(args.repos)
+            cell_filter = _parse_csv_filter(args.configs)
+            summary = _run_classify(
+                config=config,
+                run_dir=run_dir,
+                corpus_root=corpus_root,
+                repo_filter=repo_filter,
+                cell_filter=cell_filter,
+                spot_check_max=args.spot_check_max,
+            )
+            print(json.dumps({"run_id": args.run_id, "run_dir": str(run_dir), **summary}, ensure_ascii=False, indent=2))
+            return 0
+
+        if args.command == "run-batch":
+            from . import SCHEMA_VERSION
+
+            specs = _select_specs(args.batch, args.include_fallbacks, args.repos)
+            cells = _select_cells(args.matrix, args.configs)
+            run_id = args.run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            corpus_root = ROOT / ".local/corpus"
+            run_dir = ROOT / "benchmark/runs" / f"corpus-survey-{run_id}"
+            run_dir.mkdir(parents=True, exist_ok=True)
+
+            build_status_path = run_dir / "build_status.jsonl"
+            manifest_path = run_dir / "build_manifest.json"
+            existing_builds: dict[tuple[str, str], dict] = {}
+            prior_manifest: dict = {}
+            if args.resume:
+                if manifest_path.is_file():
+                    prior_manifest = read_json(manifest_path)
+                    for item in prior_manifest.get("artifacts") or []:
+                        key = (str(item.get("artifact_id") or item["repo_id"]), str(item["cell_id"]))
+                        existing_builds[key] = item
+                existing_builds.update(_load_jsonl_keyed(build_status_path))
+            build_records: list[dict] = []
+
+            for spec in specs:
+                recipes = get_recipes(spec.id, corpus_root)
+                for recipe in recipes:
+                    for cell in cells:
+                        key = (recipe.artifact_id, cell.cell_id)
+                        if args.resume and key in existing_builds:
+                            prev = existing_builds[key]
+                            dbg = prev.get("debug_elf")
+                            stp = prev.get("stripped_elf")
+                            if prev.get("status") == "OK" and dbg and stp and Path(dbg).is_file() and Path(stp).is_file():
+                                build_records.append(prev)
+                                continue
+                        art = build_cell(config, recipe, cell, corpus_root, run_dir)
+                        rec = art.to_dict()
+                        existing_builds[key] = rec
+                        build_records.append(rec)
+                        _write_jsonl(build_status_path, list(existing_builds.values()))
+
+            if args.resume and existing_builds:
+                _write_jsonl(build_status_path, list(existing_builds.values()))
+
+            all_artifacts = list(existing_builds.values()) if args.resume else build_records
+            manifest_ok = sum(1 for item in all_artifacts if item.get("status") == "OK")
+            manifest_failed = len(all_artifacts) - manifest_ok
+
+            def _union_ordered(*seqs: list[str]) -> list[str]:
+                merged: list[str] = []
+                seen: set[str] = set()
+                for seq in seqs:
+                    for val in seq:
+                        if val not in seen:
+                            seen.add(val)
+                            merged.append(val)
+                return merged
+
+            merged_repos = (
+                _union_ordered(
+                    list(prior_manifest.get("repos") or []),
+                    [str(item["repo_id"]) for item in all_artifacts if item.get("repo_id")],
+                    [s.id for s in specs],
+                )
+                if args.resume
+                else [s.id for s in specs]
+            )
+            merged_cells = (
+                _union_ordered(
+                    list(prior_manifest.get("cells") or []),
+                    [str(item["cell_id"]) for item in all_artifacts if item.get("cell_id")],
+                    [c.cell_id for c in cells],
+                )
+                if args.resume
+                else [c.cell_id for c in cells]
+            )
+            manifest = {
+                "schema_version": SCHEMA_VERSION,
+                "run_id": run_id,
+                "matrix": args.matrix,
+                "repos": merged_repos,
+                "cells": merged_cells,
+                "summary": {
+                    "total": len(all_artifacts),
+                    "ok": manifest_ok,
+                    "failed": manifest_failed,
+                },
+                "artifacts": all_artifacts,
+            }
+            write_json(manifest_path, manifest)
+
+            repo_filter = {s.id for s in specs}
+            cell_filter = {c.cell_id for c in cells}
+            scan_records, scan_failed = _run_scan(
+                config=config,
+                run_dir=run_dir,
+                repo_filter=repo_filter,
+                cell_filter=cell_filter,
+                timeout=args.timeout,
+                resume=args.resume,
+            )
+            classify_summary = _run_classify(
+                config=config,
+                run_dir=run_dir,
+                corpus_root=corpus_root,
+                repo_filter=None if args.resume else repo_filter,
+                cell_filter=None if args.resume else cell_filter,
+                spot_check_max=args.spot_check_max,
+            )
+            build_failed = sum(1 for item in build_records if item.get("status") != "OK")
+            print(
+                json.dumps(
+                    {
+                        "run_id": run_id,
+                        "run_dir": str(run_dir),
+                        "build_summary": manifest["summary"],
+                        "scan_summary": {
+                            "total": len(scan_records),
+                            "ok": len(scan_records) - scan_failed,
+                            "failed": scan_failed,
+                        },
+                        "classify_summary": classify_summary,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+            return 0 if build_records and build_failed == 0 and scan_failed == 0 else 1
+
         return 1
-    except (BenchmarkError, OSError, ValueError, KeyError, NotImplementedError) as exc:
+    except (BenchmarkError, FileNotFoundError, OSError, ValueError, KeyError, NotImplementedError) as exc:
         print(f"FAIL: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
 

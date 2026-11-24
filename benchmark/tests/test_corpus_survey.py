@@ -1,11 +1,13 @@
 """Unit tests for the RV32I/RV32IC empirical corpus survey pipeline."""
 from contextlib import redirect_stderr, redirect_stdout
 import io
+import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -714,6 +716,1377 @@ class CorpusSurveyTests(unittest.TestCase):
                 bad_rc = cli.main(["build", "--repos", "coremark", "--configs", "nonexistent_cell"])
             self.assertEqual(bad_rc, 1)
             self.assertIn("Unknown or out-of-scope cell_id(s)", err_buf.getvalue())
+
+    def test_ghidra_runner_command_uses_corpus_survey_scan_and_timeout(self):
+        from benchmark.corpus_survey.ghidra_runner import build_scan_command
+
+        with scratch() as tmp:
+            home = tmp / "ghidra_12.1.4_PUBLIC"
+            elf = tmp / "coremark.stripped.elf"
+            work_dir = tmp / "ghidra_work/coremark_1234"
+            out_dir = tmp / "scan_out"
+            log_prefix = out_dir / "logs/ghidra_coremark"
+            cmd = build_scan_command(home, elf, work_dir, out_dir, log_prefix, analysis_timeout=180)
+            joined = " ".join(cmd)
+            self.assertIn("AnalyzeHeadless", joined)
+            self.assertIn("-postScript CorpusSurveyScan.java", joined)
+            self.assertIn("-processor RISCV:LE:32:default", joined)
+            self.assertIn("-analysisTimeoutPerFile 180", joined)
+            self.assertNotIn("DumpRecovery.java", joined)
+
+    def test_ghidra_runner_maps_timeout_to_structured_status(self):
+        from benchmark.core.models import BenchmarkError
+        from benchmark.corpus_survey import ghidra_runner
+
+        with scratch() as tmp:
+            home = tmp / "ghidra_12.1.4_PUBLIC"
+            home.mkdir()
+            elf = tmp / "sample.stripped.elf"
+            elf.write_bytes(b"\x7fELF")
+            out_dir = tmp / "scan_out"
+            cfg = {"ghidra_home": str(home), "ghidra_version": "12.1.4"}
+
+            with patch.object(ghidra_runner, "ghidra_home", return_value=home), \
+                 patch.object(
+                     ghidra_runner,
+                     "invoke",
+                     side_effect=BenchmarkError("TIMEOUT", "ghidra timed out"),
+                 ):
+                outcome = ghidra_runner.scan_elf(cfg, elf, out_dir, timeout=45)
+
+            self.assertEqual(outcome.status, "GHIDRA_TIMEOUT")
+            self.assertIsNone(outcome.survey_json)
+            self.assertIn("timed out", outcome.error or "")
+            self.assertFalse((out_dir / "ghidra_work").exists())
+
+            # Missing/malformed JSON after successful invoke yields GHIDRA_FAILED.
+            with patch.object(ghidra_runner, "ghidra_home", return_value=home), \
+                 patch.object(ghidra_runner, "invoke", return_value=""):
+                missing_outcome = ghidra_runner.scan_elf(cfg, elf, out_dir, timeout=45)
+            self.assertEqual(missing_outcome.status, "GHIDRA_FAILED")
+            self.assertIsNone(missing_outcome.survey_json)
+
+            bad_json = out_dir / f"{elf.name}.survey.json"
+
+            def write_corrupt(*_args, **_kwargs):
+                bad_json.write_text("{not-json", encoding="utf-8")
+                return ""
+
+            with patch.object(ghidra_runner, "ghidra_home", return_value=home), \
+                 patch.object(ghidra_runner, "invoke", side_effect=write_corrupt):
+                corrupt_outcome = ghidra_runner.scan_elf(cfg, elf, out_dir, timeout=45)
+            self.assertEqual(corrupt_outcome.status, "GHIDRA_FAILED")
+            self.assertIsNone(corrupt_outcome.survey_json)
+
+    def test_dwarf_mapper_filters_newlib_and_crt_sites(self):
+        from benchmark.corpus_survey import dwarf_mapper
+
+        native_cfg = {
+            "toolchain": {"backend": "native"},
+            "tools": {"gcc": "/usr/bin/riscv64-unknown-elf-gcc", "addr2line": "/usr/bin/riscv64-unknown-elf-addr2line"},
+        }
+        with scratch() as tmp:
+            corpus_dir = tmp / "corpus/coremark"
+            corpus_dir.mkdir(parents=True)
+            core_state = corpus_dir / "core_state.c"
+            core_state.write_text(
+                "\n".join(
+                    [
+                        "int step(int x) {",
+                        "  switch (x) {",
+                        "    case 0: return 1;",
+                        "    case 1: return 2;",
+                        "    default: return 0;",
+                        "  }",
+                        "}",
+                        "int tail_cb(struct ctx *c) {",
+                        "  return c->cb(1);",
+                        "}",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            debug_elf = tmp / "coremark.debug.elf"
+            debug_elf.write_bytes(b"\x7fELF")
+
+            corpus_wsl = "/mnt/d/fake_workspace/.local/corpus/coremark"
+            fake_a2l_out = "\n".join(
+                [
+                    "0x80000100",
+                    "step",
+                    f"{corpus_wsl}/core_state.c:2:3 (discriminator 1)",
+                    "0x80000200",
+                    "memset",
+                    "/build/newlib/libc/machine/riscv/memset.S:45",
+                    "0x80000300",
+                    "_cstart",
+                    "??:0",
+                    "0x80000400",
+                    "main",
+                    "/mnt/d/fake_workspace/benchmark/runs/pilot/entry_stub.c:2",
+                    "0x80000500",
+                    "tail_cb",
+                    f"{corpus_wsl}/core_state.c:9",
+                    "0x80000600",
+                    "direct_tail",
+                    f"{corpus_wsl}/core_state.c:9",
+                ]
+            )
+            sites = [
+                {"site": "0x80000100", "mnemonic": "c.jr", "is_direct_auipc_jr": False},
+                {"site": "0x80000200", "mnemonic": "jr", "is_direct_auipc_jr": False},
+                {"site": "0x80000300", "mnemonic": "jr", "is_direct_auipc_jr": False},
+                {"site": "0x80000400", "mnemonic": "jr", "is_direct_auipc_jr": False},
+                {"site": "0x80000500", "mnemonic": "jr", "is_direct_auipc_jr": False},
+                {"site": "0x80000600", "mnemonic": "jr", "is_direct_auipc_jr": True},
+            ]
+
+            fake_proc = MagicMock(returncode=0, stdout=fake_a2l_out, stderr="")
+            with patch.object(dwarf_mapper, "tool_path", return_value="/usr/bin/riscv64-unknown-elf-gcc"), \
+                 patch.object(dwarf_mapper, "_resolve_prefixed_tool", return_value="/usr/bin/riscv64-unknown-elf-addr2line"), \
+                 patch.object(dwarf_mapper.subprocess, "run", return_value=fake_proc) as mock_run:
+                mapped = dwarf_mapper.map_sites_with_dwarf(
+                    native_cfg,
+                    debug_elf,
+                    sites,
+                    corpus_wsl,
+                    local_corpus_dir=corpus_dir,
+                )
+
+            called_cmd = mock_run.call_args.args[0]
+            self.assertIn("-f", called_cmd)
+            self.assertIn("-i", called_cmd)
+            self.assertIn("-a", called_cmd)
+
+            self.assertTrue(mapped[0]["is_corpus_source"])
+            self.assertEqual(mapped[0]["source_file"], f"{corpus_wsl}/core_state.c")
+            self.assertEqual(mapped[0]["source_line"], 2)
+            self.assertEqual(mapped[0]["source_construct"], "switch")
+            self.assertIn("switch (x)", mapped[0]["source_snippet"])
+
+            self.assertFalse(mapped[1]["is_corpus_source"])
+            self.assertFalse(mapped[2]["is_corpus_source"])
+            self.assertEqual(mapped[2]["source_construct"], "unresolved")
+            self.assertFalse(mapped[3]["is_corpus_source"])
+
+            self.assertTrue(mapped[4]["is_corpus_source"])
+            self.assertEqual(mapped[4]["source_construct"], "tail_call_fp")
+
+            # Direct auipc+jr must NEVER be classified as tail_call_fp.
+            self.assertTrue(mapped[5]["is_corpus_source"])
+            self.assertEqual(mapped[5]["source_construct"], "other")
+
+    def test_classifier_separates_tail_call_6b_from_switch(self):
+        from riscv_recovery.finite_set import BlockMemory
+        from benchmark.corpus_survey.classifier import classify_site
+
+        mem = BlockMemory(rodata_blocks=[(0x10000, struct.pack("<II", 0x20000, 0x20004))])
+        tail_site = {
+            "site": "0x20010",
+            "mnemonic": "jr",
+            "is_direct_auipc_jr": False,
+            "high_opcode": "BRANCHIND",
+            "downgraded_to_callind": False,
+            "has_jumptable_warning": False,
+            "pdb_computed_jump_targets": [],
+            "hf_jumptable_targets": [],
+            "graph_truncated": False,
+            "source_construct": "tail_call_fp",
+            "graph": {
+                "program": "p",
+                "site": "0x20010",
+                "alignment": 4,
+                "root": 0,
+                "nodes": [
+                    {"id": 0, "size": 4, "storage": "(register, 0x28, 4)", "opcode": "INPUT"},
+                ],
+            },
+        }
+        res = classify_site(tail_site, mem, alignment=4)
+        self.assertEqual(res["taxonomy_class"], "6b_tailcall")
+        self.assertEqual(res["finite_set_result"]["status"], "REFUSED")
+        self.assertEqual(res["ghidra_status"], "DECOMPILER_FAILED")
+
+    def test_classifier_covers_all_8_taxonomy_classes(self):
+        from riscv_recovery.finite_set import BlockMemory
+        from benchmark.corpus_survey.classifier import classify_site
+
+        mem = BlockMemory(
+            rodata_blocks=[
+                (0x10000, struct.pack("<IIII", 0x20000, 0x20004, 0x20008, 0x2000C)),
+                (0x10010, struct.pack("<iiii", 0x100, 0x104, 0x108, 0x10C)),
+            ],
+            writable_blocks=[(0x30000, 0x30100)],
+        )
+
+        def make_site(nodes: list[dict], source_construct: str = "switch") -> dict:
+            return {
+                "site": "0x20000",
+                "mnemonic": "jr",
+                "is_direct_auipc_jr": False,
+                "high_opcode": "CALLIND",
+                "downgraded_to_callind": True,
+                "has_jumptable_warning": True,
+                "pdb_computed_jump_targets": [],
+                "hf_jumptable_targets": [],
+                "graph_truncated": False,
+                "source_construct": source_construct,
+                "graph": {"program": "p", "site": "0x20000", "alignment": 4, "root": 0, "nodes": nodes},
+            }
+
+        cases = {
+            "0": make_site(
+                [
+                    {"id": 0, "size": 4, "storage": "r", "opcode": "INT_ADD", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "c", "constant": str(0x20000)},
+                    {"id": 2, "size": 4, "storage": "s", "opcode": "INT_SEXT", "inputs": [3]},
+                    {"id": 3, "size": 4, "storage": "l", "opcode": "LOAD", "inputs": [4, 5]},
+                    {"id": 4, "size": 4, "storage": "sp", "constant": "0"},
+                    {"id": 5, "size": 4, "storage": "a", "opcode": "INT_ADD", "inputs": [6, 7]},
+                    {"id": 6, "size": 4, "storage": "b", "constant": str(0x10010)},
+                    {"id": 7, "size": 4, "storage": "sh", "opcode": "INT_LEFT", "inputs": [8, 9]},
+                    {"id": 8, "size": 4, "storage": "(register, 0x28, 4)", "opcode": "INPUT"},
+                    {"id": 9, "size": 4, "storage": "c2", "constant": "2"},
+                ]
+            ),
+            "1": make_site(
+                [
+                    {"id": 0, "size": 4, "storage": "l", "opcode": "LOAD", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "sp", "constant": "0"},
+                    {"id": 2, "size": 4, "storage": "a", "opcode": "INT_ADD", "inputs": [3, 4]},
+                    {"id": 3, "size": 4, "storage": "b", "constant": str(0x10000)},
+                    {"id": 4, "size": 4, "storage": "sh", "opcode": "INT_LEFT", "inputs": [5, 6]},
+                    {"id": 5, "size": 4, "storage": "(register, 0x28, 4)", "opcode": "INPUT"},
+                    {"id": 6, "size": 4, "storage": "c2", "constant": "2"},
+                ]
+            ),
+            "2a": make_site(
+                [
+                    {"id": 0, "size": 4, "storage": "r", "opcode": "INT_ADD", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "m", "opcode": "MULTIEQUAL", "inputs": [3, 4]},
+                    {"id": 2, "size": 4, "storage": "b", "constant": str(0x20000)},
+                    {"id": 3, "size": 4, "storage": "c0", "constant": "0"},
+                    {"id": 4, "size": 4, "storage": "c4", "constant": "4"},
+                ]
+            ),
+            "2b": make_site(
+                [
+                    {"id": 0, "size": 4, "storage": "r", "opcode": "INT_ADD", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "b", "constant": str(0x20000)},
+                    {"id": 2, "size": 4, "storage": "sh", "opcode": "INT_LEFT", "inputs": [3, 4]},
+                    {"id": 3, "size": 4, "storage": "(register, 0x28, 4)", "opcode": "INPUT"},
+                    {"id": 4, "size": 4, "storage": "c2", "constant": "2"},
+                ]
+            ),
+            "3": make_site(
+                [
+                    {"id": 0, "size": 4, "storage": "r", "opcode": "INT_ADD", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "b", "constant": str(0x20000)},
+                    {"id": 2, "size": 4, "storage": "s", "opcode": "INT_SEXT", "inputs": [3]},
+                    {"id": 3, "size": 4, "storage": "l", "opcode": "LOAD", "inputs": [4, 5]},
+                    {"id": 4, "size": 4, "storage": "sp", "constant": "0"},
+                    {"id": 5, "size": 4, "storage": "p", "constant": str(0x10010)},
+                ]
+            ),
+            "4": make_site(
+                [
+                    {"id": 0, "size": 4, "storage": "r", "opcode": "INT_ADD", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "b", "constant": str(0x20000)},
+                    {"id": 2, "size": 4, "storage": "off", "constant": "16"},
+                ]
+            ),
+            "5": make_site(
+                [
+                    {"id": 0, "size": 4, "storage": "l", "opcode": "LOAD", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "sp", "constant": "0"},
+                    {"id": 2, "size": 4, "storage": "p", "constant": str(0x10000)},
+                ]
+            ),
+            "6a": make_site(
+                [
+                    {"id": 0, "size": 4, "storage": "m", "opcode": "MULTIEQUAL", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "c0", "constant": str(0x20000)},
+                    {"id": 2, "size": 4, "storage": "c1", "constant": str(0x20004)},
+                ],
+                source_construct="computed_goto",
+            ),
+            "6b_other": make_site(
+                [
+                    {"id": 0, "size": 4, "storage": "l", "opcode": "LOAD", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "sp", "constant": "0"},
+                    {"id": 2, "size": 4, "storage": "w", "constant": str(0x30000)},
+                ],
+                source_construct="other",
+            ),
+            "7": make_site(
+                [
+                    {"id": 0, "size": 4, "storage": "c", "constant": str(0x20000)},
+                ],
+                source_construct="other",
+            ),
+        }
+
+        for expected_cls, site in cases.items():
+            with self.subTest(expected_cls=expected_cls):
+                out = classify_site(site, mem, alignment=4)
+                self.assertEqual(out["taxonomy_class"], expected_cls)
+
+        self.assertEqual(classify_site(cases["2a"], mem, 4)["finite_set_result"]["targets"], ["0x20000", "0x20004"])
+        self.assertEqual(classify_site(cases["3"], mem, 4)["finite_set_result"]["targets"], ["0x20100"])
+        self.assertEqual(classify_site(cases["5"], mem, 4)["finite_set_result"]["targets"], ["0x20000"])
+        self.assertEqual(classify_site(cases["6b_other"], mem, 4)["finite_set_result"]["reason"], "UNSAFE_MEMORY_LOAD")
+
+    def test_classifier_passes_explicit_block_memory_without_benchmark_discovery(self):
+        from riscv_recovery.finite_set import BlockMemory
+        from benchmark.corpus_survey.classifier import classify_site
+
+        mem = BlockMemory(rodata_blocks=[(0x10000, struct.pack("<I", 0x20004))])
+        site = {
+            "site": "0x20000",
+            "mnemonic": "jr",
+            "is_direct_auipc_jr": False,
+            "high_opcode": "CALLIND",
+            "downgraded_to_callind": True,
+            "has_jumptable_warning": True,
+            "pdb_computed_jump_targets": ["0x20004"],
+            "hf_jumptable_targets": [],
+            "graph_truncated": False,
+            "source_construct": "switch",
+            "graph": {
+                "program": "nonexistent_corpus_elf",
+                "site": "0x20000",
+                "alignment": 4,
+                "root": 0,
+                "nodes": [
+                    {"id": 0, "size": 4, "storage": "l", "opcode": "LOAD", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "sp", "constant": "0"},
+                    {"id": 2, "size": 4, "storage": "p", "constant": str(0x10000)},
+                ],
+            },
+        }
+        with patch("riscv_recovery.finite_set._discover_elf_memory", side_effect=AssertionError("must not discover")):
+            out = classify_site(site, mem, alignment=4)
+        self.assertEqual(out["finite_set_result"]["status"], "FINITE_UNDER_MODEL")
+        self.assertEqual(out["finite_set_result"]["targets"], ["0x20004"])
+
+    def test_classifier_guards_truncated_graph_pic_pflags6_and_auipc_jr(self):
+        from riscv_recovery.finite_set import BlockMemory
+        from benchmark.corpus_survey.classifier import classify_site
+
+        mem = BlockMemory(writable_blocks=[(0x800014E8, 0x80001824)])
+
+        # 1. Truncated/missing graph skips evaluate() (M0 Trap #6).
+        trunc_site = {
+            "site": "0x80000100",
+            "mnemonic": "c.jr",
+            "is_direct_auipc_jr": False,
+            "high_opcode": "CALLIND",
+            "downgraded_to_callind": True,
+            "has_jumptable_warning": True,
+            "pdb_computed_jump_targets": ["0x80000120"],
+            "hf_jumptable_targets": [],
+            "graph_truncated": True,
+            "graph": {"program": "p", "site": "0x80000100", "alignment": 2, "root": 0, "nodes": []},
+        }
+        trunc_out = classify_site(trunc_site, mem, alignment=2)
+        self.assertEqual(trunc_out["taxonomy_class"], "UNCLASSIFIED")
+        self.assertEqual(trunc_out["finite_set_result"]["status"], "SKIPPED")
+        self.assertEqual(trunc_out["ghidra_status"], "PARTIAL_PDB")
+
+        # 2. Direct auipc+jr folded to CALL is class 7 and RECOVERED_CLEAN.
+        auipc_site = {
+            "site": "0x80000736",
+            "mnemonic": "jr",
+            "is_direct_auipc_jr": True,
+            "high_opcode": "CALL",
+            "downgraded_to_callind": False,
+            "has_jumptable_warning": False,
+            "pdb_computed_jump_targets": [],
+            "hf_jumptable_targets": [],
+            "graph_truncated": False,
+            "graph": None,
+        }
+        auipc_out = classify_site(auipc_site, mem, alignment=2)
+        self.assertEqual(auipc_out["taxonomy_class"], "7")
+        self.assertEqual(auipc_out["ghidra_status"], "RECOVERED_CLEAN")
+        self.assertEqual(auipc_out["finite_set_result"]["reason"], "DIRECT_AUIPC_JR")
+
+        # 3. -fPIC p_flags==6 merged .rodata keeps C2=True via rodata_ranges and flags pic_rodata_merged_refusal.
+        pic_site = {
+            "site": "0x80000200",
+            "mnemonic": "c.jr",
+            "is_direct_auipc_jr": False,
+            "high_opcode": "CALLIND",
+            "downgraded_to_callind": True,
+            "has_jumptable_warning": True,
+            "pdb_computed_jump_targets": ["0x80000210"],
+            "hf_jumptable_targets": [],
+            "graph_truncated": False,
+            "source_construct": "switch",
+            "graph": {
+                "program": "p",
+                "site": "0x80000200",
+                "alignment": 2,
+                "root": 0,
+                "nodes": [
+                    {"id": 0, "size": 4, "storage": "l", "opcode": "LOAD", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "sp", "constant": "0"},
+                    {"id": 2, "size": 4, "storage": "p", "constant": str(0x80001500)},
+                ],
+            },
+        }
+        pic_out = classify_site(pic_site, mem, alignment=2, rodata_ranges=[(0x800014E8, 0x800017BC)])
+        self.assertEqual(pic_out["taxonomy_class"], "5")
+        self.assertTrue(pic_out["pic_rodata_merged_refusal"])
+        self.assertEqual(pic_out["finite_set_result"]["reason"], "UNSAFE_MEMORY_LOAD")
+
+    def test_cli_scan_and_classify_with_resume_and_spot_check(self):
+        from benchmark.corpus_survey import cli
+        from benchmark.corpus_survey.ghidra_runner import ScanOutcome
+
+        native_cfg = {"toolchain": {"backend": "native"}}
+        with scratch() as tmp:
+            run_dir = tmp / "benchmark/runs/corpus-survey-pilot-test"
+            build_dir = run_dir / "build/coremark/rv32imac_gcc_O2"
+            build_dir.mkdir(parents=True)
+            dbg_elf = build_dir / "rv32imac_gcc_O2.debug.elf"
+            stp_elf = build_dir / "rv32imac_gcc_O2.stripped.elf"
+            minimal_elf = b"\x7fELF\x01\x01\x01" + b"\x00" * 45
+            dbg_elf.write_bytes(minimal_elf)
+            stp_elf.write_bytes(minimal_elf)
+            manifest = {
+                "schema_version": 1,
+                "run_id": "pilot-test",
+                "artifacts": [
+                    {
+                        "repo_id": "coremark",
+                        "recipe_id": "coremark",
+                        "artifact_id": "coremark",
+                        "cell_id": "rv32imac_gcc_O2",
+                        "status": "OK",
+                        "debug_elf": str(dbg_elf),
+                        "stripped_elf": str(stp_elf),
+                        "check": {"is_rvc": True},
+                        "error": None,
+                    }
+                ],
+            }
+            (run_dir / "build_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+            scan_calls = []
+
+            def fake_scan(cfg, stripped_elf, out_dir, timeout=300):
+                scan_calls.append(stripped_elf)
+                out_dir.mkdir(parents=True, exist_ok=True)
+                sjson = out_dir / f"{stripped_elf.name}.survey.json"
+                sjson.write_text(
+                    json.dumps(
+                        {
+                            "schema_version": 1,
+                            "sites": [
+                                {
+                                    "site": "0x80000100",
+                                    "mnemonic": "c.jr",
+                                    "instr_len": 2,
+                                    "is_direct_auipc_jr": False,
+                                    "high_opcode": "CALLIND",
+                                    "downgraded_to_callind": True,
+                                    "has_jumptable_warning": True,
+                                    "pdb_computed_jump_targets": [],
+                                    "hf_jumptable_targets": [],
+                                    "graph_truncated": False,
+                                    "graph": {
+                                        "program": "p",
+                                        "site": "0x80000100",
+                                        "alignment": 2,
+                                        "root": 0,
+                                        "nodes": [
+                                            {"id": 0, "size": 4, "storage": "(register, 0x28, 4)", "opcode": "INPUT"}
+                                        ],
+                                    },
+                                }
+                            ],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                return ScanOutcome(stripped_elf, "OK", sjson, 0.5, None)
+
+            with patch.object(cli, "ROOT", tmp), \
+                 patch.object(cli, "load_config", return_value=native_cfg), \
+                 patch.object(cli, "scan_elf", side_effect=fake_scan), \
+                 redirect_stdout(io.StringIO()):
+                rc1 = cli.main(["scan", "--run-id", "pilot-test"])
+                rc2 = cli.main(["scan", "--run-id", "pilot-test", "--resume"])
+
+            self.assertEqual(rc1, 0)
+            self.assertEqual(rc2, 0)
+            self.assertEqual(len(scan_calls), 1)
+            self.assertFalse((run_dir / "run.json").exists())
+
+            def fake_dwarf(cfg, debug_elf, raw_sites, corpus_repo_wsl, local_corpus_dir=None):
+                return [
+                    {
+                        **raw_sites[0],
+                        "source_file": f"{corpus_repo_wsl}/core_util.c",
+                        "source_line": 46,
+                        "source_func": "get_seed_32",
+                        "inlined_frames": [],
+                        "is_corpus_source": True,
+                        "source_snippet": ">    46:   switch (val) {",
+                        "source_construct": "switch",
+                    }
+                ]
+
+            with patch.object(cli, "ROOT", tmp), \
+                 patch.object(cli, "load_config", return_value=native_cfg), \
+                 patch.object(cli, "map_sites_with_dwarf", side_effect=fake_dwarf), \
+                 redirect_stdout(io.StringIO()):
+                rc3 = cli.main(["classify", "--run-id", "pilot-test"])
+
+            self.assertEqual(rc3, 0)
+            self.assertTrue((run_dir / "sites.jsonl").is_file())
+            self.assertTrue((run_dir / "spot_check_sample.md").is_file())
+            spot_text = (run_dir / "spot_check_sample.md").read_text(encoding="utf-8")
+            self.assertIn("DECOMPILER_FAILED", spot_text)
+            self.assertIn("switch (val)", spot_text)
+            self.assertIn("ghidra_disasm_missed=", spot_text)
+            self.assertIn("graph_source=", spot_text)
+            self.assertIn("folded_partial_slice=", spot_text)
+
+    def test_classifier_remediation_raw_graph_taint_isolation_and_folded_partial(self):
+        from riscv_recovery.finite_set import BlockMemory
+        from benchmark.corpus_survey.classifier import classify_site
+
+        mem = BlockMemory(
+            rodata_blocks=[
+                (0x80001800, struct.pack("<IIII", 0x80000100, 0x80000110, 0x80000120, 0x80000130)),
+            ],
+            writable_blocks=[(0x80002200, 0x80003000)],
+        )
+
+        # 1. RECOVERED_CLEAN uses raw_graph for (C1, C2, C3) and skips finite_set (GHIDRA_SELECTOR_REWRITTEN).
+        # Also exercises INT_ADD/INT_SUB/INT_LEFT/INT_NEGATE/INT_AND raw P-code evaluation.
+        clean_site = {
+            "site": "0x80000592",
+            "mnemonic": "jr",
+            "is_direct_auipc_jr": False,
+            "ghidra_disasm_missed": False,
+            "high_opcode": "BRANCHIND",
+            "downgraded_to_callind": False,
+            "has_jumptable_warning": False,
+            "pdb_computed_jump_targets": ["0x80000100", "0x80000110"],
+            "hf_jumptable_targets": ["0x80000100", "0x80000110"],
+            "graph_truncated": False,
+            "source_construct": "switch",
+            "graph": {
+                "program": "p",
+                "site": "0x80000592",
+                "alignment": 2,
+                "root": 0,
+                "nodes": [{"id": 0, "size": 1, "storage": "(register, 0x28, 1)", "opcode": "INPUT"}],
+            },
+            "raw_graph_truncated": False,
+            "raw_graph": {
+                "program": "p",
+                "site": "0x80000592",
+                "alignment": 2,
+                "root": 0,
+                "nodes": [
+                    {"id": 0, "size": 4, "storage": "t0", "opcode": "INT_AND", "inputs": [1, 2]},
+                    {"id": 1, "size": 4, "storage": "a5", "opcode": "INT_ADD", "inputs": [3, 4]},
+                    {"id": 2, "size": 4, "storage": "mask", "opcode": "INT_NEGATE", "inputs": [5]},
+                    {"id": 3, "size": 4, "storage": "ld", "opcode": "LOAD", "inputs": [6, 7]},
+                    {"id": 4, "size": 4, "storage": "base", "opcode": "INT_ADD", "inputs": [8, 9]},
+                    {"id": 5, "size": 4, "storage": "c1", "constant": "1"},
+                    {"id": 6, "size": 8, "storage": "sp", "constant": "417"},
+                    {"id": 7, "size": 4, "storage": "ea", "opcode": "INT_ADD", "inputs": [10, 4]},
+                    {"id": 8, "size": 4, "storage": "auipc", "opcode": "INT_ADD", "inputs": [11, 12]},
+                    {"id": 9, "size": 4, "storage": "imm", "constant": str(0xFFFFF800)},
+                    {"id": 10, "size": 4, "storage": "sh", "opcode": "INT_LEFT", "inputs": [13, 14]},
+                    {"id": 11, "size": 4, "storage": "immU", "opcode": "INT_LEFT", "inputs": [15, 16]},
+                    {"id": 12, "size": 4, "storage": "pc", "constant": str(0x80000000)},
+                    {"id": 13, "size": 4, "storage": "(register, 0x28, 4)", "opcode": "INPUT"},
+                    {"id": 14, "size": 4, "storage": "c2", "constant": "2"},
+                    {"id": 15, "size": 4, "storage": "c2_u", "constant": "2"},
+                    {"id": 16, "size": 4, "storage": "c12", "constant": "12"},
+                ],
+            },
+        }
+        clean_out = classify_site(clean_site, mem, alignment=2)
+        self.assertEqual(clean_out["ghidra_status"], "RECOVERED_CLEAN")
+        self.assertEqual(clean_out["classification_graph_source"], "raw_pcode")
+        self.assertEqual(clean_out["taxonomy_class"], "0")
+        self.assertEqual(clean_out["finite_set_result"]["status"], "SKIPPED")
+        self.assertEqual(clean_out["finite_set_result"]["reason"], "GHIDRA_SELECTOR_REWRITTEN")
+        self.assertFalse(clean_out["folded_partial_slice"])
+
+        # RECOVERED_CLEAN with explicit null raw_graph must NOT classify on rewritten High P-code graph.
+        clean_missing_raw = {**clean_site, "raw_graph": None, "raw_graph_truncated": False}
+        clean_missing_out = classify_site(clean_missing_raw, mem, alignment=2)
+        self.assertEqual(clean_missing_out["taxonomy_class"], "UNCLASSIFIED")
+        self.assertEqual(clean_missing_out["classification_graph_source"], "none")
+        self.assertEqual(clean_missing_out["finite_set_result"]["reason"], "GHIDRA_SELECTOR_REWRITTEN")
+
+        # 2. Nested LOAD / INDIRECT .rodata constant taint isolation: must NOT trigger C2=True!
+        nested_taint_site = {
+            "site": "0x80000600",
+            "mnemonic": "jr",
+            "is_direct_auipc_jr": False,
+            "high_opcode": "CALLIND",
+            "downgraded_to_callind": True,
+            "has_jumptable_warning": True,
+            "pdb_computed_jump_targets": [],
+            "hf_jumptable_targets": [],
+            "graph_truncated": False,
+            "source_construct": "other",
+            "graph": {
+                "program": "p",
+                "site": "0x80000600",
+                "alignment": 2,
+                "root": 0,
+                "nodes": [
+                    {"id": 0, "size": 4, "storage": "w_ld", "opcode": "LOAD", "inputs": [1, 2]},
+                    {"id": 1, "size": 8, "storage": "sp", "constant": "0"},
+                    {"id": 2, "size": 4, "storage": "ea", "opcode": "INT_ADD", "inputs": [3, 4]},
+                    {"id": 3, "size": 4, "storage": "ind", "opcode": "INDIRECT", "inputs": [5]},
+                    {"id": 4, "size": 4, "storage": "data_base", "opcode": "INT_ADD", "inputs": [6, 7]},
+                    {"id": 5, "size": 4, "storage": "inner_ld", "opcode": "LOAD", "inputs": [1, 8]},
+                    {"id": 6, "size": 4, "storage": "lui_hi", "opcode": "INT_LEFT", "inputs": [9, 10]},
+                    {"id": 7, "size": 4, "storage": "lo", "constant": str(0x400)},
+                    {"id": 8, "size": 4, "storage": "ro_const", "constant": str(0x80001800)},
+                    {"id": 9, "size": 4, "storage": "hi", "constant": str(0x80002)},
+                    {"id": 10, "size": 4, "storage": "c12", "constant": "12"},
+                ],
+            },
+        }
+        nested_out = classify_site(nested_taint_site, mem, alignment=2, rodata_ranges=[(0x80001800, 0x80002100)])
+        # Note: lui 0x80002 -> 0x80002000 overlaps rodata_ranges, while 0x80002400 is in writable .data,
+        # AND inner LOAD from 0x80001800 is behind INDIRECT! Neither may falsely mark outer LOAD as .rodata!
+        self.assertFalse(nested_out["stage_c2"])
+        self.assertEqual(nested_out["taxonomy_class"], "2b")
+
+        # 3. Downstream/sibling MULTIEQUAL taint when C2=True.
+        sibling_phi_site = {
+            "site": "0x80000700",
+            "mnemonic": "jr",
+            "is_direct_auipc_jr": False,
+            "high_opcode": "CALLIND",
+            "downgraded_to_callind": True,
+            "has_jumptable_warning": True,
+            "pdb_computed_jump_targets": [],
+            "hf_jumptable_targets": [],
+            "graph_truncated": False,
+            "source_construct": "other",
+            "graph": {
+                "program": "p",
+                "site": "0x80000700",
+                "alignment": 2,
+                "root": 0,
+                "nodes": [
+                    {"id": 0, "size": 4, "storage": "phi", "opcode": "MULTIEQUAL", "inputs": [1, 4]},
+                    {"id": 1, "size": 4, "storage": "ld", "opcode": "LOAD", "inputs": [2, 3]},
+                    {"id": 2, "size": 8, "storage": "sp", "constant": "0"},
+                    {"id": 3, "size": 4, "storage": "ro", "constant": str(0x80001800)},
+                    {"id": 4, "size": 4, "storage": "(register, 0x28, 4)", "opcode": "INPUT"},
+                ],
+            },
+        }
+        sibling_out = classify_site(sibling_phi_site, mem, alignment=2)
+        self.assertTrue(sibling_out["stage_c2"])
+        self.assertTrue(sibling_out["stage_c1"])
+        self.assertEqual(sibling_out["taxonomy_class"], "1")
+
+        # 4. folded_partial_slice=True on 1-target PARTIAL_PDB + ghidra_disasm_missed=True -> DECOMPILER_FAILED.
+        folded_site = {
+            "site": "0x80000a3a",
+            "mnemonic": "jr",
+            "is_direct_auipc_jr": False,
+            "ghidra_disasm_missed": False,
+            "high_opcode": "CALLIND",
+            "downgraded_to_callind": True,
+            "has_jumptable_warning": True,
+            "pdb_computed_jump_targets": ["0x80000100", "0x80000110"],
+            "hf_jumptable_targets": [],
+            "graph_truncated": False,
+            "source_construct": "switch",
+            "graph": {
+                "program": "p",
+                "site": "0x80000a3a",
+                "alignment": 2,
+                "root": 0,
+                "nodes": [
+                    {"id": 0, "size": 4, "storage": "ld", "opcode": "LOAD", "inputs": [1, 2]},
+                    {"id": 1, "size": 8, "storage": "sp", "constant": "0"},
+                    {"id": 2, "size": 4, "storage": "ro", "constant": str(0x80001800)},
+                ],
+            },
+        }
+        folded_out = classify_site(folded_site, mem, alignment=2)
+        self.assertEqual(folded_out["ghidra_status"], "PARTIAL_PDB")
+        self.assertEqual(folded_out["finite_set_result"]["targets"], ["0x80000100"])
+        self.assertTrue(folded_out["folded_partial_slice"])
+
+        missed_site = {
+            "site": "0x8000112c",
+            "mnemonic": "jr",
+            "is_direct_auipc_jr": False,
+            "ghidra_disasm_missed": True,
+            "high_opcode": "UNDISASSEMBLED",
+            "downgraded_to_callind": False,
+            "has_jumptable_warning": False,
+            "pdb_computed_jump_targets": ["0x80000100"],
+            "hf_jumptable_targets": [],
+            "graph_truncated": False,
+            "graph": None,
+            "raw_graph_truncated": False,
+            "raw_graph": clean_site["raw_graph"],
+            "source_construct": "switch",
+        }
+        missed_out = classify_site(missed_site, mem, alignment=2)
+        self.assertEqual(missed_out["ghidra_status"], "DECOMPILER_FAILED")
+        self.assertEqual(missed_out["classification_graph_source"], "raw_pcode")
+        self.assertEqual(missed_out["taxonomy_class"], "0")
+        self.assertEqual(missed_out["finite_set_result"]["reason"], "GRAPH_TRUNCATED_OR_MISSING")
+
+    def test_dwarf_mapper_tautology_inlined_switch_and_multiframe(self):
+        from benchmark.corpus_survey import dwarf_mapper
+
+        c_lines = [
+            "int f(int x) {",                      # 1
+            "  switch (x) {",                      # 2
+            "    case 0: return 1;",               # 3
+            "    case 1: return helper_fn(x);",      # 4
+            "    case 2:",                         # 5
+            "      do_something();",               # 6
+            "      return helper_fn(x);",          # 7 (4 lines below case, inside switch braces)
+            "    default: return 0;",              # 8
+            "  }",                                 # 9
+            "}",                                   # 10
+            "void g(void (*fp)(void)) {",          # 11
+            "  fp();",                             # 12 (fp() after closed switch -> must be 'other')
+            "}",                                   # 13
+            "static inline int nextMarker(void) {",# 14
+            "  while (1) {",                       # 15
+            "    break;",                          # 16
+            "  }",                                 # 17
+            "}",                                   # 18
+            "int processMarkers(int c) {",         # 19
+            "  int m = nextMarker();",             # 20
+            "  switch (c) {",                      # 21
+            "    case 1: return m;",               # 22
+            "  }",                                 # 23
+            "  return 0;",                         # 24
+            "}",                                   # 25
+        ]
+        # Case 1: fp() after closed switch f() -> must NOT match f's switch!
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(c_lines, 12, True, "a.c", False, source_func="g"),
+            "other",
+        )
+        # Case 2: return helper_fn(x) inside switch case 2 -> must be 'switch', NOT 'tail_call_fp'!
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(c_lines, 7, True, "a.c", False, source_func="f"),
+            "switch",
+        )
+        # Case 3: Clang-inlined nextMarker() closing brace at line 17 attributed to processMarkers switch at line 21!
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(c_lines, 17, True, "a.c", False, source_func="processMarkers"),
+            "switch",
+        )
+
+        # Multi-frame -f -i -a parsing: non-corpus outer frame falls back to corpus inner frame ONLY when outer file is None,
+        # whereas known non-corpus file (/usr/...) stays non-corpus.
+        corpus_wsl = "/mnt/d/fake_workspace/.local/corpus/coremark"
+        multi_out = "\n".join(
+            [
+                "0x80000100",
+                "inlined_unknown",
+                "??:0",
+                "processMarkers",
+                f"{corpus_wsl}/libpicojpeg.c:17 (discriminator 2)",
+                "0x80000200",
+                "libc_wrapper",
+                "/usr/riscv64-unknown-elf/include/string.h:10",
+                "corpus_caller",
+                f"{corpus_wsl}/core_util.c:5",
+            ]
+        )
+        parsed = dwarf_mapper._parse_addr2line_frames(multi_out, corpus_wsl)
+        p1 = dwarf_mapper._select_primary_frame(parsed[0x80000100])
+        self.assertIsNotNone(p1)
+        self.assertTrue(p1["is_corpus_source"])
+        self.assertEqual(p1["function"], "processMarkers")
+        p2 = dwarf_mapper._select_primary_frame(parsed[0x80000200])
+        self.assertIsNotNone(p2)
+        self.assertFalse(p2["is_corpus_source"])
+
+    def test_dwarf_mapper_single_line_closed_switch_before_fp_returns_other(self):
+        from benchmark.corpus_survey import dwarf_mapper
+
+        lines = [
+            "void f(int x) { switch (x) { case 0: break; } }",
+            "void g(void (*fp)(void)) {",
+            "  fp();",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(lines, 3, True, "a.c", False, source_func="g"),
+            "other",
+        )
+        # Single-line switch on the target line itself remains 'switch'.
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(lines, 1, True, "a.c", False, source_func="f"),
+            "switch",
+        )
+
+    def test_dwarf_mapper_closed_switch_followed_by_if_block_returns_other(self):
+        from benchmark.corpus_survey import dwarf_mapper
+
+        lines = [
+            "void f(int x, void (*fp)(void)) {",
+            "  switch (x) {",
+            "    case 0: break;",
+            "  }",
+            "  if (x > 10) {",
+            "    fp();",
+            "  }",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(lines, 6, True, "a.c", False, source_func="f"),
+            "other",
+        )
+        # Nested if inside an open switch remains 'switch'.
+        nested = [
+            "void f(int x, int y) {",
+            "  switch (x) {",
+            "    case 0:",
+            "      if (y) {",
+            "        do_a();",
+            "      }",
+            "      break;",
+            "    case 1:",
+            "      do_b();",
+            "      break;",
+            "  }",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(nested, 9, True, "a.c", False, source_func="f"),
+            "switch",
+        )
+
+    def test_dwarf_mapper_return_helper_after_closed_switch_returns_tail_call_fp(self):
+        from benchmark.corpus_survey import dwarf_mapper
+
+        lines = [
+            "int f(int x) {",
+            "  switch (x) {",
+            "    case 0: break;",
+            "  }",
+            "  return helper();",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(lines, 5, True, "a.c", False, source_func="f"),
+            "tail_call_fp",
+        )
+        # return helper() inside an open switch case remains 'switch'.
+        inside_case = [
+            "int f(int x) {",
+            "  switch (x) {",
+            "    case 0:",
+            "      return helper();",
+            "  }",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(inside_case, 4, True, "a.c", False, source_func="f"),
+            "switch",
+        )
+
+    def test_dwarf_mapper_downward_cross_function_and_forward_decl_isolation(self):
+        from benchmark.corpus_survey import dwarf_mapper
+
+        single_line_g = [
+            "void g(void (*fp)(void)) { fp(); }",
+            "void h(int x) {",
+            "  switch (x) { case 0: break; }",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(single_line_g, 1, True, "a.c", False, source_func="g"),
+            "other",
+        )
+
+        indented_close = [
+            "void g(void (*fp)(void)) {",
+            "  fp();",
+            "  }",
+            "void h(int x) {",
+            "  switch (x) { case 0: break; }",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(indented_close, 2, True, "a.c", False, source_func="g"),
+            "other",
+        )
+
+        forward_decl = [
+            "void helper(void (*fp)(void)) {",
+            "  fp();",
+            "}",
+            "int processMarkers(int c);",
+            "int unrelated(int x) {",
+            "  switch (x) { case 0: break; }",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                forward_decl, 2, True, "a.c", False, source_func="processMarkers"
+            ),
+            "other",
+        )
+
+    def test_dwarf_mapper_fp_param_declarations_vs_real_indirect_calls(self):
+        from benchmark.corpus_survey import dwarf_mapper
+
+        # Multi-line typed FP parameters and GNU/Allman headers must not trigger tail_call_fp.
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void g(int a,", "    void (*cb)(int)) { cb(); }"],
+                2,
+                True,
+                "a.c",
+                False,
+                source_func="g",
+            ),
+            "other",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                [
+                    "void g(int a,",
+                    "    void (*cb)(int)) {",
+                    "  switch (a) {",
+                    "    case 0: break;",
+                    "  }",
+                    "}",
+                ],
+                2,
+                True,
+                "a.c",
+                False,
+                source_func="g",
+            ),
+            "switch",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                [
+                    "int mbedtls_foo(int (*f_rng)(void *, unsigned char *, size_t),",
+                    "                int x)",
+                    "{",
+                    "  switch (x) { case 0: break; }",
+                    "}",
+                ],
+                1,
+                True,
+                "a.c",
+                False,
+                source_func="mbedtls_foo",
+            ),
+            "switch",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void register_and_run(int (*cb)(int x))", "{", "    if (cb) return;", "}"],
+                1,
+                True,
+                "a.c",
+                False,
+                source_func="register_and_run",
+            ),
+            "other",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                [
+                    "void dispatch(int mode, int (*cb)(int))",
+                    "{",
+                    "    switch (mode) {",
+                    "        case 0: break;",
+                    "    }",
+                    "}",
+                ],
+                1,
+                True,
+                "a.c",
+                False,
+                source_func="dispatch",
+            ),
+            "switch",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void f(void) {", "  void (*fp)(int) = get_cb();", "}"],
+                2,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "other",
+        )
+
+        # Real indirect calls & tail calls remain tail_call_fp.
+        positive_cases = [
+            (["int g(int (*fp)(void)) { return (*fp)(); }"], 1, "g"),
+            (["int g(int (*fn_ptr)(void)) { return fn_ptr(); }"], 1, "g"),
+            (["void g(void (*fp)(void)) { (*fp)(); }"], 1, "g"),
+            (["int g(int a,", "    int (*cb)(void)) { return cb(); }"], 2, "g"),
+            (["int g(int a,", "    int (*cb)(void))", "{ return cb(); }"], 2, "g"),
+            (["void f(struct ops *o, int x) {", "  o->cb(x);", "}"], 2, "f"),
+            (["void f(fn_t *tbl, int i, int x) {", "  (*tbl[i])(x);", "}"], 2, "f"),
+            (["void f(fn_t *tbl, int i, int x) {", "  tbl[i](x);", "}"], 2, "f"),
+            (
+                [
+                    "int f(int op, struct ops *ops) {",
+                    "  switch (op) {",
+                    "    case 1:",
+                    "      return ops->handle(op);",
+                    "  }",
+                    "}",
+                ],
+                4,
+                "f",
+            ),
+        ]
+        for lines, ln, fn in positive_cases:
+            with self.subTest(lines=lines):
+                self.assertEqual(
+                    dwarf_mapper._detect_source_construct(lines, ln, True, "a.c", False, source_func=fn),
+                    "tail_call_fp",
+                )
+
+    def test_dwarf_mapper_comments_strings_and_computed_goto_boundaries(self):
+        from benchmark.corpus_survey import dwarf_mapper
+
+        # Comments & string/char literals never trigger false positives.
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void f(void (*fp)(void)) {", "  // goto *table[idx];", "  fp();", "}"],
+                3,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "other",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void helper(int (*fp)(void)) {", "    /* goto *disptab[op]; */", "    int x = 1;", "}"],
+                3,
+                True,
+                "a.c",
+                False,
+                source_func="helper",
+            ),
+            "other",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void f(void) {", "  do_work(); // return o->cb();", "}"],
+                2,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "other",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void f(void) {", '  const char *p = "o->cb()";', "}"],
+                2,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "other",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void f(void (*fp)(void)) {", "  /*", "    switch (x) {", "  */", "  fp();", "}"],
+                5,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "other",
+        )
+        # Char literal inside switch still preserves switch detection.
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["int f(int c) {", "  switch (c) {", "    case ':':", "      return 1;", "  }", "}"],
+                4,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "switch",
+        )
+
+        # Computed goto precedence & function-boundary bleed isolation.
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void f(void **table, int idx) { goto *table[idx]; }", "void g(void (*fp)(void)) {", "  fp();", "}"],
+                3,
+                True,
+                "a.c",
+                False,
+                source_func="g",
+            ),
+            "other",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void f(void **t, int i, int x) {", "  if (i >= 0) goto *t[i];", "  switch (x) { case 0: break; }", "}"],
+                3,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "switch",
+        )
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(
+                ["void f(void **t, int i) {", "  goto *t[i];", "}"],
+                2,
+                True,
+                "a.c",
+                False,
+                source_func="f",
+            ),
+            "computed_goto",
+        )
+
+    def test_dwarf_mapper_nested_switch_same_line_close_allman_and_attributes(self):
+        from benchmark.corpus_survey import dwarf_mapper
+
+        # Nested outer switch remains visible after closed inner switch.
+        nested_sw = [
+            "int eval(int a, int b) {",
+            "    switch (a) {",
+            "        case 0:",
+            "            switch (b) { case 1: return 10; }",
+            "            break;",
+            "        case 2:",
+            "            return 20;",
+            "    }",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(nested_sw, 6, True, "a.c", False, source_func="eval"),
+            "switch",
+        )
+
+        # Leading '} if (y) { fp(); }' exits switch, whereas trailing 'case 1: x = 2; }' stays inside switch.
+        same_line_exit = [
+            "void f(int x, int y, void (*fp)(void)) {",
+            "  switch (x) {",
+            "    case 0: break;",
+            "  } if (y) { fp(); }",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(same_line_exit, 4, True, "a.c", False, source_func="f"),
+            "other",
+        )
+        trailing_close = [
+            "int f(int x) {",
+            "    switch (x) {",
+            "        case 0: return 1;",
+            "        case 1: x = 2; }",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(trailing_close, 4, True, "a.c", False, source_func="f"),
+            "switch",
+        )
+
+        # Indented Allman function downward close does not bleed into following function's switch.
+        allman_indented = [
+            "  static void f(int x)",
+            "  {",
+            "      return;",
+            "  }",
+            "  static void g(int y)",
+            "  {",
+            "      switch (y) { case 0: break; }",
+            "  }",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(allman_indented, 1, True, "a.c", False, source_func="f"),
+            "other",
+        )
+        allman_mixed = [
+            "void g(void (*fp)(void))",
+            "  {",
+            "    fp();",
+            "  }",
+            "void h(int x) {",
+            "  switch (x) { case 0: break; }",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(allman_mixed, 1, True, "a.c", False, source_func="g"),
+            "other",
+        )
+
+        # __attribute__((always_inline)) on source_func header still resolves downstream switch.
+        attr_fn = [
+            "void caller(void) {",
+            "  foo(1);",
+            "}",
+            "__attribute__((always_inline)) static inline int foo(int x) {",
+            "  switch (x) { case 0: return 1; }",
+            "  return 0;",
+            "}",
+        ]
+        self.assertEqual(
+            dwarf_mapper._detect_source_construct(attr_fn, 2, True, "a.c", False, source_func="foo"),
+            "switch",
+        )
+
+    def test_cli_run_batch_resume_subset_preserves_other_repos(self):
+        from benchmark.corpus_survey import cli
+        from benchmark.corpus_survey.builder import BuildArtifact, BuildRecipe, ElfPairCheck
+        from benchmark.corpus_survey.ghidra_runner import ScanOutcome
+        from benchmark.core.storage import read_json
+
+        native_cfg = {"toolchain": {"backend": "native"}}
+        with scratch() as tmp:
+            corpus = tmp / ".local/corpus"
+            (corpus / "coremark").mkdir(parents=True)
+            (corpus / "coremqtt").mkdir(parents=True)
+            minimal_elf = self._make_elf32([(0x80000000, b"\x13\x00\x00\x00" * 4, 16, 5)], e_flags=1)
+
+            def fake_get_recipes(repo_id, corpus_root):
+                return [BuildRecipe(repo_id, ["a.c"], ["."], [], [], {}, "", recipe_id=repo_id)]
+
+            def fake_build(cfg, recipe, cell, corpus_root, run_dir):
+                out_dir = run_dir / "build" / recipe.repo_id / cell.cell_id
+                out_dir.mkdir(parents=True, exist_ok=True)
+                dbg = out_dir / f"{cell.cell_id}.debug.elf"
+                stp = out_dir / f"{cell.cell_id}.stripped.elf"
+                dbg.write_bytes(minimal_elf)
+                stp.write_bytes(minimal_elf)
+                return BuildArtifact(
+                    repo_id=recipe.repo_id,
+                    cell_id=cell.cell_id,
+                    status="OK",
+                    debug_elf=dbg,
+                    stripped_elf=stp,
+                    check=ElfPairCheck(True, None, "0" * 64, [(0x80000000, 16, 16, 5)], 1, True),
+                    error=None,
+                    recipe_id=recipe.recipe_id,
+                )
+
+            def fake_scan(cfg, stripped_elf, out_dir, timeout=300):
+                out_dir.mkdir(parents=True, exist_ok=True)
+                sjson = out_dir / f"{stripped_elf.name}.survey.json"
+                sjson.write_text(
+                    json.dumps(
+                        {
+                            "schema_version": 1,
+                            "sites": [
+                                {
+                                    "site": "0x80000010",
+                                    "mnemonic": "jr",
+                                    "instr_len": 4,
+                                    "is_direct_auipc_jr": True,
+                                    "ghidra_disasm_missed": False,
+                                    "high_opcode": "CALL",
+                                    "downgraded_to_callind": False,
+                                    "has_jumptable_warning": False,
+                                    "pdb_computed_jump_targets": [],
+                                    "hf_jumptable_targets": [],
+                                    "graph_truncated": False,
+                                    "graph": None,
+                                    "raw_graph_truncated": False,
+                                    "raw_graph": None,
+                                }
+                            ],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                return ScanOutcome(stripped_elf, "OK", sjson, 0.1, None)
+
+            def fake_dwarf(cfg, debug_elf, raw_sites, corpus_repo_wsl, local_corpus_dir=None):
+                return [
+                    {
+                        **raw_sites[0],
+                        "source_file": f"{corpus_repo_wsl}/src.c",
+                        "source_line": 10,
+                        "source_func": "fn",
+                        "inlined_frames": [],
+                        "is_corpus_source": True,
+                        "source_snippet": "",
+                        "source_construct": "other",
+                    }
+                ]
+
+            with patch.object(cli, "ROOT", tmp), \
+                 patch.object(cli, "load_config", return_value=native_cfg), \
+                 patch.object(cli, "get_recipes", side_effect=fake_get_recipes), \
+                 patch.object(cli, "build_cell", side_effect=fake_build), \
+                 patch.object(cli, "scan_elf", side_effect=fake_scan), \
+                 patch.object(cli, "map_sites_with_dwarf", side_effect=fake_dwarf), \
+                 redirect_stdout(io.StringIO()):
+                rc1 = cli.main(
+                    [
+                        "run-batch",
+                        "--repos",
+                        "coremark,coremqtt",
+                        "--configs",
+                        "rv32imac_gcc_O2",
+                        "--run-id",
+                        "resume-merge",
+                    ]
+                )
+                rc2 = cli.main(
+                    [
+                        "run-batch",
+                        "--repos",
+                        "coremark",
+                        "--configs",
+                        "rv32imac_gcc_O2",
+                        "--run-id",
+                        "resume-merge",
+                        "--resume",
+                    ]
+                )
+
+            self.assertEqual(rc1, 0)
+            self.assertEqual(rc2, 0)
+            run_dir = tmp / "benchmark/runs/corpus-survey-resume-merge"
+            manifest = read_json(run_dir / "build_manifest.json")
+            self.assertEqual(manifest["summary"]["total"], 2)
+            self.assertEqual({a["repo_id"] for a in manifest["artifacts"]}, {"coremark", "coremqtt"})
+            self.assertEqual(set(manifest["repos"]), {"coremark", "coremqtt"})
+            scan_rows = [json.loads(line) for line in (run_dir / "scan_status.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+            self.assertEqual({r["repo_id"] for r in scan_rows}, {"coremark", "coremqtt"})
+            site_rows = [json.loads(line) for line in (run_dir / "sites.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+            self.assertEqual({r["repo_id"] for r in site_rows}, {"coremark", "coremqtt"})
 
 
 if __name__ == "__main__":
