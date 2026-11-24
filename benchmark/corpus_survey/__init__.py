@@ -2,6 +2,15 @@
 
 SCHEMA_VERSION = 1
 
+from .aggregator import (
+    BASELINE_CELL_ID,
+    aggregate_run,
+    generate_report,
+    render_report,
+    wilson_ci,
+    write_stratified_spot_check_sample,
+    write_tables_csv,
+)
 from .builder import (
     BuildArtifact,
     BuildRecipe,
@@ -25,6 +34,7 @@ from .registry import (
 )
 
 __all__ = [
+    "BASELINE_CELL_ID",
     "SCHEMA_VERSION",
     "BuildArtifact",
     "BuildCell",
@@ -32,6 +42,7 @@ __all__ = [
     "ElfPairCheck",
     "RepoSpec",
     "ScanOutcome",
+    "aggregate_run",
     "build_cell",
     "build_scan_command",
     "classify_site",
@@ -40,12 +51,17 @@ __all__ = [
     "default_repos",
     "extract_rodata_ranges",
     "fetch_repos",
+    "generate_report",
     "get_recipes",
     "is_corpus_source_location",
     "map_sites_with_dwarf",
+    "render_report",
     "resolve_tool",
     "run_preflight",
     "scan_elf",
     "validate_elf_pair",
+    "wilson_ci",
     "write_spot_check_sample",
+    "write_stratified_spot_check_sample",
+    "write_tables_csv",
 ]

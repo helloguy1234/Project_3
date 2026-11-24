@@ -14,6 +14,7 @@ from benchmark.core.paths import ROOT
 from benchmark.core.storage import read_json, write_json
 from benchmark.core.toolchain import backend, wsl_path
 
+from .aggregator import generate_report
 from .builder import _repo_dir_name_for, build_cell
 from .classifier import classify_site, extract_rodata_ranges, write_spot_check_sample
 from .dwarf_mapper import map_sites_with_dwarf
@@ -526,6 +527,12 @@ def build_parser() -> argparse.ArgumentParser:
     batch_cmd.add_argument("--resume", action="store_true", help="Resume existing build/scan/classify checkpoints")
     batch_cmd.add_argument("--spot-check-max", type=int, default=20)
 
+    report_cmd = commands.add_parser("report", help="Aggregate survey metrics, Wilson CIs, and generate SURVEY_REPORT.md")
+    report_cmd.add_argument("--run-id", required=True, help="Existing run identifier under benchmark/runs/")
+    report_cmd.add_argument("--out-dir", help="Optional output directory (defaults to <run_dir>/report)")
+    report_cmd.add_argument("--lock-file", help="Optional manifest.lock.json path (defaults to .local/corpus/manifest.lock.json)")
+    report_cmd.add_argument("--spot-check-max", type=int, default=30, help="Max stratified samples in report/spot_check_sample.md")
+
     return main
 
 
@@ -681,6 +688,19 @@ def main(argv: list[str] | None = None) -> int:
                 )
             )
             return 0 if build_records and build_failed == 0 and scan_failed == 0 else 1
+
+        if args.command == "report":
+            run_dir = ROOT / "benchmark/runs" / f"corpus-survey-{args.run_id}"
+            out_dir = Path(args.out_dir) if args.out_dir else (run_dir / "report")
+            lock_path = Path(args.lock_file) if args.lock_file else (ROOT / ".local/corpus/manifest.lock.json")
+            summary = generate_report(
+                run_dir,
+                out_dir=out_dir,
+                lock_path=lock_path,
+                spot_check_max=args.spot_check_max,
+            )
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+            return 0
 
         return 1
     except (BenchmarkError, FileNotFoundError, OSError, ValueError, KeyError, NotImplementedError) as exc:

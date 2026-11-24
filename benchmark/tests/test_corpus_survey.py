@@ -2572,6 +2572,421 @@ class CorpusSurveyTests(unittest.TestCase):
             self.assertEqual(rc5, 0)
             self.assertEqual(read_json(run_dir / "build_manifest.json")["matrix"], "full")
 
+    def test_wilson_ci_known_values(self):
+        from benchmark.corpus_survey.aggregator import wilson_ci
+
+        # Zero-denominator and out-of-range guards
+        self.assertEqual(wilson_ci(0, 0), (0.0, 0.0))
+        self.assertEqual(wilson_ci(3, -5), (0.0, 0.0))
+
+        # wilson_ci(0, 10, z=1.96): [0.0, 0.277532...]
+        lo0, hi0 = wilson_ci(0, 10)
+        self.assertAlmostEqual(lo0, 0.0, delta=1e-4)
+        self.assertAlmostEqual(hi0, 0.277532, delta=1e-4)
+
+        # wilson_ci(50, 100, z=1.96): [0.403831..., 0.596169...]
+        lo50, hi50 = wilson_ci(50, 100)
+        self.assertAlmostEqual(lo50, 0.403831, delta=1e-4)
+        self.assertAlmostEqual(hi50, 0.596169, delta=1e-4)
+
+        # wilson_ci(10, 10, z=1.96): [0.722468..., 1.0]
+        lo10, hi10 = wilson_ci(10, 10)
+        self.assertAlmostEqual(lo10, 0.722468, delta=1e-4)
+        self.assertAlmostEqual(hi10, 1.0, delta=1e-4)
+
+        # Clamping when successes > total or < 0
+        self.assertEqual(wilson_ci(15, 10), wilson_ci(10, 10))
+        self.assertEqual(wilson_ci(-2, 10), wilson_ci(0, 10))
+
+    def test_aggregator_separates_configs_and_reports_macro_vs_micro(self):
+        from benchmark.corpus_survey.aggregator import BASELINE_CELL_ID, aggregate_run
+
+        def _make_site(
+            repo_id: str,
+            cell_id: str,
+            idx: int,
+            taxonomy_class: str,
+            ghidra_status: str = "DECOMPILER_FAILED",
+            fs_status: str = "REFUSED",
+            fs_reason: str | None = "UNSUPPORTED_INPUT",
+            source_construct: str = "switch",
+            high_opcode: str = "CALLIND",
+            disasm_missed: bool = False,
+            folded: bool = False,
+        ) -> dict:
+            is_auipc = taxonomy_class == "7"
+            return {
+                "repo_id": repo_id,
+                "recipe_id": repo_id,
+                "artifact_id": repo_id,
+                "cell_id": cell_id,
+                "site": f"0x8000{idx:04x}",
+                "mnemonic": "jr",
+                "instr_len": 2,
+                "is_rvc": True,
+                "is_direct_auipc_jr": is_auipc,
+                "ghidra_disasm_missed": disasm_missed,
+                "ghidra_status": ghidra_status,
+                "high_opcode": high_opcode,
+                "classification_graph_source": "raw_graph",
+                "stage_c1": taxonomy_class in {"0", "1", "2a", "2b", "3"},
+                "stage_c2": taxonomy_class in {"0", "1"},
+                "stage_c3": taxonomy_class == "0",
+                "taxonomy_class": taxonomy_class,
+                "is_corpus_source": True,
+                "source_file": f"/corpus/{repo_id}/main.c",
+                "source_func": f"fn_{repo_id}",
+                "source_line": idx + 10,
+                "source_construct": source_construct,
+                "source_snippet": "switch (x) { case 0: break; }",
+                "folded_partial_slice": folded,
+                "pic_rodata_merged_refusal": False,
+                "finite_set_result": {
+                    "status": fs_status,
+                    "reason": fs_reason,
+                    "targets": ["0x80001000"] if fs_status == "FINITE_UNDER_MODEL" else [],
+                },
+            }
+
+        with scratch() as tmp:
+            run_dir = tmp / "corpus-survey-synthetic"
+            run_dir.mkdir(parents=True, exist_ok=True)
+            rows = []
+            # Repo A (coremark): 90 class '1' intra + 10 '6b_tailcall' in baseline, repeated in Os.
+            for cell_id in (BASELINE_CELL_ID, "rv32imac_gcc_Os"):
+                for i in range(90):
+                    rows.append(_make_site("coremark", cell_id, i, "1", ghidra_status="DECOMPILER_FAILED"))
+                for i in range(90, 100):
+                    rows.append(
+                        _make_site(
+                            "coremark",
+                            cell_id,
+                            i,
+                            "6b_tailcall",
+                            ghidra_status="DECOMPILER_FAILED",
+                            source_construct="tail_call_fp",
+                        )
+                    )
+            # Repo B (zlib): 10 class '0' intra (RECOVERED_CLEAN) in baseline, repeated in Os.
+            for cell_id in (BASELINE_CELL_ID, "rv32imac_gcc_Os"):
+                for i in range(10):
+                    rows.append(
+                        _make_site(
+                            "zlib",
+                            cell_id,
+                            1000 + i,
+                            "0",
+                            ghidra_status="RECOVERED_CLEAN",
+                            fs_status="SKIPPED",
+                            fs_reason="GHIDRA_SELECTOR_REWRITTEN",
+                            high_opcode="BRANCHIND",
+                        )
+                    )
+            # Add 2 non-corpus libc sites that must be excluded from corpus denominators.
+            rows.append(
+                {
+                    **_make_site("zlib", BASELINE_CELL_ID, 9999, "6b_other"),
+                    "is_corpus_source": False,
+                    "source_file": "/usr/riscv64-unknown-elf/include/string.h",
+                }
+            )
+            (run_dir / "sites.jsonl").write_text(
+                "\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8"
+            )
+
+            summary = aggregate_run(run_dir)
+
+            # Baseline isolation: only rv32imac_gcc_O2 counted (110 corpus sites, NOT 220)
+            base = summary["baseline_summary"]
+            self.assertEqual(base["baseline_cell_id"], BASELINE_CELL_ID)
+            self.assertEqual(base["baseline_unique_sites"], 110)
+            self.assertEqual(base["baseline_non_auipc_sites"], 110)
+            self.assertEqual(base["baseline_tailcall_6b_sites"], 10)
+            self.assertEqual(base["baseline_intraprocedural_sites"], 100)
+
+            # Tail-call 6b separated from intraprocedural denominator (all cells: 200 intra + 20 tailcall)
+            all_scope = summary["scope_splits"]
+            self.assertEqual(all_scope["corpus_sites"], 220)
+            self.assertEqual(all_scope["non_corpus_sites"], 1)
+            self.assertEqual(all_scope["tailcall_6b"]["count"], 20)
+            self.assertEqual(all_scope["intraprocedural"]["count"], 200)
+            self.assertEqual(all_scope["intra_total"], 200)
+
+            # Micro vs Macro by repo on intraprocedural class '1' vs '0':
+            # Micro: 180/200 = 90% class '1', 20/200 = 10% class '0'
+            # Macro (2 repos equal weight): 50% class '1', 50% class '0'
+            micro = summary["macro_vs_micro"]["all_cells"]["micro_average"]
+            macro = summary["macro_vs_micro"]["all_cells"]["macro_average_by_repo"]
+            self.assertAlmostEqual(micro["intra_taxonomy"]["1"]["rate"], 0.9, places=4)
+            self.assertAlmostEqual(micro["intra_taxonomy"]["0"]["rate"], 0.1, places=4)
+            self.assertEqual(macro["repo_count"], 2)
+            self.assertAlmostEqual(macro["intra_taxonomy_shares"]["1"]["rate"], 0.5, places=4)
+            self.assertAlmostEqual(macro["intra_taxonomy_shares"]["0"]["rate"], 0.5, places=4)
+
+            # Zero-division safety: zlib has 0 non-clean sites, coremark has 180 non-clean sites
+            zlib_row = next(r for r in summary["by_repo"] if r["repo_id"] == "zlib")
+            self.assertEqual(zlib_row["ghidra_non_clean"]["count"], 0)
+            self.assertEqual(zlib_row["non_clean_taxonomy"]["class_0_1"]["rate"], 0.0)
+            self.assertEqual(zlib_row["non_clean_taxonomy"]["class_0_1"]["ci_lo"], 0.0)
+            self.assertEqual(zlib_row["non_clean_taxonomy"]["class_0_1"]["ci_hi"], 0.0)
+
+    def test_cli_report_generates_four_clean_outputs(self):
+        from benchmark.corpus_survey import cli
+        from benchmark.corpus_survey.aggregator import BASELINE_CELL_ID
+        from benchmark.core.storage import read_json, write_json
+
+        with scratch() as tmp:
+            run_id = "unit-rpt"
+            run_dir = tmp / "benchmark/runs" / f"corpus-survey-{run_id}"
+            run_dir.mkdir(parents=True, exist_ok=True)
+            corpus_dir = tmp / ".local/corpus"
+            corpus_dir.mkdir(parents=True, exist_ok=True)
+            lock_path = corpus_dir / "manifest.lock.json"
+            write_json(
+                lock_path,
+                {
+                    "schema_version": 1,
+                    "repos": {
+                        "embench-iot": {"commit_sha": "1" * 40, "group": "embedded_rtos", "batch": 1},
+                        "coremark": {"commit_sha": "2" * 40, "group": "embedded_rtos", "batch": 1},
+                        "lua_jumptable": {"commit_sha": "3" * 40, "group": "vm_interpreter", "batch": 2},
+                        "mongoose": {"commit_sha": "4" * 40, "group": "callback_security", "batch": 2},
+                        "mbedtls": {"commit_sha": "5" * 40, "group": "callback_security", "batch": 2},
+                    },
+                    "fallback_substitutions": {
+                        "mbedtls": {
+                            "substituted_by": "mongoose",
+                            "reason": "missing tf-psa-crypto",
+                            "recorded_at": "2026-11-24T00:00:00Z",
+                        }
+                    },
+                },
+            )
+
+            build_rows = [
+                {"repo_id": "embench-iot", "artifact_id": "embench-iot/picojpeg", "cell_id": BASELINE_CELL_ID, "status": "OK"},
+                {"repo_id": "coremark", "artifact_id": "coremark", "cell_id": "rv32imac_gcc_Os", "status": "OK"},
+                {"repo_id": "lua_jumptable", "artifact_id": "lua_jumptable", "cell_id": "rv32imac_clang_O2_pic", "status": "OK"},
+                {"repo_id": "mongoose", "artifact_id": "mongoose", "cell_id": BASELINE_CELL_ID, "status": "OK"},
+                {"repo_id": "mbedtls", "artifact_id": "mbedtls", "cell_id": BASELINE_CELL_ID, "status": "COMPILE_FAILED", "error": "missing header"},
+            ]
+            (run_dir / "build_status.jsonl").write_text("\n".join(json.dumps(r) for r in build_rows) + "\n", encoding="utf-8")
+            scan_rows = [
+                {**r, "duration_sec": 5.0} if r["status"] == "OK" else {**r, "status": "SKIPPED_BUILD_COMPILE_FAILED", "duration_sec": 0.0}
+                for r in build_rows
+            ]
+            (run_dir / "scan_status.jsonl").write_text("\n".join(json.dumps(r) for r in scan_rows) + "\n", encoding="utf-8")
+
+            sites = []
+            # 25 failed sites in embench-iot (if unstratified, would monopolize 30-site spot check!)
+            for i in range(25):
+                sites.append(
+                    {
+                        "repo_id": "embench-iot",
+                        "artifact_id": "embench-iot/picojpeg",
+                        "cell_id": BASELINE_CELL_ID,
+                        "site": f"0x8000{i:04x}",
+                        "mnemonic": "jr",
+                        "instr_len": 2,
+                        "is_rvc": True,
+                        "is_direct_auipc_jr": False,
+                        "ghidra_disasm_missed": i < 5,
+                        "ghidra_status": "DECOMPILER_FAILED",
+                        "high_opcode": "UNDISASSEMBLED" if i < 5 else "CALLIND",
+                        "classification_graph_source": "raw_graph",
+                        "stage_c1": True,
+                        "stage_c2": True,
+                        "stage_c3": True,
+                        "taxonomy_class": "0",
+                        "is_corpus_source": True,
+                        "source_file": "/corpus/embench-iot/picojpeg.c",
+                        "source_func": "transform",
+                        "source_line": 100 + i,
+                        "source_construct": "switch",
+                        "source_snippet": "switch (code) { case 0: break; }",
+                        "folded_partial_slice": False,
+                        "pic_rodata_merged_refusal": False,
+                        "finite_set_result": {
+                            "status": "SKIPPED" if i < 5 else "REFUSED",
+                            "reason": "GRAPH_TRUNCATED_OR_MISSING" if i < 5 else "UNSUPPORTED_CALL",
+                            "targets": [],
+                        },
+                    }
+                )
+            # Edge cases in coremark, lua_jumptable (Clang line-0 + vmbreak), mongoose (6b_tailcall + clean)
+            sites.extend(
+                [
+                    {
+                        "repo_id": "coremark",
+                        "artifact_id": "coremark",
+                        "cell_id": "rv32imac_gcc_Os",
+                        "site": "0x80010000",
+                        "mnemonic": "c.jr",
+                        "instr_len": 2,
+                        "is_rvc": True,
+                        "is_direct_auipc_jr": False,
+                        "ghidra_disasm_missed": False,
+                        "ghidra_status": "PARTIAL_PDB",
+                        "high_opcode": "CALLIND",
+                        "classification_graph_source": "raw_graph",
+                        "stage_c1": True,
+                        "stage_c2": True,
+                        "stage_c3": True,
+                        "taxonomy_class": "0",
+                        "is_corpus_source": True,
+                        "source_file": "/corpus/coremark/core_state.c",
+                        "source_func": "core_state_transition",
+                        "source_line": 230,
+                        "source_construct": "switch",
+                        "source_snippet": "switch (state) { case 0: break; }",
+                        "folded_partial_slice": True,
+                        "pic_rodata_merged_refusal": False,
+                        "finite_set_result": {"status": "FINITE_UNDER_MODEL", "reason": None, "targets": ["0x80010004"]},
+                    },
+                    {
+                        "repo_id": "coremark",
+                        "artifact_id": "coremark",
+                        "cell_id": "rv32imac_clang_O2_pic",
+                        "site": "0x80010100",
+                        "mnemonic": "jr",
+                        "instr_len": 4,
+                        "is_rvc": False,
+                        "is_direct_auipc_jr": False,
+                        "ghidra_disasm_missed": False,
+                        "ghidra_status": "PARTIAL_PDB",
+                        "high_opcode": "CALLIND",
+                        "classification_graph_source": "raw_graph",
+                        "stage_c1": True,
+                        "stage_c2": True,
+                        "stage_c3": True,
+                        "taxonomy_class": "0",
+                        "is_corpus_source": True,
+                        "source_file": "/corpus/coremark/core_state.c",
+                        "source_func": "core_state_transition",
+                        "source_line": None,
+                        "source_construct": "unresolved",
+                        "source_snippet": "",
+                        "folded_partial_slice": False,
+                        "pic_rodata_merged_refusal": True,
+                        "finite_set_result": {"status": "REFUSED", "reason": "UNSAFE_MEMORY_LOAD", "targets": []},
+                    },
+                    {
+                        "repo_id": "lua_jumptable",
+                        "artifact_id": "lua_jumptable",
+                        "cell_id": "rv32imac_clang_O2_pic",
+                        "site": "0x80020000",
+                        "mnemonic": "jr",
+                        "instr_len": 4,
+                        "is_rvc": False,
+                        "is_direct_auipc_jr": False,
+                        "ghidra_disasm_missed": False,
+                        "ghidra_status": "DECOMPILER_FAILED",
+                        "high_opcode": "MISSING_HIGH",
+                        "classification_graph_source": "raw_graph",
+                        "stage_c1": True,
+                        "stage_c2": False,
+                        "stage_c3": True,
+                        "taxonomy_class": "2b",
+                        "is_corpus_source": True,
+                        "source_file": "/corpus/lua/lvm.c",
+                        "source_func": "luaV_execute",
+                        "source_line": 1200,
+                        "source_construct": "other",
+                        "source_snippet": "vmbreak;",
+                        "folded_partial_slice": False,
+                        "pic_rodata_merged_refusal": False,
+                        "finite_set_result": {"status": "SKIPPED", "reason": "GRAPH_TRUNCATED_OR_MISSING", "targets": []},
+                    },
+                    {
+                        "repo_id": "mongoose",
+                        "artifact_id": "mongoose",
+                        "cell_id": BASELINE_CELL_ID,
+                        "site": "0x80030000",
+                        "mnemonic": "jr",
+                        "instr_len": 2,
+                        "is_rvc": True,
+                        "is_direct_auipc_jr": False,
+                        "ghidra_disasm_missed": False,
+                        "ghidra_status": "DECOMPILER_FAILED",
+                        "high_opcode": "CALLIND",
+                        "classification_graph_source": "raw_graph",
+                        "stage_c1": False,
+                        "stage_c2": False,
+                        "stage_c3": False,
+                        "taxonomy_class": "6b_tailcall",
+                        "is_corpus_source": True,
+                        "source_file": "/corpus/mongoose/mongoose.c",
+                        "source_func": "mg_call",
+                        "source_line": 440,
+                        "source_construct": "tail_call_fp",
+                        "source_snippet": "return fn(arg);",
+                        "folded_partial_slice": False,
+                        "pic_rodata_merged_refusal": False,
+                        "finite_set_result": {"status": "REFUSED", "reason": "UNSUPPORTED_INPUT", "targets": []},
+                    },
+                    {
+                        "repo_id": "mongoose",
+                        "artifact_id": "mongoose",
+                        "cell_id": BASELINE_CELL_ID,
+                        "site": "0x80030020",
+                        "mnemonic": "jr",
+                        "instr_len": 2,
+                        "is_rvc": True,
+                        "is_direct_auipc_jr": True,
+                        "ghidra_disasm_missed": False,
+                        "ghidra_status": "RECOVERED_CLEAN",
+                        "high_opcode": "CALLIND",
+                        "classification_graph_source": "raw_graph",
+                        "stage_c1": False,
+                        "stage_c2": False,
+                        "stage_c3": False,
+                        "taxonomy_class": "7",
+                        "is_corpus_source": True,
+                        "source_file": "/corpus/mongoose/mongoose.c",
+                        "source_func": "mg_mgr_poll",
+                        "source_line": 900,
+                        "source_construct": "other",
+                        "source_snippet": "mg_timer_poll();",
+                        "folded_partial_slice": False,
+                        "pic_rodata_merged_refusal": False,
+                        "finite_set_result": {"status": "SKIPPED", "reason": "DIRECT_AUIPC_JR", "targets": []},
+                    },
+                ]
+            )
+            (run_dir / "sites.jsonl").write_text("\n".join(json.dumps(r) for r in sites) + "\n", encoding="utf-8")
+
+            stdout_buf = io.StringIO()
+            with patch.object(cli, "ROOT", tmp), \
+                 patch.object(cli, "load_config", return_value={"toolchain": {"backend": "native"}}), \
+                 redirect_stdout(stdout_buf):
+                rc = cli.main(["report", "--run-id", run_id, "--spot-check-max", "30"])
+            self.assertEqual(rc, 0)
+
+            report_dir = run_dir / "report"
+            summary_json = report_dir / "summary.json"
+            tables_csv = report_dir / "tables.csv"
+            spot_md = report_dir / "spot_check_sample.md"
+            survey_md = report_dir / "SURVEY_REPORT.md"
+            for artifact in (summary_json, tables_csv, spot_md, survey_md):
+                self.assertTrue(artifact.is_file(), f"Missing {artifact}")
+                self.assertNotIn("NaN", artifact.read_text(encoding="utf-8"))
+
+            loaded = read_json(summary_json)
+            self.assertEqual(loaded["run_meta"]["corpus_sites"], 30)
+            self.assertEqual(loaded["execution_hygiene"]["build_status_counts"]["COMPILE_FAILED"], 1)
+            self.assertIn("mbedtls", loaded["run_meta"]["fallback_substitutions"])
+
+            spot_text = spot_md.read_text(encoding="utf-8")
+            for repo_name in ("embench-iot", "coremark", "lua_jumptable", "mongoose"):
+                self.assertIn(repo_name, spot_text)
+
+            report_text = survey_md.read_text(encoding="utf-8")
+            self.assertIn("Experiment fact", report_text)
+            self.assertIn("Inference", report_text)
+            self.assertIn("Hướng A", report_text)
+            self.assertIn("Hướng B", report_text)
+            self.assertIn("95%", report_text)
+
 
 if __name__ == "__main__":
     unittest.main()
