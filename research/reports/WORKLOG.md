@@ -1,9 +1,9 @@
-# Worklog — research/docs/DoAn_Report/
+# Worklog — research/reports/
 
 ## 2026-10-21 — T-20261021-02 — Bắt đầu sửa luận văn và Chương 2
 
 Status at end: IN_PROGRESS
-Task context: [TASK.md](TASK.md)
+Task context: [../archive/superseded-notes/thesis-drafting-202610/TASK.md](../archive/superseded-notes/thesis-drafting-202610/TASK.md)
 
 ### What was done
 
@@ -37,7 +37,7 @@ Checkpoint trước khi tạo content bank, kiểm tra nguồn và giao bản th
 ## 2026-10-22 — T-20261021-02 — Hoàn tất sửa luận văn và hoàn thiện Chương 2
 
 Status at end: DONE
-Task context: [TASK.md](TASK.md)
+Task context: [../archive/superseded-notes/thesis-drafting-202610/TASK.md](../archive/superseded-notes/thesis-drafting-202610/TASK.md)
 
 ### What was done
 
@@ -74,3 +74,57 @@ Task hoàn thành nghiệm thu đầy đủ tất cả các tiêu chí.
 ### Exact next step
 
 Sẵn sàng nhận nhiệm vụ tiếp theo: biên soạn chi tiết Chương 3 dựa trên Bank D của `CONTENT_BANK.md`.
+
+
+## 2026-11-08 — T-20261024-01 — Hoàn thiện toàn bộ Chương 3–6 và xóa % TODO:
+
+Status at end: DONE
+Task context: [../../TASK.md](../../TASK.md) *(tái dựng từ commit `c828665` và root `WORKLOG.md`)*
+
+### What was done
+
+- Cập nhật trích dẫn `bpa2021ndss`, `leroy2008compcert`, `balakrishnan2004vsa`, hoàn chỉnh nội dung Chương 3, 4, 5, 6 và loại bỏ 100% ghi chú `% TODO:`.
+
+### Evidence / files
+
+- Commit `c828665`, `research/reports/DoAn_Report/Chuong/{1..6}_*.tex`
+
+### Validation
+
+- Biên dịch `DoAn.pdf` sạch không lỗi.
+
+## 2026-11-15 — T-20261115-01 — Hoàn tất CRIT-02, căn chỉnh INFO-01 và xuất DoAn.pdf (106 trang)
+
+Status at end: DONE
+Task context: [../../TASK.md](../../TASK.md) *(tái dựng từ commits `1fd91d5`, `b6b5b25`, `867a3e2`, `89f1428`)*
+
+### What was done
+
+- Thay thế placeholder hành chính và mẫu SoICT trong `Bia.tex`, `Bia_lot.tex`, `0_2_Loi_cam_on.tex`, `0_3_Tom_tat_noi_dung.tex`, `0_4_Tom_tat_noi_dung_English.tex` (`1fd91d5`).
+- Cập nhật mô tả trạng thái `RV32IBPARecoveryPlugin` trong `Chuong/4_Ket_qua_thuc_nghiem.tex` và `Chuong/6_Ket_luan.tex` (`b6b5b25`), biên dịch lại `DoAn.pdf`.
+
+### Evidence / files
+
+- Commits `1fd91d5`, `b6b5b25`, `867a3e2`, `89f1428`, `research/reports/DoAn_Report/DoAn.pdf`
+
+### Validation
+
+- `DoAn.pdf` xác minh đạt 106 trang.
+
+## 2026-11-22 — T-20261122-01 — Sửa broken links và đồng bộ CONTEXT.md / TASK.md
+
+Status at end: DONE
+Task context: [../../TASK.md](../../TASK.md)
+
+### What was done
+
+- Sửa 6 liên kết tương đối sai tầng trong `research/docs/DoAn_Report/CONTEXT.md` (3 link `../../../analysis|validation`, 1 mislink `../../../CONTEXT.md` trỏ nhầm root thay vì `../../CONTEXT.md`, 2 link `../../../../benchmark|project`) và 2 liên kết tương đối sai trong `research/docs/DoAn_Report/TASK.md`.
+- Cập nhật `CONTEXT.md` từ mốc `2026-10-22` (30 trang) lên trạng thái thực tế (`106` trang, đã xong `CRIT-02` & `INFO-01`, `Active work: none`).
+
+### Evidence / files
+
+- `research/docs/DoAn_Report/CONTEXT.md`, `research/docs/DoAn_Report/TASK.md`
+
+### Validation
+
+- `check_context_md.py`: Exit 0 (0 broken links, 0 sync errors).
