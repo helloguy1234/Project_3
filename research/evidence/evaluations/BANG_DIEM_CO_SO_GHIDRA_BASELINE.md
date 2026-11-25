@@ -6,6 +6,9 @@
 **Bộ kiểm chuẩn:** 12 ca kiểm chuẩn phân tầng toàn diện (7 ca cơ sở + 5 ca mở rộng).  
 **Vị trí lưu trữ artifact thô:** `benchmark/reference/ghidra-12.1.4/` và `benchmark/reference/extended-12.1.4/`.  
 
+> [!WARNING]
+> **Lưu ý đối soát (2026-11-22):** Bảng điểm này lập ngày `08-11-2026`. Danh mục 12 ca thực chất gồm 6 ca pinned core (`T0..T4, T7`) + 5 ca extended (`T5, T6, T8, T9, C1`) + 1 ca assembled (`S3`). Tỷ lệ Goal Achievement `3/12` ở Decompiler CFG bao gồm cả các ca từ chối an toàn (`T7..T9`). Tài liệu xếp hàng cập nhật diễn giải theo chuẩn Viva Voce sau khảo sát corpus (`DE-10`).  
+
 ---
 
 ## 1. Mục đích Thực nghiệm

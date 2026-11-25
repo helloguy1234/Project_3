@@ -5,7 +5,13 @@
 **Môi trường thử nghiệm:** Python 3.14.3, Ghidra 12.1.4 PUBLIC, Windows x86_64.  
 **Mã nguồn thực thi:** `project/src/riscv_recovery/finite_set.py` (Mô hình bộ nhớ khối & miền tập đích hữu hạn).  
 **Bộ kiểm chuẩn:** 12 ca kiểm chuẩn phân tầng toàn diện (7 ca cơ sở + 5 ca mở rộng).  
-**Số lượng unit tests đã kiểm định:** 8/8 project tests (100% pass) và 35/35 benchmark tests (100% pass).  
+**Số lượng unit tests đã kiểm định:** 10/10 project tests (100% pass) và 35/35 benchmark tests (100% pass) — cập nhật ngày 2026-11-22.  
+
+> [!WARNING]
+> **Lưu ý đối soát & độ vênh lý thuyết (2026-11-22):**
+> 1. Mã nguồn thực tế `project/src/riscv_recovery/finite_set.py` là Finite-Set Backward Evaluator tính chính xác các phép toán địa chỉ trong ngưỡng $K=8$ kết hợp chốt chặn bất biến `.rodata` (`BlockMemory`); chưa thực hiện việc loại bỏ hoàn toàn biến đổi số học offset theo mô hình BPA gốc (`DE-09`).
+> 2. Khẳng định *"chứng minh một cách thuyết phục và không thể chối cãi"* trên 12 ca kiểm thử nhân tạo là nhận định trước đợt kiểm định Viva Voce; 12 ca này đóng vai trò counter-example witness, chưa đủ để quy nạp tần suất ngoài thực tế (`DE-10`).
+> 3. Tỷ lệ Goal Achievement 100% là kết quả khi tính cả fallback: prototype từ chối an toàn `T0` (`UNSUPPORTED_INPUT`) và `T5` (trước commit `8687744`), nơi Ghidra Baseline đã tự giải được. Bảng điểm sẽ được chuẩn hóa lại sau khi hoàn tất khảo sát corpus RV32I.  
 
 ---
 
