@@ -10,7 +10,10 @@
 **Chuẩn lập luận:** Mô hình Toulmin kết hợp giao thức ứng đáp 4 bước **A-D-S-F** (*Acknowledge — Data — Solution — Future*).  
 **Kỷ luật kiểm định:** *Zero-Sycophancy* (Không xu nịnh, chất vấn hoài nghi tối đa) & *Evidence-First* (Mọi luận điểm neo trực tiếp vào mã nguồn, tệp nhị phân và số liệu benchmark thực tế trên đĩa cứng).  
 **Thời điểm kiểm định:** 15 tháng 11 năm 2026  
-**Vị trí lưu trữ báo cáo:** `research/defense_audit_theme1_testing_report.md`  
+**Vị trí lưu trữ báo cáo:** `research/notes/defense/defense_audit_theme1_testing_report.md`  
+
+> [!NOTE]
+> Báo cáo ghi nhận tại mốc `2026-11-15`. Lưu ý đối soát: các trường hành chính tác giả/GVHD trên bìa LaTeX (`DoAn.tex`, `Bia.tex`) được điền chính thức trước đợt bảo vệ; 12 ca kiểm thử hiện tại là mẫu vi kiểm chuẩn có kiểm soát làm counter-example witness, số liệu quy mô lớn cần chờ kết quả khảo sát corpus RV32I (`DE-10`).  
 
 ---
 

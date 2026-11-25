@@ -10,7 +10,10 @@
 **Chuẩn lập luận:** Mô hình Toulmin kết hợp giao thức ứng đáp 4 bước **A-D-S-F** (*Acknowledge — Data — Solution — Future*).  
 **Kỷ luật kiểm định:** *Zero-Sycophancy* (Không xu nịnh, chất vấn hoài nghi tối đa) & *Evidence-First* (Mọi luận điểm neo trực tiếp vào mã nguồn, tệp nhị phân và số liệu benchmark thực tế trên đĩa cứng).  
 **Thời điểm kiểm định:** 15 tháng 11 năm 2026  
-**Vị trí lưu trữ báo cáo:** `research/defense_audit_theme2_design_report.md`  
+**Vị trí lưu trữ báo cáo:** `research/notes/defense/defense_audit_theme2_design_report.md`  
+
+> [!NOTE]
+> Báo cáo ghi nhận tại mốc `2026-11-15`. Lưu ý đối soát: nhãn "BPA-Lite" trong văn bản được hiểu là Finite-Set Backward Evaluator kết hợp chốt chặn phân vùng bất biến `.rodata` (`BlockMemory`); việc loại bỏ toàn bộ biến đổi số học offset theo mô hình BPA gốc (NDSS 2021) là định hướng nghiên cứu ghép nối, không phải bản chất code tính số học hiện hành (`DE-09`).  
 
 ---
 
