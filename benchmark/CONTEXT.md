@@ -1,6 +1,6 @@
 # Context — benchmark/
 
-Last updated: 2026-11-24
+Last updated: 2026-11-25
 Parent context: [../CONTEXT.md](../CONTEXT.md)
 
 ## Scope responsibility
@@ -78,9 +78,9 @@ CLI / Streamlit / matrix / compatibility wrapper
 
 ## Active work
 
-- Task ID: corpus-survey-full-v1
-- Status: PAUSED AT STOP-STATION S4 (báo cáo đã xuất; chờ chốt Hướng A/B)
-- Authoritative task context: [../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
+- Task ID: T-20261124-01
+- Status: PAUSED
+- Authoritative task context: [../TASK.md](../TASK.md) (báo cáo số liệu: [../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md))
 
 ## Child scopes
 

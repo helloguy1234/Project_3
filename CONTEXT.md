@@ -1,6 +1,6 @@
 # Project Context — RV32I / Ghidra Thesis Workspace
 
-Last updated: 2026-11-24
+Last updated: 2026-11-25
 
 ## Project objective
 
@@ -49,7 +49,7 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 | Scope | Task ID | Status | Task context | Short summary |
 |---|---|---|---|---|
-| `/` | corpus-survey | PAUSED AT S4 | [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md) | Hoàn tất khảo sát corpus RV32I/RV32IC (`full-v1`); đang dừng tại Trạm dừng S4 chờ chọn Hướng A/B (T-20261122-02 trong [TASK.md](TASK.md) đã DONE). |
+| `/` | T-20261124-01 | PAUSED | [TASK.md](TASK.md) | Hoàn tất khảo sát corpus RV32I/RV32IC (`pilot-b1` + `full-v1`); dừng tại Trạm dừng S4 chờ chọn Hướng A/B (`T-20261122-02` đã `DONE` trong [WORKLOG.md](WORKLOG.md)). |
 
 ## Directory context map
 
@@ -82,6 +82,6 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 ## Navigation / handoff
 
-- Highest-priority active task: Khảo sát corpus RV32I/RV32IC (`full-v1`) đã xong phần đo kiểm, dừng tại Trạm dừng `S4` chờ chốt Hướng A/B; `T-20261122-02` đã `DONE` trong [TASK.md](TASK.md).
+- Highest-priority active task: `T-20261124-01` (`PAUSED` tại Trạm dừng S4, chờ người dùng chốt Hướng A/B; xem [SURVEY_REPORT.md](research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)).
 - Authoritative TASK.md: [TASK.md](TASK.md)
-- Context scopes to read next: [DEAD_ENDS.md](DEAD_ENDS.md), [project/CONTEXT.md](project/CONTEXT.md), [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
+- Context scopes to read next: [DEAD_ENDS.md](DEAD_ENDS.md), [project/CONTEXT.md](project/CONTEXT.md), [research/evidence/evaluations/corpus-survey/pilot-b1/README.md](research/evidence/evaluations/corpus-survey/pilot-b1/README.md), [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)

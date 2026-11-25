@@ -858,3 +858,35 @@ Task context: [docs/superpowers/plans/2026-11-22-rv32-corpus-survey-plan.md](doc
 
 - Trên `full-v1` (`324` ELF, `9,896` site corpus, `812` site trên cấu hình nền `rv32imac_gcc_O2`, `0` rò rỉ newlib), tách riêng Lớp `7` (`7,396`) và `6b_tailcall` (`218`) cho tập nội hàm `2,282` site (`640` Ghidra chưa sạch). Nhóm Lớp `0+1` chiếm `204/640` (`31.87%` micro; `46.31%` macro trên 9 repo; `59.07%` ở non-PIC; `61.43%` khi loại `lua_jumptable`), Lớp `2a` (`T3_nested`) = `0/9,896`, và `168/204` ca lỗi Lớp `0+1` thiếu đồ thị High P-code (`0/640` ca phục hồi hoàn chỉnh bởi `finite_set.py`).
 - Dừng tại **Trạm dừng S4** để người dùng xem `SURVEY_REPORT.md` và quyết định giữa Hướng A và Hướng B.
+
+
+## 2026-11-25 — T-20261124-01 — Lưu trữ hồ sơ Giai đoạn 1 (`pilot-b1/`) và đồng bộ bàn giao tại Trạm dừng S4
+
+Status at end: PAUSED
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Tổng hợp và kiểm chứng trực tiếp hồ sơ Giai đoạn 1 (M0–M3, `pilot-b1`) vào thư mục riêng `research/evidence/evaluations/corpus-survey/pilot-b1/` (`README.md`, `RESULTS_AND_FINDINGS.md`, `ITERATIONS_AND_ADJUSTMENTS.md`, `spot_check_sample.md`), tách biệt với `full-v1/`.
+- Cập nhật [TASK.md](TASK.md) sang task `T-20261124-01` (`PAUSED` tại Trạm dừng S4) và đồng bộ bảng trỏ `Active work index` / `Active work` trong [CONTEXT.md](CONTEXT.md) và [benchmark/CONTEXT.md](benchmark/CONTEXT.md) để bàn giao sạch sang phiên trò chuyện mới.
+
+### Evidence / files
+
+- `research/evidence/evaluations/corpus-survey/pilot-b1/{README.md,RESULTS_AND_FINDINGS.md,ITERATIONS_AND_ADJUSTMENTS.md,spot_check_sample.md}`
+- `TASK.md`, `CONTEXT.md`, `benchmark/CONTEXT.md`, `WORKLOG.md`
+
+### Validation
+
+- Chạy `check_context_md.py --root .`, `check_research_layout.py` và kiểm tra độ dài `TASK.md` / `DEAD_ENDS.md` sau chỉnh sửa cuối.
+
+### Decisions / findings
+
+- Lưu toàn bộ trạng thái chuyển giao sang phiên mới tại `TASK.md` (`<= 150` dòng) và giữ nguyên 136 mục đang stage của `research/` trong `.git/index`.
+
+### Why work stopped
+
+Dừng đúng quy trình tại Trạm dừng S4 để người dùng chuyển sang phiên trò chuyện mới và chốt Hướng B hay Hướng A.
+
+### Exact next step
+
+Ở phiên mới, đọc `CONTEXT.md`, `DEAD_ENDS.md`, `TASK.md` và `SURVEY_REPORT.md`, sau đó xác nhận Hướng B hay Hướng A với người dùng để triển khai tiếp.
