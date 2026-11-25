@@ -19,9 +19,23 @@ def main():
     if target.exists():
         raise FileExistsError(target)
     allowed = {'.py', '.java', '.ps1', '.json', '.txt', '.log', '.elf', '.ld', '.c', '.s', '.S', '.md', '.tex', '.bib', '.pdf', '.docx', '.png', '.jpg', '.jpeg'}
-    roots = ['benchmark', 'project', 'scripts', 'src', 'benchmarks', 'tests', 'research/docs', 'research/analysis/evidence', 'research/validation', 'workspace/maintenance']
-    files = {ROOT / name for name in ('README.md', 'AGENTS.md', '.gitignore', 'migration-plan.md',
-             'CHAT_CONTEXT.md', 'project_tree.txt', 'research/README.md', 'workspace/README.md', 'workspace/ownership-migration.json')}
+    layout_file = ROOT / 'research/layout.json'
+    research_roots = []
+    research_files = set()
+    if layout_file.is_file():
+        try:
+            layout_data = json.loads(layout_file.read_text(encoding='utf-8'))
+            research_roots = layout_data.get('packaging', {}).get('include_dirs', [])
+            research_files = {ROOT / f for f in layout_data.get('packaging', {}).get('include_files', [])}
+        except Exception:
+            pass
+    if not research_roots:
+        research_roots = ['research/reports', 'research/evidence', 'research/notes', 'research/references', 'research/archive']
+
+    roots = ['benchmark', 'project', 'scripts', 'src', 'benchmarks', 'tests', 'workspace/maintenance'] + research_roots
+    candidates = {'README.md', 'AGENTS.md', '.gitignore', 'migration-plan.md',
+                  'CHAT_CONTEXT.md', 'project_tree.txt', 'workspace/README.md', 'workspace/ownership-migration.json'}
+    files = ({ROOT / name for name in candidates if (ROOT / name).is_file()} | {f for f in research_files if f.is_file()})
     for folder in roots:
         for path in (ROOT / folder).rglob('*'):
             if not path.is_file() or path.suffix.lower() not in allowed:

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Research Directory Layout & Routing Manifest",
+  "schema_version": 1,
+  "description": "Adaptive manifest defining research ownership roles, packaging targets, context discovery rules, and legacy path aliases.",
+  "roles": {
+    "reports": "research/reports",
+    "thesis_active": "research/reports/DoAn_Report",
+    "thesis_template": "research/reports/template",
+    "live_evidence": "research/evidence",
+    "notes": "research/notes",
+    "references": "research/references",
+    "archive": "research/archive"
+  },
+  "packaging": {
+    "include_dirs": [
+      "research/reports",
+      "research/evidence",
+      "research/notes",
+      "research/references",
+      "research/archive"
+    ],
+    "include_files": [
+      "research/README.md",
+      "research/CONTEXT.md",
+      "research/WORKLOG.md",
+      "research/layout.json"
+    ]
+  },
+  "context_discovery": {
+    "root": "research",
+    "tracked_filenames": [
+      "CONTEXT.md",
+      "TASK.md",
+      "WORKLOG.md",
+      "README.md"
+    ],
+    "exclude_prefixes": [
+      "research/archive",
+      "research/reports/template",
+      "research/reports/DoAn_Report"
+    ],
+    "explicit_files": [
+      "research/reports/DoAn_Report/README.md"
+    ]
+  },
+  "legacy_aliases": {
+    "research/docs/DoAn_Report": "research/reports/DoAn_Report",
+    "research/docs/template": "research/reports/template",
+    "research/docs/WORKSPACE.md": "research/archive/superseded-notes/WORKSPACE.md",
+    "research/docs/REPRODUCING_TESTS.md": "research/archive/superseded-notes/REPRODUCING_TESTS.md",
+    "research/docs/workspace-migration.json": "research/archive/validation-snapshots/workspace-migration.json",
+    "research/docs/inputs/ghidra_vsa_context_handoff.md": "research/archive/superseded-notes/ghidra_vsa_context_handoff.md",
+    "research/docs/inputs/các kỹ thuật phân tích hiện đại hay gặp.txt": "research/archive/superseded-notes/các kỹ thuật phân tích hiện đại hay gặp.txt",
+    "research/docs/inputs/tìm hiểu về đề tài và ghidra.txt": "research/archive/superseded-notes/tìm hiểu về đề tài và ghidra.txt",
+    "research/docs/inputs/Báo cáo khảo sát RISC-V-disassembler.docx": "research/references/surveys-and-specs/Báo cáo khảo sát RISC-V-disassembler.docx",
+    "research/docs/inputs/Báo cáo tổng hợp khảo sát và định hướng đề tài RISC-V - bản diễn giải dễ hiểu.docx": "research/references/surveys-and-specs/Báo cáo tổng hợp khảo sát và định hướng đề tài RISC-V - bản diễn giải dễ hiểu.docx",
+    "research/docs/inputs/Báo cáo tổng hợp khảo sát và định hướng đề tài RISC-V.docx": "research/references/surveys-and-specs/Báo cáo tổng hợp khảo sát và định hướng đề tài RISC-V.docx",
+    "research/docs/inputs/Nghien_cuu_edge_case_Ghidra_JumpTable_Analysis.docx": "research/references/surveys-and-specs/Nghien_cuu_edge_case_Ghidra_JumpTable_Analysis.docx",
+    "research/docs/inputs/Huong_dan_viet_bai_luan_luan_van_ky_thuat.docx": "research/references/writing-guides/Huong_dan_viet_bai_luan_luan_van_ky_thuat.docx",
+    "research/docs/inputs/Ke_hoach_sua_chua_DoAn_RISCV_Ghidra.docx": "research/references/writing-guides/Ke_hoach_sua_chua_DoAn_RISCV_Ghidra.docx",
+    "research/analysis/evidence": "research/evidence/source-audits",
+    "research/analysis/evidence/BANG_DIEM_CO_SO_GHIDRA_BASELINE.md": "research/evidence/evaluations/BANG_DIEM_CO_SO_GHIDRA_BASELINE.md",
+    "research/analysis/evidence/BANG_DIEM_PROTOTYPE_PYTHON.md": "research/evidence/evaluations/BANG_DIEM_PROTOTYPE_PYTHON.md",
+    "research/analysis/evidence/baseline_results.json": "research/evidence/evaluations/baseline_results.json",
+    "research/analysis/evidence/evaluator_results_12.1.4.json": "research/evidence/evaluations/evaluator_results_12.1.4.json",
+    "research/analysis/evidence/microbench_verification.json": "research/evidence/evaluations/microbench_verification.json",
+    "research/analysis/evidence/evaluator_results.json": "research/archive/validation-snapshots/evaluator_results.json",
+    "research/analysis/evidence/artifact_manifest.json": "research/archive/validation-snapshots/artifact_manifest.json",
+    "research/analysis/evidence/document_validation.json": "research/archive/validation-snapshots/document_validation.json",
+    "research/analysis/evidence/final_validation.json": "research/archive/validation-snapshots/final_validation.json",
+    "research/analysis/evidence/README.md": "research/evidence/README.md",
+    "research/validation/wsl-toolchain": "research/evidence/evaluations/wsl-toolchain",
+    "research/validation/neat-cfr-validation.json": "research/evidence/evaluations/neat-cfr-validation.json",
+    "research/validation/benchmark-manager-v1.1": "research/archive/validation-snapshots/benchmark-manager-v1.1",
+    "research/validation/thesis-ch2-20261021": "research/archive/validation-snapshots/thesis-ch2-20261021",
+    "research/validation/README.md": "research/archive/validation-snapshots/README.md",
+    "research/validation/reorganization.json": "research/archive/validation-snapshots/reorganization.json",
+    "research/tài liệu tham khảo": "research/references/papers",
+    "research/tài liệu tham khảo/BPA_NDSS21.pdf": "research/references/papers/BPA_NDSS21.pdf",
+    "research/tài liệu tham khảo/anthony-dis-pro-augmented.pdf": "research/references/papers/anthony-dis-pro-augmented.pdf",
+    "research/tài liệu tham khảo/lu-cse-12-001.pdf": "research/references/papers/lu-cse-12-001.pdf",
+    "research/defense_audit_theme1_testing_report.md": "research/notes/defense/defense_audit_theme1_testing_report.md",
+    "research/defense_audit_theme2_design_report.md": "research/notes/defense/defense_audit_theme2_design_report.md",
+    "research/defense_simulation_report.md": "research/archive/superseded-notes/defense_simulation_report.md",
+    "research/wsl-general-cheatsheet.md": "research/archive/from-old-project/wsl-general-cheatsheet.md",
+    "research/mô.txt": "research/archive/superseded-notes/mô.txt",
+    "research/Jump Table Trong Phục Hồi Indirect Branch.md": "research/archive/superseded-notes/Jump Table Trong Phục Hồi Indirect Branch.md",
+    "research/tóm tắt project.md": "research/notes/architecture/project-synthesis.md"
+  }
+}
