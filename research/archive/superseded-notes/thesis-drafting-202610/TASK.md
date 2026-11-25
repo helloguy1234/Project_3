@@ -105,13 +105,14 @@ Không có.
 
 - [CONTEXT.md](CONTEXT.md)
 - [../../CONTEXT.md](../../CONTEXT.md)
-- [../../../../benchmark/CONTEXT.md](../../../../benchmark/CONTEXT.md)
-- [../../../../project/CONTEXT.md](../../../../project/CONTEXT.md)
+- [../../../benchmark/CONTEXT.md](../../../benchmark/CONTEXT.md)
+- [../../../project/CONTEXT.md](../../../project/CONTEXT.md)
 
 ## Related tasks
 
 - T-20261021-01 — bootstrap persistent context system — DONE.
 - T-20261021-02 — Sửa luận văn và hoàn thiện Chương 2 — DONE.
+- Hậu nhiệm: `T-20261024-01` & `T-20261115-01` (hoàn thiện Chương 3–6, khắc phục `CRIT-02`/`INFO-01`, `DoAn.pdf` 106 trang) — DONE, xem [WORKLOG.md](WORKLOG.md).
 
 ## Handoff note
 
