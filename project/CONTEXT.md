@@ -1,11 +1,11 @@
 # Context — project/
 
-Last updated: 2026-11-08
+Last updated: 2026-11-22
 Parent context: [../CONTEXT.md](../CONTEXT.md)
 
 ## Scope responsibility
 
-Chứa phần triển khai được xem là đóng góp phần mềm của đồ án. Bao gồm evaluator tập giá trị hữu hạn trong `src/riscv_recovery/finite_set.py` (nghiên cứu nguyên mẫu) và Ghidra Java Plugin/Script trong `src/riscv_recovery/RV32IBPARecoveryPlugin.java` (tích hợp trực tiếp vào Ghidra 12.1.4 Decompiler), cùng các test artifact độc lập.
+Chứa phần triển khai được xem là đóng góp phần mềm của đồ án: evaluator tập giá trị hữu hạn trong `src/riscv_recovery/finite_set.py`, Ghidra Java Script trong `src/riscv_recovery/RV32IBPARecoveryPlugin.java` (tương thích Ghidra 12.1.4), cùng các unit test độc lập.
 
 ## Out of scope
 
@@ -15,14 +15,15 @@ Chứa phần triển khai được xem là đóng góp phần mềm của đồ
 
 ## Current durable state
 
-- Evaluator Python (`finite_set.py`) nhận graph def-use đã export và trả `FINITE_UNDER_MODEL` hoặc `REFUSED` kèm lý do.
-- Plugin Java (`RV32IBPARecoveryPlugin.java`) kế thừa `GhidraScript` chạy trực tiếp trong Ghidra 12.1.4, duyệt High P-code SSA VarnodeAST, áp dụng Block Memory Model ($M_{rodata}$ read-only), tự động thêm tham chiếu `COMPUTED_JUMP`, ghi JumpTable override và fixupFunctionBody để khôi phục cấu trúc switch/case sạch cảnh báo trong Ghidra Decompiler.
-- Mặc định thử nghiệm vẫn là `K=8`, `budget=200`, `max_depth=100`.
-- Artifact chỉ dùng thư viện chuẩn Java / Ghidra API, không phụ thuộc benchmark harness.
+- **Bản chất triển khai (Finite-Set Backward Evaluator, 270L Python + 462L Java):** cả hai tệp đều hiện thực **bộ đánh giá tập hữu hạn duyệt ngược** trên đồ thị High P-code SSA với `K=8`, `budget=200`, `max_depth=100`, hỗ trợ **19 opcodes** (gồm `COPY`, `CAST`, `MULTIEQUAL`, `INT_ADD`, `INT_SUB`, `INT_MULT`, `INT_AND`, `INT_OR`, `INT_XOR`, `INT_LEFT`, `INT_RIGHT`, `INT_SRIGHT`, `INT_ZEXT`, `INT_SEXT`, `INT_NOTEQUAL`, `INT_EQUAL`, `PTRADD`, `PTRSUB`, `LOAD`) và căn chỉnh động RV32C 2/4-byte (`CRIT-01`, `8687744`), kết hợp chốt chặn đọc bộ nhớ bất biến `.rodata` (`BlockMemory`, từ chối `UNSAFE_MEMORY_LOAD` trên phân đoạn ghi được `PF_W`). **Quan trọng:** mã nguồn hiện tại **vẫn tính toán đầy đủ offset số học**; cơ chế block-abstraction / loại bỏ numeric offset của BPA gốc (NDSS 2021) **chưa** được hiện thực (`../DEAD_ENDS.md#DE-09`).
+- **Evaluator Python (`src/riscv_recovery/finite_set.py`, 270 dòng):** nhận High P-code def-use graph và trả `FINITE_UNDER_MODEL` hoặc `REFUSED` kèm lý do. *Dọn dẹp nhỏ còn tồn:* `_discover_elf_memory()` (dòng 108–127) hiện tự dò file ELF trong `benchmark/`, tạo phụ thuộc nhẹ từ `project/` sang `benchmark/` cần tách bỏ bằng cách truyền `BlockMemory` từ caller.
+- **Ghidra Java Script (`src/riscv_recovery/RV32IBPARecoveryPlugin.java`, 462 dòng):** kế thừa `GhidraScript`, chạy theo yêu cầu trên Ghidra GUI hoặc hàng loạt qua `analyzeHeadless -postScript`. Duyệt High P-code SSA `VarnodeAST`, áp dụng `BlockMemory` + căn chỉnh động `getInstructionAlignment()`, thêm tham chiếu `COMPUTED_JUMP`, ghi đè `JumpTable.writeOverride` và gọi `CreateFunctionCmd.fixupFunctionBody` để khôi phục `switch-case` sạch cảnh báo. *Dọn dẹp nhỏ còn tồn:* vòng lặp site (dòng 377–428) hiện gọi `solver.evaluate()` trên mọi site tìm thấy mà chưa kiểm tra `hf.getJumpTables()` trước để bỏ qua các site Ghidra đã giải thành công.
+- Việc chuyển đổi từ standalone `GhidraScript` sang `AbstractAnalyzer` chạy ngầm trong `AutoAnalysisManager` được xếp vào hướng phát triển tiếp theo do bài toán đồng bộ đa luồng và khóa giao tác trên `ProgramDB` (`b6b5b25`).
+- **10/10 unit tests** trong `tests/test_finite_set.py` pass hoàn toàn bằng Python stdlib (không cần Ghidra hay benchmark harness).
 
 ## Architecture / important concepts
 
-API chính là hàm `evaluate(graph, k=8, budget=200, max_depth=100)`. Mô hình hiện hỗ trợ constant, `MULTIEQUAL`/PHI union, copy/cast, một số phép toán số nguyên và pointer arithmetic. Khi gặp input không bị chặn, chu trình, opcode chưa hỗ trợ hoặc vượt giới hạn, evaluator từ chối thay vì cắt tập rồi tuyên bố hoàn chỉnh.
+API chính là `evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None)`. Bộ đánh giá duyệt ngược đồ thị High P-code SSA qua 19 opcode được hỗ trợ (bao gồm `MULTIEQUAL`/PHI union không giới hạn bậc vào, các phép toán số học/logic/so sánh `INT_NOTEQUAL`/`INT_EQUAL`, pointer arithmetic `PTRADD`/`PTRSUB`, và `LOAD` trên khối bộ nhớ tĩnh `.rodata`), đồng thời thực thi kiểm tra căn chỉnh lệnh RV32I/RV32C (2 hoặc 4 byte). Khi gặp input không ràng buộc (`UNSUPPORTED_INPUT`), chu trình (`CYCLE`), vùng nhớ khả biến (`UNSAFE_MEMORY_LOAD`), địa chỉ lệch căn chỉnh (`RV32_ALIGNMENT`), opcode chưa hỗ trợ hoặc vượt ngưỡng $K$/budget (`SET_LIMIT`/`BUDGET`), bộ giải từ chối an toàn (`REFUSED`) thay vì cắt tập giá trị hay bỏ offset.
 
 ## Key decisions / invariants
 
@@ -33,10 +34,10 @@ API chính là hàm `evaluate(graph, k=8, budget=200, max_depth=100)`. Mô hình
 
 ## Research-sensitive facts / hypotheses
 
-- **Experiment fact:** evaluator hiện phục hồi đủ ba đích của `T3_nested` trên High P-code graph đã lưu.
-- **Experiment fact:** evaluator từ chối `T0_table` trong graph export hiện tại vì root là `INPUT`, và từ chối `T7_unknown` vì không chứng minh được tập hữu hạn.
-- **Inference:** finite-set union xử lý được khoảng trống cụ thể trong `T3_nested` dưới mô hình hiện tại.
-- **Hypothesis:** mô hình này có thể tích hợp hiệu quả vào Ghidra và có lợi trên corpus thực tế. Chưa được chứng minh.
+- **Experiment fact:** evaluator Python và `RV32IBPARecoveryPlugin.java` phục hồi đủ ba đích của `T3_nested` (`0x10060`, `0x10080`, `0x100a0`), `T6_dual_table` (4/4 đích) và `C1_nested_switch` (3/3 đích) trên bộ kiểm chuẩn có kiểm soát.
+- **Experiment fact:** evaluator từ chối `T0_table` trong graph export cũ vì root là `INPUT` không có RAM storage, từ chối `T7_unknown` (`UNSUPPORTED_INPUT`), `T8_unsafe_mem` (`UNSAFE_MEMORY_LOAD`) và `T9_set_limit` (`SET_LIMIT`).
+- **Inference:** finite-set union + `BlockMemory` giải quyết được nút thắt `numInput() == 2` và trôi khoảng `CircleRange` dưới giả định nội thủ tục $K \le 8$.
+- **Hypothesis:** tích hợp thành `AbstractAnalyzer` trong `AutoAnalysisManager` mà không tranh chấp khóa `ProgramDB` và áp dụng lên corpus C compiler thực tế sẽ mang lại lợi ích diện rộng; hiện chưa được chứng minh bằng thực nghiệm quy mô lớn.
 
 ## Important files / evidence / entry points
 
@@ -44,14 +45,14 @@ API chính là hàm `evaluate(graph, k=8, budget=200, max_depth=100)`. Mô hình
 - [src/riscv_recovery/RV32IBPARecoveryPlugin.java](src/riscv_recovery/RV32IBPARecoveryPlugin.java)
 - [src/riscv_recovery/finite_set.py](src/riscv_recovery/finite_set.py)
 - [tests/test_finite_set.py](tests/test_finite_set.py)
-- [../research/analysis/evidence/evaluator_results_12.1.4.json](../research/analysis/evidence/evaluator_results_12.1.4.json)
-- [../research/validation/benchmark-manager-v1.1/validation.json](../research/validation/benchmark-manager-v1.1/validation.json)
+- [../research/evidence/evaluations/evaluator_results_12.1.4.json](../research/evidence/evaluations/evaluator_results_12.1.4.json)
+- [../research/archive/validation-snapshots/benchmark-manager-v1.1/validation.json](../research/archive/validation-snapshots/benchmark-manager-v1.1/validation.json)
 
 ## Active work
 
-- Related task: T-20261024-01
-- Status: IN_PROGRESS
-- Authoritative task context: [../TASK.md](../TASK.md)
+- Task ID: none
+- Status: none
+- Authoritative task context: none
 
 ## Child scopes
 
@@ -59,6 +60,6 @@ Không có child scope nào cần context riêng ở trạng thái hiện tại.
 
 ## Related scopes
 
+- [../DEAD_ENDS.md](../DEAD_ENDS.md): bẫy kỹ thuật và giới hạn an toàn (`DE-03`, `DE-04`, `DE-05`).
 - [../benchmark/CONTEXT.md](../benchmark/CONTEXT.md): adapter gọi evaluator và đo kết quả.
 - [../research/CONTEXT.md](../research/CONTEXT.md): diễn giải và bằng chứng nghiên cứu.
-

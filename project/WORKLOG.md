@@ -83,3 +83,42 @@ Task context: [../TASK.md](../TASK.md)
 
 - Cơ chế `JumpTable.writeOverride` kết hợp `fixupFunctionBody` trong transaction tương thích hoàn hảo với Ghidra 12.1.4 headless.
 - Thuật toán giải quyết triệt để hạn chế nhảy gián tiếp lồng nhau mà Ghidra baseline không tự giải quyết được.
+
+
+## 2026-11-15 — T-20261115-01 — Dynamic RV32C 2-byte Alignment & INT_NOTEQUAL Support
+
+Status at end: DONE
+Task context: [../TASK.md](../TASK.md) *(tái dựng từ commit `8687744`)*
+
+### What was done
+
+- Bổ sung tham số `alignment=None` và nhận diện cờ RV32C trong `finite_set.py` (`evaluate`, `BlockMemory.read_word`, mã lỗi `RV32_ALIGNMENT`) cùng `getInstructionAlignment()` trong `RV32IBPARecoveryPlugin.java` (`CRIT-01`).
+- Thêm hàm chuyển giao `INT_NOTEQUAL` và `INT_EQUAL` cho cả Python evaluator và Java Ghidra script (`WARN-04`).
+- Thêm 2 unit test trong `tests/test_finite_set.py` (`test_rv32c_alignment_support`, `test_int_notequal_transfer_function`).
+
+### Evidence / files
+
+- Commit `8687744`
+- `project/src/riscv_recovery/finite_set.py`, `project/src/riscv_recovery/RV32IBPARecoveryPlugin.java`, `project/tests/test_finite_set.py`
+
+### Validation
+
+- `python -m unittest discover -s project/tests -v`: 10/10 passed.
+
+## 2026-11-22 — T-20261122-01 — Đồng bộ project/CONTEXT.md và project/README.md
+
+Status at end: DONE
+Task context: [../TASK.md](../TASK.md)
+
+### What was done
+
+- Sửa trạng thái lỗi thời `T-20261024-01 IN_PROGRESS` trong `project/CONTEXT.md` thành `none`, cập nhật mô tả `RV32IBPARecoveryPlugin.java` (standalone `GhidraScript`) và các tính năng RV32C / `INT_NOTEQUAL`.
+- Cập nhật `project/README.md` thay thế thông tin cũ về hash bất biến/không có Ghidra override, phản ánh đúng 10/10 tests và giới hạn `AutoAnalysisManager`.
+
+### Evidence / files
+
+- `project/CONTEXT.md`, `project/README.md`
+
+### Validation
+
+- `python -m unittest discover -s project/tests -v`: 10/10 passed; `check_context_md.py`: Exit 0.
