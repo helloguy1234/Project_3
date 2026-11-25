@@ -1,95 +1,76 @@
 ---
 name: project-context-analysis
-description: "Quy trình chuẩn tắc điều tra, định vị và tái tạo ngữ cảnh dự án RV32I/Ghidra. Sử dụng khi bắt đầu chat mới, kiểm tra trạng thái nhiệm vụ, xác minh trạng thái commit/benchmark hoặc tránh làm lại việc đã hoàn thành."
+description: "Use when starting a new session, resuming a task, checking project/commit/benchmark state, or verifying what is already complete in the RV32I/Ghidra workspace."
 ---
 
 # Project Context Analysis & Discovery Runbook
 
-Kỹ năng này cung cấp quy trình 4 giai đoạn giúp Agent nhanh chóng thấu hiểu trạng thái dự án, tái tạo chính xác ngữ cảnh mà không phụ thuộc vào lịch sử chat và triệt tiêu nguy cơ đề xuất làm lại những gì đã hoàn thành.
+Quy trình 4 giai đoạn giúp Agent khôi phục nhanh và chính xác ngữ cảnh dự án mà không phụ thuộc lịch sử chat, tránh đề xuất làm lại các phần đã hoàn thành hoặc vấp phải bẫy đã biết.
 
 ---
 
-## Giai đoạn 1: Duyệt Cây Ngữ Cảnh Phân Cấp (Context Traversal)
+## Giai đoạn 1: Duyệt Cây Ngữ Cảnh Phân Cấp (Scope-Driven Traversal)
 
-Thực hiện đọc tuần tự có chọn lọc từ rộng đến hẹp (tuyệt đối không đọc tràn lan toàn bộ repo):
+Đọc tuần tự có chọn lọc từ rộng đến hẹp (không đọc tràn lan mọi scope không liên quan):
 
-1. **Đọc `AGENTS.md` (Root):**
-   - Xác định vai trò: Kiến trúc sư repository, kỹ sư nghiên cứu RV32I/Ghidra.
-   - Nhận diện 4 miền sở hữu: `project/` (đóng góp cốt lõi), `benchmark/` (đánh giá), `research/` (bằng chứng & báo cáo), `workspace/` (bảo trì/legacy).
-   - Nắm vững các bất biến nghiên cứu (Source fact vs Experiment fact vs Hypothesis).
-
-2. **Đọc `CONTEXT.md` (Root):**
-   - Đọc bảng **Active work index** để tìm Task ID đang chạy và đường dẫn `TASK.md` có thẩm quyền.
-   - Đọc bảng **Directory context map** để biết phạm vi chịu trách nhiệm của từng thư mục.
-
-3. **Đọc `TASK.md` Có Thẩm Quyền (Authoritative Task Context):**
-   - Xác định `Status`: `IN_PROGRESS`, `PAUSED`, hay `DONE`.
-   - Đọc mục **Current working point** (điểm dừng chính xác của phiên trước).
-   - Đọc mục **Exact next actions** (hành động kế tiếp cần thực hiện ngay).
-   - Đọc mục **Do not redo** (các việc ĐÃ XONG hoặc bị cấm làm lại để tránh lãng phí token và thời gian).
-
-4. **Đọc Scoped `CONTEXT.md` theo Miền Nhiệm Vụ:**
-   - Nếu tác vụ liên quan đến báo cáo LaTeX: đọc `research/docs/DoAn_Report/CONTEXT.md`.
-   - Nếu tác vụ liên quan đến đánh giá: đọc `benchmark/CONTEXT.md`.
-   - Nếu tác vụ liên quan đến thuật toán: đọc `project/CONTEXT.md`.
+1. **Đọc `AGENTS.md` (Root):** Quy tắc vận hành, ranh giới 4 miền (`project/`, `benchmark/`, `research/`, `workspace/`) và kỷ luật chân lý nghiên cứu (`Source fact`, `Experiment fact`, `Inference`, `Hypothesis`).
+2. **Đọc `CONTEXT.md` (Root) & `DEAD_ENDS.md` (Root):**
+   - Xem bảng **Active work index** để xác định Task ID và file `TASK.md` có thẩm quyền.
+   - Xem bảng **Directory context map** để định vị phạm vi chịu trách nhiệm.
+   - Đọc `DEAD_ENDS.md` để nắm ngay các hướng bị bác bỏ và bẫy hạ tầng (`DE-01`..`DE-08`).
+3. **Đọc Scoped `CONTEXT.md` theo miền nhiệm vụ:**
+   - Thuật toán / Ghidra plugin: `project/CONTEXT.md`
+   - Hạ tầng đánh giá / testcase: `benchmark/CONTEXT.md`
+   - Bằng chứng / phản biện: `research/CONTEXT.md`
+   - Báo cáo LaTeX: `research/docs/DoAn_Report/CONTEXT.md`
+   - Bảo trì / đóng gói: `workspace/CONTEXT.md`
+4. **Đọc `TASK.md` có thẩm quyền (nếu có task đang chạy/mới xong):**
+   - Kiểm tra `Status`, `Current working point`, `Exact next actions` và `Do not redo`.
+   - Chỉ đọc `WORKLOG.md` khi `TASK.md` dẫn chiếu lịch sử cũ, cần truy nguyên quyết định, hoặc phát hiện trạng thái mâu thuẫn.
 
 ---
 
-## Giai đoạn 2: Xác Minh Chân Lý Kỹ Thuật Bằng Lệnh Tất Định (Deterministic Verification)
+## Giai đoạn 2: Xác Minh Thực Tế Bằng Lệnh Tất Định
 
-Trước khi khẳng định điều gì có hoặc chưa có trong repo, BẮT BUỘC chạy các lệnh sau:
+Trước khi khẳng định trạng thái code, test hay tài liệu, chạy các lệnh xác minh thực tế:
 
-### 1. Kiểm tra trạng thái Git & Commit:
 ```powershell
-# Kiểm tra working tree có sạch không
-git status
-
-# Xem 5 commit gần nhất để biết các milestone đã được lưu
+# 1. Trạng thái Git & milestone gần nhất
+git status -sb
 git log --oneline -n 5
 
-# Kiểm tra nội dung commit của một miền cụ thể (ví dụ benchmark, project, docs)
-git show --stat <commit_hash>
+# 2. Kiểm chuẩn ngữ cảnh Markdown (báo cáo lỗi link, kích thước, lệch trạng thái)
+python D:\BT\Project_3\.agent\skills\project-context-analysis\scripts\check_context_md.py
+
+# 3. Bộ kiểm chuẩn tự động (10 project tests + 35 benchmark tests + 12 manifests)
+python -m unittest discover -s project/tests -v
+python -m unittest discover -s benchmark/tests
+python -m benchmark.cli doctor
 ```
 
-### 2. Kiểm tra bộ kiểm chuẩn tự động (Regression Tests):
-```powershell
-# Kiểm tra thuật toán evaluator của project (phải đạt 2/2 tests)
-python -m unittest discover project/tests
+> **Lưu ý hiệu năng context:** Không đọc mã nguồn của `check_context_md.py` vào context trừ khi bạn đang debug chính script linter này. Không dùng `verify_workspace.py` làm điều kiện pass/fail hiện tại (xem `DE-05` trong `DEAD_ENDS.md`).
 
-# Kiểm tra toàn bộ hạ tầng benchmark (phải đạt 35/35 tests)
-python -m unittest discover benchmark/tests
-```
-
-### 3. Kiểm tra tài liệu và bằng chứng đã có sẵn:
-- **Audit Ghidra Decompiler:** Đã có tại `research/analysis/evidence/input_2.txt` (433 đoạn mã C++ decompiler). KHÔNG audit lại.
-- **Mẫu vi kiểm chuẩn:** Đã có 6 fixture tại `benchmark/testcases/` và mẫu assembly thực `S3_nested_assembled`. KHÔNG tự ý tạo lại nếu chưa có yêu cầu đặc thù.
-- **Báo cáo LaTeX:** Biên dịch thử nghiệm qua `latexmk -pdf -interaction=nonstopmode DoAn.tex` trong `research/docs/DoAn_Report/`.
+### Kiểm tra tài liệu và bằng chứng đã có sẵn
+- **Audit Ghidra Decompiler:** `research/analysis/evidence/input_2.txt` (433 đoạn C++ decompiler) — không audit lại.
+- **Bộ kiểm chuẩn:** 12 ca kiểm chuẩn (`benchmark/testcases/`, gồm 6 pinned fixtures bất biến + 5 extended + `S3_nested_assembled`).
+- **Báo cáo LaTeX:** `research/docs/DoAn_Report/DoAn.pdf` (biên dịch qua `latexmk -pdf -interaction=nonstopmode DoAn.tex`).
 
 ---
 
 ## Giai đoạn 3: Bộ Lọc "Do Not Redo" & Bảo Toàn Ranh Giới
 
-Khi nhận yêu cầu từ người dùng, đối chiếu với danh sách sau trước khi bắt tay thực hiện:
+Đối chiếu mọi yêu cầu phát sinh với các bất biến sau trước khi thực thi:
 
 | Yêu cầu có thể phát sinh | Kiểm tra trước khi làm | Quyết định chuẩn |
 |---|---|---|
-| "Hãy viết code C testcase để kiểm chứng gap" | Kiểm tra `benchmark/testcases/` và `S3_nested_assembled` | Đã có sẵn nhị phân ELF và assembly chuẩn, tái sử dụng trực tiếp |
-| "Phân tích xem Ghidra jumptable bị lỗi gì" | Kiểm tra `input_2.txt` và Mục 2.3 `2_Khao_sat.tex` | Đã audit chi tiết nút thắt `JumpBasic2` tại `numInput() == 2`, tái sử dụng kết luận |
-| "Thêm VSA mới vào Ghidra" | Kiểm tra `AGENTS.md` | Ghidra ĐÃ CÓ VSA (`ValueSetSolver`, `CircleRange`). Vấn đề là jump table pipeline không kích hoạt nó hiệu quả |
-| "Thay đổi ground truth của benchmark" | Kiểm tra `AGENTS.md` | BẤT BIẾN NGHIÊM NGẶT: Không bao giờ sửa ground truth của 6 microbenchmark fixtures |
+| "Viết testcase C kiểm chứng gap" | `benchmark/testcases/` & `S3_nested_assembled` | Tái sử dụng 12 ca sẵn có; chỉ thêm mới khi thực sự mở rộng corpus |
+| "Phân tích lỗi jumptable Ghidra" | `input_2.txt` & `2_Khao_sat.tex` | Đã audit nút thắt `JumpBasic2` tại `numInput() == 2` (`jumptable.cc:1617`) |
+| "Thêm VSA mới vào Ghidra" | `AGENTS.md` & `DEAD_ENDS.md` (`DE-02`) | Ghidra đã có `ValueSetSolver`, `CircleRange`; BPA-Lite là fallback pass ($K \le 8$) |
+| "Sửa ground truth benchmark" | `AGENTS.md` | Nghiêm cấm sửa ground truth của 6 pinned fixtures để làm test pass |
+| "Chuyển plugin sang AutoAnalysisManager" | `DEAD_ENDS.md` (`DE-03`) | Tách thành task nghiên cứu riêng có kiểm thử đa luồng `ProgramDB` |
 
 ---
 
-## Giai đoạn 4: Giao Thức Cập Nhật & Bàn Giao Ngữ Cảnh
+## Giai đoạn 4: Cập Nhật & Bàn Giao Cuối Phiên
 
-Sau khi hoàn thành một phần việc, áp dụng quy tắc phân tách 3 trách nhiệm:
-
-```text
-Chân lý bền vững sau khi task kết thúc?      --> Ghi vào CONTEXT.md
-Điểm dừng hiện tại & Việc cần làm kế tiếp?   --> Ghi vào TASK.md
-Diễn biến lịch sử mốc thời gian vừa làm?     --> Ghi vào WORKLOG.md (append-only)
-```
-
-1. **Cập nhật `TASK.md`:** Cập nhật `Current working point`, đánh dấu `Acceptance criteria`, và cập nhật `Exact next actions`.
-2. **Cập nhật `WORKLOG.md`:** Thêm mục mới dạng `## YYYY-MM-DD — T-YYYYMMDD-NN — <tiêu đề>` kèm kết quả validation.
-3. **Commit Git:** Phân nhóm commit theo miền (`feat(project)`, `feat(benchmark)`, `docs(research)`, `docs(context)`), làm việc trên working tree sạch sẽ.
+Khi kết thúc task, tạm dừng hoặc trước khi nén hội thoại, chuyển sang quy trình ghi trong [session-handoff](../session-handoff/SKILL.md) và dùng cấu trúc chuẩn tại [context-templates.md](./references/context-templates.md).

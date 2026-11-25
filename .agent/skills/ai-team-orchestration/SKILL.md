@@ -28,49 +28,46 @@ Keep the workflow proportional:
 
 ## Start or Adopt a Project
 
-1. Read existing repository instructions and documentation.
-2. Discover the actual stack, architecture, commands, deployment model, and risks.
-3. Create or update `PROJECT_BRIEF.md` only when durable cross-session context is useful. Start from the [project brief template](./references/project-brief-template.md) and omit irrelevant sections.
-4. For substantial work, create a concise plan from the [sprint plan template](./references/sprint-plan-template.md).
-5. Use a separate branch or clone when parallel sessions could conflict, following the repository's own Git policy.
+1. Read the repository rules and durable context ([AGENTS.md](../../../AGENTS.md), [CONTEXT.md](../../../CONTEXT.md), [DEAD_ENDS.md](../../../DEAD_ENDS.md)).
+2. Discover the actual stack, architecture, commands, deployment model, and risks via [project-context-analysis](../project-context-analysis/SKILL.md).
+3. Record durable cross-session scope facts in the relevant `CONTEXT.md` and active task state in the authoritative `TASK.md` using [context-templates.md](../project-context-analysis/references/context-templates.md).
+4. Use a separate branch or worktree when parallel sessions could conflict, following the repository's own Git policy.
 
 ## Execute
 
 ### Producer
 
-- Define the outcome, constraints, acceptance criteria, and explicit exclusions.
+- Define the outcome, constraints, acceptance criteria, and explicit exclusions in `TASK.md`.
 - Choose review and QA based on risk rather than ceremony.
 - Keep durable project state concise and current.
 
 ### Dev
 
 - Follow repository conventions and implement the smallest complete solution.
-- Run relevant checks and inspect the final diff.
-- Open or update the pull request with summary, verification, and limitations.
+- Run relevant checks (`project/tests`, `benchmark/tests`, linter) and inspect the final diff.
+- Update `TASK.md` / `WORKLOG.md` with verified command output and limitations.
 
 ### QA
 
 - Use only when dedicated behavioral verification adds value.
 - Test the requested change and important regressions.
-- Report reproducible findings and verify fixes.
+- Report reproducible findings and verify fixes; record recurring traps in [DEAD_ENDS.md](../../../DEAD_ENDS.md).
 
 ## Brainstorms
 
-Use the [brainstorm format](./references/brainstorm-format.md) for product or architecture decisions that benefit from competing perspectives. For ordinary implementation choices, let Dev decide using repository conventions.
+For product or architecture decisions that benefit from competing perspectives, compare options explicitly (criteria, trade-offs, invariants, and verification plan) before committing to one design. For ordinary implementation choices, let Dev decide using repository conventions.
 
 ## Context Recovery
 
-Before ending a long or interrupted session:
+Before ending a long or interrupted session, follow [session-handoff](../session-handoff/SKILL.md):
 
-1. Update the active plan or progress note if one exists.
-2. Record material decisions, blockers, and the next action in repository context.
-3. Use a cold-start prompt such as:
+1. Verify disk/Git reality and run relevant tests.
+2. Update authoritative [TASK.md](../../../TASK.md), append to `WORKLOG.md`, promote durable state to `CONTEXT.md`, and log rejected paths in [DEAD_ENDS.md](../../../DEAD_ENDS.md).
+3. Run `python D:\BT\Project_3\.agent\skills\project-context-analysis\scripts\check_context_md.py` and leave a cold-start prompt such as:
 
 ```text
-Read the repository instructions, then read whichever sources exist for this
-work: the active issue or request, PROJECT_BRIEF.md, and the active plan or
-progress note.
-Continue from the recorded next action.
+Read AGENTS.md, CONTEXT.md, DEAD_ENDS.md, and the relevant scoped CONTEXT.md / TASK.md.
+Verify git status and baseline tests, then continue from Exact next actions.
 ```
 
 ## Tool and Model Inheritance
@@ -88,5 +85,4 @@ If the environment exposes too many tools, deselect irrelevant tools or MCP serv
 - Prefer working software and clear handoffs over process artifacts.
 - Follow repository policy instead of embedding universal Git commands.
 - Preserve unknown work and ask before destructive or privileged actions.
-- Keep bugs and important decisions in durable project systems, not only chat.
-- See [anti-patterns](./references/anti-patterns.md) for concise lessons.
+- Keep bugs, dead-ends, and important decisions in durable project files (`CONTEXT.md`, `DEAD_ENDS.md`, `WORKLOG.md`), not only chat.
