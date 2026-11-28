@@ -38,17 +38,18 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã chốt quyết định chiến lược **Hướng A (Mức A2)** tại Trạm dừng S4 ngày `2026-11-28`, hoàn tất commit chuẩn hóa `7d55c5f`, cập nhật [project-synthesis.md](../../research/notes/architecture/project-synthesis.md) (số liệu `full-v1` + bảng thuật ngữ), và **đã chốt xong lời giải cho Bức tường 1** lưu tại [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md) cùng thiết kế đo bóc tách 2 tầng + 3 chỉ số FP lan truyền tại [direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md). Chưa sửa `project/src/` hay `DoAn_Report/`.
+Đã chốt quyết định chiến lược **Hướng A (Mức A2)** tại Trạm dừng S4 ngày `2026-11-28`, hoàn tất commit chuẩn hóa `7d55c5f`, cập nhật [project-synthesis.md](../../research/notes/architecture/project-synthesis.md) (số liệu `full-v1` + bảng thuật ngữ), và **đã chốt xong lời giải cho Bức tường 1 và Bức tường 2** lưu tại [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md) cùng thiết kế đo bóc tách 2 tầng + 3 chỉ số FP lan truyền tại [direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md). Chưa sửa `project/src/` hay `DoAn_Report/`.
 
 ## Current working point
 
 Đang ở bước **M1 (Thiết kế kỹ thuật Hướng A — gom lời giải 4 bức tường)**:
 - **Bức tường 1:** ĐÃ CHỐT (quét giải mã bù `.text` + 4 hàng rào lọc FP [`0/2,351` rác trên `full-v1`]; tách lớp Adapter `HighPcode`/`RawPcode` -> `Unified Def-Use Graph`; chiều GHI `DisassembleCommand` + `CreateFunctionCmd`/`fixupFunctionBody` + `JumpTable.writeOverride`; đo bóc tách 2 tầng + 3 chỉ số FP).
-- **Bức tường 2, 3, 4:** Chờ phân tích và chốt tiếp vào [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md), sau đó tổng hợp thành bản đặc tả M1 (`docs/superpowers/specs/` + `docs/superpowers/plans/`).
+- **Bức tường 2:** ĐÃ CHỐT (thuật toán 2 bước Exact-First / Block-Fallback tại `LOAD(.rodata)`, chỉ kích hoạt cắt Chặng 1 trên Mã `0` & `1` [`C1=Có ∧ C2=Có`], tách biểu thức nhẹ kiểu SJA `table_base + index_expr` + `local_guard` trước khi fallback sang khối BPA, bổ sung `SUBPIECE` & đọc ELF Section Headers `.rodata`).
+- **Bức tường 3, 4:** Đang phân tích & chốt tiếp vào [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md), sau đó tổng hợp thành bản đặc tả M1 (`docs/superpowers/specs/` + `docs/superpowers/plans/`).
 
 ## Exact next actions
 
-1. Phân tích và chốt lời giải cho **Bức tường 2, 3, 4** (cắt Chặng 1 tại `LOAD(.rodata)` `1/2/4` byte, tách `K_table=128` / `K_phi=8`, và thiết kế 3 tầng chặn của **Table Boundary Oracle**) rồi ghi tiếp vào [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md).
+1. Chốt nốt lời giải cho **Bức tường 3** (tách `K_table=128` / `K_phi=8`, đọc `.rodata` `1/2/4` byte) và **Bức tường 4** (thiết kế 3 tầng chặn của **Table Boundary Oracle**) rồi ghi tiếp vào [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md).
 2. Tổng hợp toàn bộ 4 bức tường thành bản đặc tả & kế hoạch triển khai M1, xin duyệt từ người dùng, rồi chuyển `Status` sang `IN_PROGRESS` để cài đặt M2 (`finite_set.py` + unit tests).
 
 ## Files currently involved

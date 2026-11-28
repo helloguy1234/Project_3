@@ -974,3 +974,29 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Phân tích và chốt lời giải **Bức tường 2, 3, 4** vào `direction-a-four-walls-solutions.md`, sau đó tổng hợp bản đặc tả kỹ thuật M1 trước khi chỉnh sửa `project/src/`.
+
+
+## 2026-11-28 — T-20261128-01 — Chốt giải pháp Bức tường 2 (Cắt Chặng 1 tại `LOAD(.rodata)`)
+
+Status at end: PLANNED (M1 in progress: Walls 1–2 resolved, Walls 3–4 pending)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Thống nhất với người dùng định vị lý thuyết giao điểm **SJA — BPA — Finite-Set** cho Bức tường 2 (`34/204` ca `REFUSED` đã có `HighFunction`), tách rõ triệu chứng (*không tìm được `x`*) và điểm cắt an toàn duy nhất (*`LOAD(.rodata)`*).
+- Áp quy tắc cắt Chặng 1 lên Ma trận 8 tổ hợp (`0`..`7`): khóa chặt điều kiện kép `C1 = Có ∧ C2 = Có` (chỉ kích hoạt cắt Chặng 1 ở **Mã `0` và Mã `1`**, giữ nguyên 6 tổ hợp còn lại).
+- Ghi đặc tả thuật toán **2 bước tại nút `LOAD(ptr)` (`Exact-First, Block-Fallback`)**, hàm tách cấu trúc nhẹ `extract_rodata_base(ptr_id)`, bổ sung opcode `SUBPIECE`, nhận diện `.rodata` qua ELF Section Headers (`SHF_ALLOC` và không `SHF_WRITE`), giữ bất biến `DE-04`, và hợp đồng giao tiếp sang Bức tường 3–4 vào mục 4 của [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md).
+- Đồng bộ [TASK.md](TASK.md), [domains/research/CONTEXT.md](domains/research/CONTEXT.md) và [MEMORY.md](../MEMORY.md).
+
+### Evidence / files
+
+- `research/notes/architecture/direction-a-four-walls-solutions.md`
+- `.agents/memory/{TASK,WORKLOG}.md`, `.agents/memory/domains/research/CONTEXT.md`, `.agents/MEMORY.md`
+
+### Validation
+
+- Chạy `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py`: kiểm tra link, độ dài `AGENTS.md`, `DEAD_ENDS.md`, `TASK.md` và đồng bộ `.codex/skills/`.
+
+### Exact next step
+
+Chốt nốt lời giải **Bức tường 3** (`K_table = 128` tách khỏi `K_phi = 8`, đọc ô `1/2/4` byte) và **Bức tường 4** (`Table Boundary Oracle` 3 tầng khoanh biên `.rodata`), sau đó tổng hợp bản đặc tả kỹ thuật M1 trước khi sửa `project/src/`.
