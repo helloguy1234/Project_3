@@ -948,3 +948,29 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Bắt đầu mốc **M1** của `T-20261128-01` trong [TASK.md](TASK.md): kiểm tra việc commit các tệp đang stage trong `.git/index`, sau đó lập bản đặc tả thiết kế & kế hoạch triển khai chi tiết cho bộ giải 3 chặng và Table Boundary Oracle trước khi sửa `project/src/`.
+
+
+## 2026-11-28 — T-20261128-01 — Cập nhật `project-synthesis.md`, chốt lời giải Bức tường 1 và thiết kế Ablation Study
+
+Status at end: PLANNED (M1 in progress: Wall 1 resolved, Walls 2–4 pending)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Commit chuẩn hóa cấu trúc `.agents/` + `research/` và quyết định Hướng A tại `7d55c5f`.
+- Cập nhật [project-synthesis.md](../../research/notes/architecture/project-synthesis.md) với số liệu thực tế `full-v1`, loại bỏ câu hỏi tiền khảo sát và bổ sung bảng **Thuật ngữ cốt lõi** (`scan.py`: `1/100`).
+- Giải phẫu nguyên nhân gốc Bức tường 1 trên `324` tệp `.survey.json` của `full-v1`: trong `68` ca `MISSING_HIGH` Lớp `0+1`, có `62` ca không thuộc đối tượng `Function` (`44` `PARTIAL_PDB` + `18` `DECOMPILER_FAILED`) và `6` ca thuộc `Function` bị Decompiler cắt nhánh; đồng thời kiểm chứng `2,351/2,351` (`100%`) ứng viên từ `Pass 1B` khớp hàm thật trong DWARF (`0` ca rác).
+- Chốt kiến trúc phá Bức tường 1 (tách Chiều ĐỌC qua 2 Adapter `HighPcode`/`RawPcode` -> `Unified Def-Use Graph`, Chiều GHI bù khung `Function` + `JumpTable.writeOverride`, 4 hàng rào lọc FP) vào [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md) và thiết kế đo bóc tách 2 tầng + 3 chỉ số FP lan truyền vào [direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md).
+- Đồng bộ [TASK.md](TASK.md), [domains/research/CONTEXT.md](domains/research/CONTEXT.md) và [MEMORY.md](../MEMORY.md).
+
+### Evidence / files
+
+- `research/notes/architecture/project-synthesis.md`
+- `research/notes/architecture/direction-a-four-walls-solutions.md`
+- `research/notes/architecture/direction-a-ablation-study-design.md`
+- `research/notes/README.md`
+- `.agents/memory/{TASK,WORKLOG}.md`, `.agents/memory/domains/research/CONTEXT.md`, `.agents/MEMORY.md`
+
+### Exact next step
+
+Phân tích và chốt lời giải **Bức tường 2, 3, 4** vào `direction-a-four-walls-solutions.md`, sau đó tổng hợp bản đặc tả kỹ thuật M1 trước khi chỉnh sửa `project/src/`.

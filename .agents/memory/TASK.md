@@ -38,28 +38,27 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã chốt quyết định chiến lược **Hướng A (Mức A2)** tại Trạm dừng S4 ngày `2026-11-28`, hoàn tất commit chuẩn hóa cấu trúc `.agents/` + `research/` và lưu đầy đủ chẩn đoán 4 bức tường kỹ thuật. Chưa chạm vào `project/src/` hay `DoAn_Report/` (bảo toàn nguyên trạng 83/83 tests).
+Đã chốt quyết định chiến lược **Hướng A (Mức A2)** tại Trạm dừng S4 ngày `2026-11-28`, hoàn tất commit chuẩn hóa `7d55c5f`, cập nhật [project-synthesis.md](../../research/notes/architecture/project-synthesis.md) (số liệu `full-v1` + bảng thuật ngữ), và **đã chốt xong lời giải cho Bức tường 1** lưu tại [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md) cùng thiết kế đo bóc tách 2 tầng + 3 chỉ số FP lan truyền tại [direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md). Chưa sửa `project/src/` hay `DoAn_Report/`.
 
 ## Current working point
 
-Bắt đầu **M1 (Thiết kế kỹ thuật & Kế hoạch triển khai Hướng A)** theo lộ trình 4 tuần:
-- Tuần 1: Spec + nâng cấp lõi `finite_set.py` + đo thử offline trên `benchmark/runs/corpus-survey-full-v1/sites.jsonl`.
-- Tuần 2: Đồng bộ `RV32IBPARecoveryPlugin.java` + khép vòng Disassemble bù / Raw P-code / Re-decompile trên Ghidra 12.1.4.
-- Tuần 3: Chạy đánh giá lại trên corpus (`pilot-b1` -> `full-v1`) và kiểm định Precision qua DWARF.
-- Tuần 4: Đồng bộ luận văn `DoAn_Report/`, `BANG_DIEM_*` và biên dịch `DoAn.pdf`.
+Đang ở bước **M1 (Thiết kế kỹ thuật Hướng A — gom lời giải 4 bức tường)**:
+- **Bức tường 1:** ĐÃ CHỐT (quét giải mã bù `.text` + 4 hàng rào lọc FP [`0/2,351` rác trên `full-v1`]; tách lớp Adapter `HighPcode`/`RawPcode` -> `Unified Def-Use Graph`; chiều GHI `DisassembleCommand` + `CreateFunctionCmd`/`fixupFunctionBody` + `JumpTable.writeOverride`; đo bóc tách 2 tầng + 3 chỉ số FP).
+- **Bức tường 2, 3, 4:** Chờ phân tích và chốt tiếp vào [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md), sau đó tổng hợp thành bản đặc tả M1 (`docs/superpowers/specs/` + `docs/superpowers/plans/`).
 
 ## Exact next actions
 
-1. Thực hiện bước Brainstorming & lập bản thiết kế kỹ thuật (`docs/superpowers/specs/` + `docs/superpowers/plans/`) cho **M1**, giải quyết cụ thể: (a) luật nhận diện `LOAD(.rodata)` 1/2/4 byte trên cả `high_graph` và `raw_graph`, (b) 3 tầng chặn của **Table Boundary Oracle** (local guard + `.rodata` xref/symbol + `.text` function/instruction validity), và (c) biểu thức Chặng 3 (`SEXT`/`ZEXT`, cộng `anchor` PC-relative, hợp nhánh `MULTIEQUAL`).
-2. Sau khi người dùng duyệt kế hoạch M1, chuyển `Status` sang `IN_PROGRESS` và triển khai TDD cho M2.
+1. Phân tích và chốt lời giải cho **Bức tường 2, 3, 4** (cắt Chặng 1 tại `LOAD(.rodata)` `1/2/4` byte, tách `K_table=128` / `K_phi=8`, và thiết kế 3 tầng chặn của **Table Boundary Oracle**) rồi ghi tiếp vào [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md).
+2. Tổng hợp toàn bộ 4 bức tường thành bản đặc tả & kế hoạch triển khai M1, xin duyệt từ người dùng, rồi chuyển `Status` sang `IN_PROGRESS` để cài đặt M2 (`finite_set.py` + unit tests).
 
 ## Files currently involved
 
+- [research/notes/architecture/direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md)
+- [research/notes/architecture/direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md)
+- [research/notes/architecture/project-synthesis.md](../../research/notes/architecture/project-synthesis.md)
 - [project/src/riscv_recovery/finite_set.py](../../project/src/riscv_recovery/finite_set.py)
 - [project/src/riscv_recovery/RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java)
-- [research/notes/architecture/project-synthesis.md](../../research/notes/architecture/project-synthesis.md)
-- [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
-- [benchmark/corpus_survey/classifier.py](../../benchmark/corpus_survey/classifier.py) & [benchmark/ghidra_scripts/CorpusSurveyScan.java](../../benchmark/ghidra_scripts/CorpusSurveyScan.java)
+- [benchmark/ghidra_scripts/CorpusSurveyScan.java](../../benchmark/ghidra_scripts/CorpusSurveyScan.java)
 
 ## Open questions / Blockers
 

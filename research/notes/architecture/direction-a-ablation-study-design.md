@@ -1,0 +1,60 @@
+# Thiết kế nghiên cứu bóc tách cho Hướng đi A (Direction A Ablation Study Design)
+
+> [!NOTE]
+> **Mã tác vụ:** `T-20261128-01` (Cột mốc M4)  
+> **Phạm vi nghiên cứu:** Đánh giá phương pháp luận Hướng đi A trên bộ dữ liệu `full-v1` (324 file ELF bị lược bỏ biểu tượng, 9.896 điểm nhảy indirect, 2.282 điểm nội hàm, 640 điểm Ghidra chưa xử lý sạch, trong đó có 204 điểm bảng nhảy Class `0+1` mục tiêu).
+
+---
+
+## 1. Thuật ngữ cốt lõi (Terminology Glossary)
+
+| Thuật ngữ tiếng Anh | Thuật ngữ tiếng Việt / Giải thích ý nghĩa | Vai trò trong hệ thống |
+| :--- | :--- | :--- |
+| **Ablation study** | **Nghiên cứu bóc tách thành phần:** Phương pháp đo đạc hiệu năng bằng cách lần lượt bật/tắt từng thành phần cấu thành để chứng minh đóng góp độc lập của mỗi phần. | Dùng để phân tách rõ phần cải thiện do bộ khung hạ tầng Ghidra so với phần do thuật toán giải toán tập giá trị (finite-set VSA) mang lại. |
+| **Stripped ELF** | **File thực thi bị lược bỏ bảng ký hiệu:** Định dạng file nhị phân ELF đã bị xóa bỏ toàn bộ tên hàm và thông tin gỡ rối để mô phỏng môi trường thực tế. | Đóng vai trò là tập dữ liệu kiểm thử khắt khe nhất (`full-v1`) để đánh giá khả năng khôi phục của công cụ. |
+| **PARTIAL_PDB** | **Thông tin gỡ rối một phần:** Các mốc địa chỉ hoặc hàm rời rạc còn sót lại trong file nhị phân sau khi lược bỏ ký hiệu. | Giúp xác định các điểm nhảy "mồ côi" mà hạ tầng cơ bản có thể dựa vào để khôi phục khung hàm. |
+| **Orphan site** | **Điểm nhảy mồ côi:** Điểm rẽ nhánh gián tiếp nằm ngoài phạm vi bất kỳ hàm hợp lệ nào do thiếu cấu trúc `Function`. | Là nguyên nhân chính gây thất bại ở giai đoạn đầu phân tích, đòi hỏi cơ chế bù đắp hạ tầng. |
+| **Cross-function false edge** | **Cạnh giả nhảy xuyên hàm:** Lỗi suy diễn sai lầm dẫn đến việc nối điểm nhảy đến một hàm hoàn toàn khác trong chương trình. | Cần phải triệt tiêu hoàn toàn thông qua tầng kiểm tra biên bảng (Table Boundary Oracle) để đảm bảo độ chính xác tuyệt đối. |
+| **Sound refusal** | **Từ chối an toàn:** Hành vi tự động dừng lại và không đưa ra suy đoán sai khi gặp các cấu trúc quá phức tạp hoặc mập mờ (như `6b_tailcall`). | Giúp công cụ không sinh ra kết quả sai lệch (false positive), bảo vệ tính đúng đắn của phân tích tĩnh. |
+
+---
+
+## 2. Mục tiêu và Bối cảnh (Purpose & Context)
+
+Khi đánh giá Hướng đi A (Direction A) trên tập dữ liệu `full-v1` với `204` điểm bảng nhảy Class `0+1` cần phục hồi, yêu cầu cốt lõi của hội đồng phản biện đồ án là phải phân định rạch ròi giữa hai yếu tố:
+1. **Khả năng khôi phục hạ tầng (Infrastructure recovery):** Việc tự động nhận diện đoạn mã chưa dịch ngược (`UNDISASSEMBLED`), dựng lại ranh giới hàm (`CreateFunctionCmd`), và xử lý điểm mồ côi (`PARTIAL_PDB`).
+2. **Khả năng giải thuật toán (Algorithmic recovery):** Việc cắt lát ngược qua con trỏ bộ nhớ đệm (`LOAD(.rodata)`), phân tích tập giá trị hữu hạn (`Finite-Set VSA`), và kiểm tra biên bảng.
+
+Việc thiết kế thí nghiệm theo 2 tầng bóc tách giúp chứng minh minh bạch rằng thuật toán cốt lõi của đề tài thực sự mang lại giá trị gia tăng chứ không đơn thuần chỉ nhờ vào việc vá lỗi dịch ngược cơ bản của Ghidra.
+
+---
+
+## 3. Trạng thái cơ sở (Baseline Analysis on `full-v1`)
+
+Kết quả phân tích khảo sát từ dữ liệu thực tế (`sites.jsonl`) cho thấy:
+- Tổng số điểm Class `0+1` chưa sạch: **204 điểm**.
+- **Tường lửa 1 (Thiếu hạ tầng `HighFunction`):** Có tới `168/204` điểm (`82,35%`) gặp sự cố từ tầng cơ sở (trong đó có `100` điểm chưa được phân rã mã lệnh `UNDISASSEMBLED`, và `68` điểm thiếu biểu diễn trung gian cao cấp `MISSING_HIGH` gồm `62` trường hợp con trỏ hàm rỗng — với `44` trường hợp có sẵn mục tiêu `PARTIAL_PDB` và `18` trường hợp máy dịch ngược thất bại — cùng `36` điểm đã qua được tầng dịch ngược nhưng bị từ chối do lệnh gọi gián tiếp `CALLIND` hoặc rẽ nhánh `BRANCHIND`).
+- **Hiệu năng hiện tại của bộ giải cũ (`finite_set.py` cũ):** Đạt `0/204` trường hợp khôi phục hoàn chỉnh (chỉ ghi nhận `2` trường hợp cắt lát một phần `folded_partial_slice=True`).
+
+---
+
+## 4. Tầng 1: Ablation 1 — Chỉ khôi phục hạ tầng (Infrastructure Only)
+
+### Cơ chế thực thi
+- Kích hoạt tính năng phân rã mã lệnh bù đắp (compensatory disassembly qua quét tuyến tính các khoảng trống `.text` chưa định nghĩa, bỏ qua phần đệm `0x0000`) và đóng gói khung hàm (`CreateFunctionCmd` / `fixupFunctionBody`).
+- Sau đó, chạy bộ dịch ngược chuẩn của Ghidra **mà không** kích hoạt cơ chế lai 3 giai đoạn kết hợp bộ giải tập hữu hạn (`BPA + Finite-Set Solver`).
+
+### Chỉ số đo đạc cần thu thập
+1. Số lượng trong tổng số `204` điểm Class `0+1` (đặc biệt là `44` điểm mồ côi chứa `PARTIAL_PDB`) tự động chuyển sang trạng thái sạch (`CLEAN`) hoàn toàn nhờ vào việc sửa lỗi hạ tầng cơ sở của Ghidra.
+2. Danh sách các điểm còn sót lại (residual sites) mà Ghidra vẫn chịu thua ngay cả khi đã được bù đắp phân rã và dựng khung hàm.
+
+---
+
+## 6. Chỉ số lan truyền Dương tính giả (False Positive Propagation Metrics)
+
+Để đánh giá nghiêm ngặt chất lượng của Hướng đi A, hệ thống theo dõi 3 tầng chỉ số kiểm soát dương tính giả (FP) xuyên suốt quá trình thực thi:
+1. **Disassembly-level FP (Cấp 1):** Tỷ lệ sinh sai mã lệnh tại Cửa 1 so với trạng thái chuẩn của `objdump`/DWARF chưa lược bỏ ký hiệu. (Số liệu nền thực nghiệm trên `full-v1`: `0/2,351` ứng viên rác — `[Experiment fact]`).
+2. **Non-Table Leakage Rate (Cấp 2):** Tỷ lệ lọt lưới các ứng viên không phải bảng nhảy từ các trường hợp phức tạp như `6b_tailcall` (`218` ca) hoặc `6b_other` (`76` ca), hay các ứng viên qua bộ giải 3 chặng — mục tiêu kiểm soát tuyệt đối ở mức `0%`.
+3. **Target-level FP (Cấp 3):** Độ chính xác ở cấp độ đích nhảy tại Bức tường 4, được chia thành hai mức:
+   - *Mức nặng:* `0` cạnh nhảy xuyên hàm trỏ nhầm sang hàm khác so với thông tin DWARF.
+   - *Mức mịn:* Kiểm tra các đích thừa nằm trong cùng một hàm so với bảng gốc.
