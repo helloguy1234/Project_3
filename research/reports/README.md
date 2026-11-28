@@ -15,8 +15,8 @@ Thư mục này cô lập hoàn toàn hai dự án LaTeX độc lập, tách bi�
 
 ## Quản lý Ngữ cảnh Đồ án
 
-- [CONTEXT.md](CONTEXT.md): Ngữ cảnh bền vững, cấu trúc chương và các quyết định kỹ thuật của luận văn.
-- [WORKLOG.md](WORKLOG.md): Nhật ký các mốc hoàn thiện và chỉnh sửa của báo cáo.
+- [CONTEXT.md](../../.agents/memory/domains/research/reports/CONTEXT.md): Ngữ cảnh bền vững, cấu trúc chương và các quyết định kỹ thuật của luận văn.
+- [WORKLOG.md](../../.agents/memory/domains/research/reports/WORKLOG.md): Nhật ký các mốc hoàn thiện và chỉnh sửa của báo cáo.
 - Tài liệu lập kế hoạch dự thảo cũ (`CONTENT_BANK.md`, `WRITING_BRIEF.md`, `TASK.md`) được lưu trữ tại [research/archive/superseded-notes/thesis-drafting-202610/](../archive/superseded-notes/thesis-drafting-202610/).
 
 ---

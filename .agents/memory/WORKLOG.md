@@ -890,3 +890,61 @@ Dừng đúng quy trình tại Trạm dừng S4 để người dùng chuyển sa
 ### Exact next step
 
 Ở phiên mới, đọc `CONTEXT.md`, `DEAD_ENDS.md`, `TASK.md` và `SURVEY_REPORT.md`, sau đó xác nhận Hướng B hay Hướng A với người dùng để triển khai tiếp.
+
+## 2026-11-25 — Refactor AI Harness & Repository Standardization
+
+Status at end: DONE
+Task context: [k_ho_ch_t_i_c_u_tr_c_ai_harness_chu_n_h_a_repository_project_3.md](../../k_ho_ch_t_i_c_u_tr_c_ai_harness_chu_n_h_a_repository_project_3.md)
+
+### What was done
+
+- Gom gọn thư mục gốc và tách `workspace/`: di dời `migration-plan.md`, `runs/`, `output/` và phần legacy của `workspace/` vào `archive/` (`legacy-runs/`, `legacy-output/`, `legacy-workspace/`, `migration-records/`); tách script bảo trì đang dùng sang `scripts/`.
+- Hợp nhất AI harness về `.agents/`: chuyển `.agent/skills/` -> `.agents/skills/`, cập nhật 4 NTFS Junction trong `.codex/skills/` trỏ về `.agents/skills/`, gom toàn bộ bộ nhớ động về `.agents/memory/` và `.agents/memory/domains/{project,benchmark,research,research/reports}/`.
+- Đồng bộ `AGENTS.md` (bổ sung quy tắc cấm tạo memory file ở root hoặc trong code dirs), các skill trong `.agents/skills/`, `context-templates.md`, `check_context_md.py`, các `README.md` và `.agents/memory/**/*.md`.
+
+### Evidence / files
+
+- `AGENTS.md`, `.gitignore`, `archive/README.md`, `README.md`, `benchmark/README.md`, `research/README.md`, `research/reports/README.md`, `research/reports/DoAn_Report/README.md`
+- `.agents/skills/{project-context-analysis,session-handoff,ai-team-orchestration}/SKILL.md`, `.agents/skills/project-context-analysis/references/context-templates.md`, `.agents/skills/project-context-analysis/scripts/check_context_md.py`
+- `.agents/memory/{CONTEXT,DEAD_ENDS,TASK,WORKLOG}.md` và `.agents/memory/domains/{project,benchmark,research,research/reports}/CONTEXT.md`
+
+### Validation
+
+- Bàn giao `@verifier` chạy đầy đủ Bước 5 (`project/tests`, `benchmark/tests`, `benchmark.cli doctor`, `benchmark.cli replay T3_nested`, `check_context_md.py`, kiểm tra kích thước `AGENTS.md` và 4 junction `.codex/skills/`).
+
+### Decisions / findings
+
+- Giữ nguyên không đụng chạm `project/src/`, `project/tests/`, `benchmark/core/`, `benchmark/configs/`, `benchmark/tests/`, `benchmark/runs/`, `.local/`, và bảo toàn nguyên vẹn lịch sử `WORKLOG.md`.
+
+
+## 2026-11-28 — T-20261124-01 -> T-20261128-01 — Chốt Hướng A tại Trạm dừng S4 và khởi tạo lộ trình nâng cấp bộ giải 3 chặng
+
+Status at end: T-20261124-01 DONE / T-20261128-01 PLANNED
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Truy vấn chi tiết `benchmark/runs/corpus-survey-full-v1/sites.jsonl` kết hợp [SURVEY_REPORT.md](../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md) và [project-synthesis.md](../../research/notes/architecture/project-synthesis.md) để phân tích tính khả thi của Hướng A trong quỹ thời gian ~4 tuần:
+  - Phân rã `204/640` ca nội hàm Ghidra chưa sạch thuộc Lớp `0+1` (`51` vị trí `(repo, source_func, source_line)` duy nhất): `100` ca `UNDISASSEMBLED`, `68` ca `MISSING_HIGH` (`48` `PARTIAL_PDB`, `20` `DECOMPILER_FAILED`), `34` ca `REFUSED` (`UNSUPPORTED_CALL`: 12, `UNSUPPORTED_INDIRECT`: 10, `UNSUPPORTED_INPUT`: 8, `RV32_ALIGNMENT`: 2, `UNSUPPORTED_SUBPIECE`: 1, `UNSAFE_MEMORY_LOAD`: 1) và `2` ca `folded_partial_slice=True`. Toàn bộ `204/204` ca đều dựng được `raw_graph` không cụt (`raw_graph_truncated=False`).
+  - Xác định kích thước bảng thực tế trên `1,182` bảng sạch Lớp `0+1`: `47.1%` (`557` bảng) có `> 8` đích (`p50=8, p90=14, max=85`), và trên `63` ca `PARTIAL_PDB` có `28.6%` (`18` ca) `> 8` đích (tối đa `56` đích).
+  - Phân rã `360` ca Lớp `2b` chưa sạch: `295/360` ca (`81.9%`) nằm riêng ở `lua_jumptable` dưới `-O2 -fPIC` (`288` `MISSING_HIGH`, `7` `CALLIND`).
+- Người dùng xác nhận chọn **Hướng A (Mức A2 — trọng tâm giải Lớp `0+1` bằng Mô hình ghép 3 chặng BPA + Finite-Set kèm Disassemble bù & Raw P-code fallback, giữ từ chối an toàn cho `6b`, không đặt `lua_jumptable -fPIC` làm điều kiện bắt buộc)**.
+- Đóng nhiệm vụ khảo sát `T-20261124-01` (`DONE`) và khởi tạo nhiệm vụ `T-20261128-01` (`PLANNED`) trong [TASK.md](TASK.md), đồng bộ [CONTEXT.md](CONTEXT.md) cùng `domains/{project,benchmark,research}/CONTEXT.md`.
+
+### Evidence / files
+
+- `.agents/memory/{CONTEXT,TASK,WORKLOG}.md`
+- `.agents/memory/domains/{project,benchmark,research}/CONTEXT.md`
+- `benchmark/runs/corpus-survey-full-v1/sites.jsonl`
+
+### Validation
+
+- Chạy `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` kiểm tra toàn bộ liên kết, độ dài `AGENTS.md`, `DEAD_ENDS.md`, `TASK.md` và đồng bộ trạng thái liên scope.
+
+### Decisions / findings
+
+- Khoanh vùng Hướng A thành 5 mốc M1–M5 trong 4 tuần, giải quyết trực diện 4 bức tường kỹ thuật (Raw P-code + Disassemble bù, cắt Chặng 1 tại `LOAD(.rodata)` theo khối BPA + tính Chặng 3 bằng Finite-Set, đọc phần tử `1/2/4` byte với `K_table=128` tách khỏi `K_phi=8`, và Table Boundary Oracle 3 tầng đảm bảo `0` cạnh giả nhảy xuyên hàm).
+
+### Exact next step
+
+Bắt đầu mốc **M1** của `T-20261128-01` trong [TASK.md](TASK.md): kiểm tra việc commit các tệp đang stage trong `.git/index`, sau đó lập bản đặc tả thiết kế & kế hoạch triển khai chi tiết cho bộ giải 3 chặng và Table Boundary Oracle trước khi sửa `project/src/`.

@@ -1,7 +1,7 @@
 # Context — project/
 
-Last updated: 2026-11-22
-Parent context: [../CONTEXT.md](../CONTEXT.md)
+Last updated: 2026-11-28
+Parent context: [../../CONTEXT.md](../../CONTEXT.md)
 
 ## Scope responsibility
 
@@ -11,11 +11,11 @@ Chứa phần triển khai được xem là đóng góp phần mềm của đồ
 
 - Sinh fixture, chạy compiler/Ghidra, tính benchmark metrics và lưu run thuộc `benchmark/`.
 - Bằng chứng, báo cáo và diễn giải nghiên cứu thuộc `research/`.
-- Dependency máy, migration và legacy audit thuộc `workspace/`.
+- Tiện ích bảo trì, dependency máy và legacy audit thuộc `scripts/`, `.local/` và `archive/legacy-workspace/`.
 
 ## Current durable state
 
-- **Bản chất triển khai (Finite-Set Backward Evaluator, 270L Python + 462L Java):** cả hai tệp đều hiện thực **bộ đánh giá tập hữu hạn duyệt ngược** trên đồ thị High P-code SSA với `K=8`, `budget=200`, `max_depth=100`, hỗ trợ **19 opcodes** (gồm `COPY`, `CAST`, `MULTIEQUAL`, `INT_ADD`, `INT_SUB`, `INT_MULT`, `INT_AND`, `INT_OR`, `INT_XOR`, `INT_LEFT`, `INT_RIGHT`, `INT_SRIGHT`, `INT_ZEXT`, `INT_SEXT`, `INT_NOTEQUAL`, `INT_EQUAL`, `PTRADD`, `PTRSUB`, `LOAD`) và căn chỉnh động RV32C 2/4-byte (`CRIT-01`, `8687744`), kết hợp chốt chặn đọc bộ nhớ bất biến `.rodata` (`BlockMemory`, từ chối `UNSAFE_MEMORY_LOAD` trên phân đoạn ghi được `PF_W`). **Quan trọng:** mã nguồn hiện tại **vẫn tính toán đầy đủ offset số học**; cơ chế block-abstraction / loại bỏ numeric offset của BPA gốc (NDSS 2021) **chưa** được hiện thực (`../DEAD_ENDS.md#DE-09`).
+- **Bản chất triển khai (Finite-Set Backward Evaluator, 270L Python + 462L Java):** cả hai tệp đều hiện thực **bộ đánh giá tập hữu hạn duyệt ngược** trên đồ thị High P-code SSA với `K=8`, `budget=200`, `max_depth=100`, hỗ trợ **19 opcodes** (gồm `COPY`, `CAST`, `MULTIEQUAL`, `INT_ADD`, `INT_SUB`, `INT_MULT`, `INT_AND`, `INT_OR`, `INT_XOR`, `INT_LEFT`, `INT_RIGHT`, `INT_SRIGHT`, `INT_ZEXT`, `INT_SEXT`, `INT_NOTEQUAL`, `INT_EQUAL`, `PTRADD`, `PTRSUB`, `LOAD`) và căn chỉnh động RV32C 2/4-byte (`CRIT-01`, `8687744`), kết hợp chốt chặn đọc bộ nhớ bất biến `.rodata` (`BlockMemory`, từ chối `UNSAFE_MEMORY_LOAD` trên phân đoạn ghi được `PF_W`). **Quan trọng:** mã nguồn hiện tại **vẫn tính toán đầy đủ offset số học**; cơ chế block-abstraction / loại bỏ numeric offset của BPA gốc (NDSS 2021) **chưa** được hiện thực (`../../DEAD_ENDS.md#DE-09`).
 - **Evaluator Python (`src/riscv_recovery/finite_set.py`, 270 dòng):** nhận High P-code def-use graph và trả `FINITE_UNDER_MODEL` hoặc `REFUSED` kèm lý do. *Dọn dẹp nhỏ còn tồn:* `_discover_elf_memory()` (dòng 108–127) hiện tự dò file ELF trong `benchmark/`, tạo phụ thuộc nhẹ từ `project/` sang `benchmark/` cần tách bỏ bằng cách truyền `BlockMemory` từ caller.
 - **Ghidra Java Script (`src/riscv_recovery/RV32IBPARecoveryPlugin.java`, 462 dòng):** kế thừa `GhidraScript`, chạy theo yêu cầu trên Ghidra GUI hoặc hàng loạt qua `analyzeHeadless -postScript`. Duyệt High P-code SSA `VarnodeAST`, áp dụng `BlockMemory` + căn chỉnh động `getInstructionAlignment()`, thêm tham chiếu `COMPUTED_JUMP`, ghi đè `JumpTable.writeOverride` và gọi `CreateFunctionCmd.fixupFunctionBody` để khôi phục `switch-case` sạch cảnh báo. *Dọn dẹp nhỏ còn tồn:* vòng lặp site (dòng 377–428) hiện gọi `solver.evaluate()` trên mọi site tìm thấy mà chưa kiểm tra `hf.getJumpTables()` trước để bỏ qua các site Ghidra đã giải thành công.
 - Việc chuyển đổi từ standalone `GhidraScript` sang `AbstractAnalyzer` chạy ngầm trong `AutoAnalysisManager` được xếp vào hướng phát triển tiếp theo do bài toán đồng bộ đa luồng và khóa giao tác trên `ProgramDB` (`b6b5b25`).
@@ -41,18 +41,18 @@ API chính là `evaluate(graph, k=8, budget=200, max_depth=100, memory=None, ali
 
 ## Important files / evidence / entry points
 
-- [README.md](README.md)
-- [src/riscv_recovery/RV32IBPARecoveryPlugin.java](src/riscv_recovery/RV32IBPARecoveryPlugin.java)
-- [src/riscv_recovery/finite_set.py](src/riscv_recovery/finite_set.py)
-- [tests/test_finite_set.py](tests/test_finite_set.py)
-- [../research/evidence/evaluations/evaluator_results_12.1.4.json](../research/evidence/evaluations/evaluator_results_12.1.4.json)
-- [../research/archive/validation-snapshots/benchmark-manager-v1.1/validation.json](../research/archive/validation-snapshots/benchmark-manager-v1.1/validation.json)
+- [README.md](../../../../project/README.md)
+- [src/riscv_recovery/RV32IBPARecoveryPlugin.java](../../../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java)
+- [src/riscv_recovery/finite_set.py](../../../../project/src/riscv_recovery/finite_set.py)
+- [tests/test_finite_set.py](../../../../project/tests/test_finite_set.py)
+- [research/evidence/evaluations/evaluator_results_12.1.4.json](../../../../research/evidence/evaluations/evaluator_results_12.1.4.json)
+- [research/archive/validation-snapshots/benchmark-manager-v1.1/validation.json](../../../../research/archive/validation-snapshots/benchmark-manager-v1.1/validation.json)
 
 ## Active work
 
-- Task ID: none
-- Status: none
-- Authoritative task context: none
+- Task ID: T-20261128-01
+- Status: PLANNED
+- Authoritative task context: [../../TASK.md](../../TASK.md) (thiết kế & nâng cấp Hướng A: bộ giải 3 chặng BPA + Finite-Set kèm Raw P-code / Disassemble bù cho Lớp `0+1`)
 
 ## Child scopes
 
@@ -60,6 +60,6 @@ Không có child scope nào cần context riêng ở trạng thái hiện tại.
 
 ## Related scopes
 
-- [../DEAD_ENDS.md](../DEAD_ENDS.md): bẫy kỹ thuật và giới hạn an toàn (`DE-03`, `DE-04`, `DE-05`).
+- [../../DEAD_ENDS.md](../../DEAD_ENDS.md): bẫy kỹ thuật và giới hạn an toàn (`DE-03`, `DE-04`, `DE-05`).
 - [../benchmark/CONTEXT.md](../benchmark/CONTEXT.md): adapter gọi evaluator và đo kết quả.
 - [../research/CONTEXT.md](../research/CONTEXT.md): diễn giải và bằng chứng nghiên cứu.

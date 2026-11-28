@@ -9,39 +9,40 @@ import sys
 from pathlib import Path
 
 CONTEXT_FILES = [
-    "CONTEXT.md",
-    "project/CONTEXT.md",
-    "benchmark/CONTEXT.md",
-    "research/CONTEXT.md",
-    "research/reports/CONTEXT.md",
-    "workspace/CONTEXT.md",
+    ".agents/memory/CONTEXT.md",
+    ".agents/memory/domains/project/CONTEXT.md",
+    ".agents/memory/domains/benchmark/CONTEXT.md",
+    ".agents/memory/domains/research/CONTEXT.md",
+    ".agents/memory/domains/research/reports/CONTEXT.md",
 ]
 
 TASK_FILES = [
-    "TASK.md",
+    ".agents/memory/TASK.md",
 ]
 
 OTHER_MD_FILES = [
     "AGENTS.md",
-    "WORKLOG.md",
-    "DEAD_ENDS.md",
+    ".agents/memory/DEAD_ENDS.md",
     "README.md",
-    "CHAT_CONTEXT.md",
-    "project/WORKLOG.md",
     "project/README.md",
-    "benchmark/WORKLOG.md",
     "benchmark/README.md",
-    "research/WORKLOG.md",
     "research/README.md",
-    "research/reports/WORKLOG.md",
     "research/reports/README.md",
     "research/reports/DoAn_Report/README.md",
     "research/evidence/README.md",
     "research/notes/README.md",
     "research/references/README.md",
     "research/archive/README.md",
-    "workspace/WORKLOG.md",
-    "workspace/README.md",
+    "archive/README.md",
+]
+
+HISTORICAL_MD_FILES = [
+    ".agents/memory/WORKLOG.md",
+    ".agents/memory/CHAT_CONTEXT.md",
+    ".agents/memory/domains/project/WORKLOG.md",
+    ".agents/memory/domains/benchmark/WORKLOG.md",
+    ".agents/memory/domains/research/WORKLOG.md",
+    ".agents/memory/domains/research/reports/WORKLOG.md",
 ]
 
 AGENTS_MAX_BYTES = 20000
@@ -142,19 +143,19 @@ def check_sizes_and_metadata(
                 f"SIZE_EXCEEDED: AGENTS.md is {agents_bytes} bytes (limit {AGENTS_MAX_BYTES} bytes)"
             )
 
-    dead_ends_path = root / "DEAD_ENDS.md"
+    dead_ends_path = root / ".agents" / "memory" / "DEAD_ENDS.md"
     if dead_ends_path.exists():
         de_text = dead_ends_path.read_text(encoding="utf-8")
         de_lines = len(de_text.splitlines())
         stats["dead_ends_lines"] = de_lines
         if de_lines > DEAD_ENDS_MAX_LINES:
             errors.append(
-                f"SIZE_EXCEEDED: DEAD_ENDS.md is {de_lines} lines (limit {DEAD_ENDS_MAX_LINES} lines)"
+                f"SIZE_EXCEEDED: .agents/memory/DEAD_ENDS.md is {de_lines} lines (limit {DEAD_ENDS_MAX_LINES} lines)"
             )
         if not LAST_UPDATED_RE.search(de_text):
-            errors.append("MISSING_METADATA: DEAD_ENDS.md missing 'Last updated: YYYY-MM-DD'")
+            errors.append("MISSING_METADATA: .agents/memory/DEAD_ENDS.md missing 'Last updated: YYYY-MM-DD'")
     else:
-        errors.append("MISSING_FILE: DEAD_ENDS.md")
+        errors.append("MISSING_FILE: .agents/memory/DEAD_ENDS.md")
 
     for rel in CONTEXT_FILES:
         p = root / rel
@@ -263,10 +264,10 @@ def check_task_sync(
                             f"SYNC_ERROR: {rel} Status is {raw_st!r} but {target_clean} has {expected_status!r}"
                         )
 
-        if rel == "CONTEXT.md":
+        if rel == ".agents/memory/CONTEXT.md":
             idx_sec = extract_section(text, "Active work index")
             if idx_sec is None:
-                errors.append("MISSING_SECTION: CONTEXT.md missing '## Active work index'")
+                errors.append("MISSING_SECTION: .agents/memory/CONTEXT.md missing '## Active work index'")
                 continue
             for line in idx_sec.splitlines():
                 stripped = line.strip()
@@ -283,17 +284,17 @@ def check_task_sync(
                 resolved = (p.parent / row_target).resolve()
                 if resolved not in task_info:
                     errors.append(
-                        f"SYNC_ERROR: CONTEXT.md Active work index target {row_target!r} is not a valid TASK.md"
+                        f"SYNC_ERROR: .agents/memory/CONTEXT.md Active work index target {row_target!r} is not a valid TASK.md"
                     )
                     continue
                 expected_id, expected_status = task_info[resolved]
                 if row_id_m.group(1) != expected_id:
                     errors.append(
-                        f"SYNC_ERROR: CONTEXT.md index row has {row_id_m.group(1)} but {row_target} has {expected_id}"
+                        f"SYNC_ERROR: .agents/memory/CONTEXT.md index row has {row_id_m.group(1)} but {row_target} has {expected_id}"
                     )
                 if row_status != expected_status:
                     errors.append(
-                        f"SYNC_ERROR: CONTEXT.md index row has Status {row_status!r} but {row_target} has {expected_status!r}"
+                        f"SYNC_ERROR: .agents/memory/CONTEXT.md index row has Status {row_status!r} but {row_target} has {expected_status!r}"
                     )
 
 
@@ -303,14 +304,14 @@ def check_codex_mirror(root: Path, skill_files: list[Path], errors: list[str]) -
         return 0
     checked = 0
     for sp in skill_files:
-        rel_sub = sp.relative_to(root / ".agent" / "skills")
+        rel_sub = sp.relative_to(root / ".agents" / "skills")
         mirror = codex_dir / rel_sub
         checked += 1
         if not mirror.exists():
             errors.append(f"MIRROR_MISSING: .codex/skills/{rel_sub.as_posix()}")
             continue
         if sp.read_bytes() != mirror.read_bytes():
-            errors.append(f"MIRROR_DRIFT: .codex/skills/{rel_sub.as_posix()} differs from .agent/skills/{rel_sub.as_posix()}")
+            errors.append(f"MIRROR_DRIFT: .codex/skills/{rel_sub.as_posix()} differs from .agents/skills/{rel_sub.as_posix()}")
     return checked
 
 
@@ -330,8 +331,8 @@ def main() -> int:
     args = parser.parse_args()
     root = args.root.resolve()
 
-    skill_files = sorted((root / ".agent" / "skills").glob("*/SKILL.md"))
-    ref_files = sorted((root / ".agent" / "skills").glob("*/references/*.md"))
+    skill_files = sorted((root / ".agents" / "skills").glob("*/SKILL.md"))
+    ref_files = sorted((root / ".agents" / "skills").glob("*/references/*.md"))
     md_files = [root / rel for rel in (["AGENTS.md"] + CONTEXT_FILES + TASK_FILES + [f for f in OTHER_MD_FILES if f != "AGENTS.md"])]
     md_files.extend(skill_files)
     md_files.extend(ref_files)
@@ -340,6 +341,9 @@ def main() -> int:
     stats: dict[str, object] = {}
 
     check_links(root, md_files, errors)
+    for rel in HISTORICAL_MD_FILES:
+        if not (root / rel).exists():
+            errors.append(f"MISSING_FILE: {rel}")
     task_info = check_sizes_and_metadata(root, skill_files, errors, stats)
     check_task_sync(root, task_info, errors)
     mirrored = 0 if args.skip_codex_mirror else check_codex_mirror(root, skill_files, errors)

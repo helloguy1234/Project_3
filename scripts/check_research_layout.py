@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 import sys
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.stdout.reconfigure(encoding="utf-8")
 
 
@@ -39,7 +39,7 @@ def main():
         raise AssertionError("Broken legacy aliases in layout.json:\n  " + "\n  ".join(broken_aliases))
 
     # 4. Check research root hygiene
-    allowed_root_files = {"README.md", "CONTEXT.md", "WORKLOG.md", "layout.json"}
+    allowed_root_files = {"README.md", "layout.json"}
     allowed_root_dirs = {"reports", "evidence", "notes", "references", "archive"}
     stray_items = []
     for item in (ROOT / "research").iterdir():

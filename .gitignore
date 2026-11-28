@@ -8,6 +8,7 @@ benchmark/configs/benchmark.local.json
 config/benchmark.local.json
 benchmark/testcases/.archive/
 project/build/
+project_tree.txt
 
 # Python caches and bytecode
 __pycache__/
@@ -16,10 +17,12 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 
-# Historical archives (preserve README and migration records only)
+# Historical archives (preserve README, migration records, and tracked legacy exports)
 archive/*
 !archive/README.md
 !archive/migration-records/
+!archive/legacy-output/
+!archive/legacy-workspace/
 
 # LaTeX intermediate build artifacts (all directories)
 *.aux

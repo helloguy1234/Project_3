@@ -1,7 +1,7 @@
 # Context — benchmark/
 
-Last updated: 2026-11-25
-Parent context: [../CONTEXT.md](../CONTEXT.md)
+Last updated: 2026-11-28
+Parent context: [../../CONTEXT.md](../../CONTEXT.md)
 
 ## Scope responsibility
 
@@ -11,7 +11,7 @@ Sở hữu hạ tầng đánh giá artifact: testcase registry, generator/oracle
 
 - Thuật toán đóng góp của đồ án thuộc `project/`.
 - Thesis, nguồn nghiên cứu và diễn giải kết quả thuộc `research/`.
-- Ghidra distribution, migration và legacy product audit thuộc `workspace/` hoặc `.local/`.
+- Ghidra distribution, tiện ích bảo trì và legacy product audit thuộc `.local/`, `scripts/` hoặc `archive/legacy-workspace/`.
 
 ## Current durable state
 
@@ -61,26 +61,26 @@ CLI / Streamlit / matrix / compatibility wrapper
 
 ## Important files / evidence / entry points
 
-- [README.md](README.md)
-- [cli.py](cli.py)
-- [core/runner.py](core/runner.py)
-- [core/models.py](core/models.py)
-- [testcases/](testcases/)
-- [generators/rv32i_extended.py](generators/rv32i_extended.py)
-- [rv32i-edgecases/manifest.json](rv32i-edgecases/manifest.json)
-- [reference/manifest.json](reference/manifest.json)
-- [reference/extended-12.1.4/](reference/extended-12.1.4/)
-- [integrations/neat/README.md](integrations/neat/README.md)
-- [../research/archive/validation-snapshots/benchmark-manager-v1.1/validation.json](../research/archive/validation-snapshots/benchmark-manager-v1.1/validation.json)
-- [../research/evidence/evaluations/wsl-toolchain/validation.json](../research/evidence/evaluations/wsl-toolchain/validation.json)
-- [corpus_survey/](corpus_survey/) & [ghidra_scripts/CorpusSurveyScan.java](ghidra_scripts/CorpusSurveyScan.java)
-- [../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
+- [README.md](../../../../benchmark/README.md)
+- [cli.py](../../../../benchmark/cli.py)
+- [core/runner.py](../../../../benchmark/core/runner.py)
+- [core/models.py](../../../../benchmark/core/models.py)
+- [testcases/](../../../../benchmark/testcases/)
+- [generators/rv32i_extended.py](../../../../benchmark/generators/rv32i_extended.py)
+- [rv32i-edgecases/manifest.json](../../../../benchmark/rv32i-edgecases/manifest.json)
+- [reference/manifest.json](../../../../benchmark/reference/manifest.json)
+- [reference/extended-12.1.4/](../../../../benchmark/reference/extended-12.1.4/)
+- [integrations/neat/README.md](../../../../benchmark/integrations/neat/README.md)
+- [research/archive/validation-snapshots/benchmark-manager-v1.1/validation.json](../../../../research/archive/validation-snapshots/benchmark-manager-v1.1/validation.json)
+- [research/evidence/evaluations/wsl-toolchain/validation.json](../../../../research/evidence/evaluations/wsl-toolchain/validation.json)
+- [corpus_survey/](../../../../benchmark/corpus_survey/) & [ghidra_scripts/CorpusSurveyScan.java](../../../../benchmark/ghidra_scripts/CorpusSurveyScan.java)
+- [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../../../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
 
 ## Active work
 
-- Task ID: T-20261124-01
-- Status: PAUSED
-- Authoritative task context: [../TASK.md](../TASK.md) (báo cáo số liệu: [../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md))
+- Task ID: T-20261128-01
+- Status: PLANNED
+- Authoritative task context: [../../TASK.md](../../TASK.md) (`T-20261124-01` đã chốt Hướng A tại S4; chuẩn bị dùng `corpus_survey` đánh giá hậu kiểm Lớp `0+1`)
 
 ## Child scopes
 
@@ -91,7 +91,6 @@ CLI / Streamlit / matrix / compatibility wrapper
 
 ## Related scopes
 
-- [../DEAD_ENDS.md](../DEAD_ENDS.md): bẫy WSL Clang `--ld-path` và giới hạn ground truth (`DE-06`).
+- [../../DEAD_ENDS.md](../../DEAD_ENDS.md): bẫy WSL Clang `--ld-path` và giới hạn ground truth (`DE-06`).
 - [../project/CONTEXT.md](../project/CONTEXT.md): evaluator được benchmark gọi.
 - [../research/CONTEXT.md](../research/CONTEXT.md): validation artifacts và diễn giải.
-- [../workspace/CONTEXT.md](../workspace/CONTEXT.md): dependency/migration/packaging.

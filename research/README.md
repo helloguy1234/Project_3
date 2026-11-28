@@ -13,12 +13,9 @@ Thư mục `research/` sở hữu hồ sơ nghiên cứu dành cho con người:
 research/
 ├── layout.json            <-- Manifest cấu trúc, vai trò, packaging và legacy aliases
 ├── README.md              <-- Tài liệu này
-├── CONTEXT.md             <-- Ngữ cảnh bền vững tổng thể miền research
-├── WORKLOG.md             <-- Nhật ký lịch sử các mốc nghiên cứu (append-only)
 ├── reports/               <-- 2 dự án LaTeX cô lập (DoAn_Report/ và template/)
 │   ├── DoAn_Report/       <-- Luận văn chính thức (106 trang DoAn.pdf, 6 chương)
 │   ├── template/          <-- Mẫu chuẩn SOICT nguyên bản
-│   ├── CONTEXT.md         <-- Ngữ cảnh riêng cho scope báo cáo
 │   └── README.md          <-- Hướng dẫn biên dịch và quy chuẩn báo cáo
 ├── evidence/              <-- Bằng chứng sống phục vụ đối soát kỹ thuật
 │   ├── source-audits/     <-- Audit Ghidra/legacy/prior-art, inputs.json, input_1..4
@@ -49,7 +46,7 @@ Khi tham chiếu và diễn giải số liệu trong `research/`:
 1. **Source fact:** Được mã nguồn xác nhận trực tiếp (Ghidra 12.1.4 `JumpBasic`/`JumpBasic2` `jumptable.cc:1617`, `finite_set.py` tính toán số học chính xác trong ngưỡng $K=8$).
 2. **Experiment fact:** Quan sát thấy qua thực nghiệm tái lập (Ghidra baseline phục hồi 2/3 trên `T3_nested`, prototype phục hồi 3/3; 10/10 project tests và 35/35 benchmark tests pass).
 3. **Inference:** Suy luận kỹ thuật có căn cứ (BPA-Lite đóng vai trò complementary fallback pass khi decompiler trượt `jmodel == null`).
-4. **Hypothesis:** Giả thuyết cần khảo sát thực nghiệm (tần suất xuất hiện ngoài mã nguồn C thực tế của các mẫu gãy, tỷ lệ tail-call — xem [notes/architecture/corpus-survey-and-cleanup-plan.md](notes/architecture/corpus-survey-and-cleanup-plan.md)).
+4. **Hypothesis:** Giả thuyết cần khảo sát thực nghiệm (tần suất xuất hiện ngoài mã nguồn C thực tế của các mẫu gãy, tỷ lệ tail-call — xem Phần 4 trong [notes/architecture/project-synthesis.md](notes/architecture/project-synthesis.md)).
 
 ---
 

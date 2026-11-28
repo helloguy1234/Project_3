@@ -22,8 +22,6 @@
     ],
     "include_files": [
       "research/README.md",
-      "research/CONTEXT.md",
-      "research/WORKLOG.md",
       "research/layout.json"
     ]
   },

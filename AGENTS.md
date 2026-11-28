@@ -39,7 +39,7 @@ The repository must carry enough durable Markdown state that a **new session can
 | `DEAD_ENDS.md` | Verified traps, rejected approaches & forbidden regressions | `<= 150` lines; `Last updated: YYYY-MM-DD`; check before proposing changes |
 | `README.md` | Stable human-facing usage and architecture documentation | Keep aligned with verified implementation |
 
-Full Markdown templates and recommended directory layout live in [context-templates.md](.agent/skills/project-context-analysis/references/context-templates.md). Do not duplicate large templates in `AGENTS.md`, and do not create context files in trivial subdirectories without substantial independent state.
+Full Markdown templates and recommended directory layout live in [context-templates.md](.agents/skills/project-context-analysis/references/context-templates.md). Do not duplicate large templates in `AGENTS.md`, and do not create context files in trivial subdirectories without substantial independent state. All dynamic memory files (`CONTEXT.md`, `WORKLOG.md`, `TASK.md`, `DEAD_ENDS.md`, `CHAT_CONTEXT.md`) live under `.agents/memory/` and `.agents/memory/domains/<scope>/` — **never** create `CONTEXT.md`, `WORKLOG.md`, `TASK.md`, or `DEAD_ENDS.md` at the repository root or inside code/doc directories.
 
 ### Precedence and hierarchy
 
@@ -56,16 +56,16 @@ For **technical truth**, source code, tests, benchmark artifacts, and primary ev
 
 Load context selectively from broad to narrow — never read every `CONTEXT.md`/`TASK.md`/`WORKLOG.md` across unrelated scopes:
 
-1. Read root [AGENTS.md](AGENTS.md), [CONTEXT.md](CONTEXT.md), and [DEAD_ENDS.md](DEAD_ENDS.md).
+1. Read root [AGENTS.md](AGENTS.md), [.agents/memory/CONTEXT.md](.agents/memory/CONTEXT.md), and [.agents/memory/DEAD_ENDS.md](.agents/memory/DEAD_ENDS.md).
 2. Identify touched scope(s) from the root Directory Context Map & Active Work Index.
 3. Read only the relevant `CONTEXT.md` chain down to the target scope and its authoritative `TASK.md` (if any).
 4. Read `WORKLOG.md` only if `TASK.md` points to prior history, a task resumes after a long pause, provenance is needed, state is ambiguous, or the user asks.
-5. Verify disk/Git/test reality (see [project-context-analysis](.agent/skills/project-context-analysis/SKILL.md)).
+5. Verify disk/Git/test reality (see [project-context-analysis](.agents/skills/project-context-analysis/SKILL.md)).
 6. Resume from `Current working point` and `Exact next actions`. Do not ask the user to repeat state clearly documented in repo context unless contradicted by evidence.
 
 ### Task lifecycle and cross-scope synchronization
 
-- **Authoritative task rule:** A task touching multiple scopes has **one authoritative `TASK.md`**; related scopes only point to it under `## Active work` (no divergent copies). Use `<scope>/tasks/T-YYYYMMDD-NN.md` only when real concurrent long-lived tasks exist in one scope.
+- **Authoritative task rule:** A task touching multiple scopes has **one authoritative `TASK.md`**; related scopes only point to it under `## Active work` (no divergent copies). Use `.agents/memory/domains/<scope>/tasks/T-YYYYMMDD-NN.md` only when real concurrent long-lived tasks exist in one scope.
 - **Task IDs & statuses:** `T-YYYYMMDD-NN`; `PLANNED | IN_PROGRESS | PAUSED | BLOCKED | DONE | CANCELLED`.
 - **Start / Checkpoint / Pause:** Assign ID, set `IN_PROGRESS`, record acceptance criteria and exact next actions; update `TASK.md` at meaningful checkpoints; before pausing/blocking, set `PAUSED`/`BLOCKED` with exact blocker and resume condition, sync `Active work` pointers, and append `WORKLOG.md`.
 - **Completion & Reuse:** Validate first -> set `TASK.md` `DONE` -> append `WORKLOG.md` -> promote durable facts into `CONTEXT.md` -> update parent/root pointers (`Active work` / `Active work index`) -> never overwrite an old `TASK.md` before persisting its final state into `WORKLOG.md` and `CONTEXT.md`.
@@ -102,11 +102,14 @@ Never alter verified ground truth simply to make a benchmark pass.
 
 ## Workspace ownership and dependency boundaries
 
-Four ownership domains:
+Workspace ownership domains:
 - `project/` — thesis implementation (`finite_set.py`, `RV32IBPARecoveryPlugin.java`, unit tests)
 - `benchmark/` — evaluation infrastructure (runner, CLI/UI, testcases, adapters, run storage)
-- `research/` — analysis, primary evidence, validation reports, LaTeX thesis (`DoAn_Report/`)
-- `workspace/` — maintenance utilities, migration provenance, legacy audit, local tooling support
+- `docs/` — static, finalized project documentation (architecture, plans, guides)
+- `research/` — analysis, primary evidence, validation reports, LaTeX thesis (`reports/DoAn_Report/`)
+- `.agents/` — single source of truth for AI harness (`skills/`, `plugins/`, `memory/` and `memory/domains/`)
+- `scripts/` — active maintenance utilities (`package_benchmark.py`, `check_research_layout.py`, `verify_workspace.py`)
+- `archive/` — historical evidence & legacy records (`legacy-runs/`, `legacy-output/`, `legacy-workspace/`, `migration-records/`)
 
 **Dependency direction:**
 - **Allowed:** `benchmark -> project`, `benchmark -> external tools`, `research -> exported benchmark results`, `project -> required external APIs/libraries`.
@@ -140,11 +143,11 @@ Classify ambiguous files by actual responsibility (`PROJECT`, `BENCHMARK`, `RESE
 
 ## Workflow and skill coordination
 
-1. **Session bootstrap (read path):** Follow [project-context-analysis](.agent/skills/project-context-analysis/SKILL.md) to traverse `AGENTS.md` -> `CONTEXT.md` -> `DEAD_ENDS.md` -> scoped context/task and run deterministic checks.
+1. **Session bootstrap (read path):** Follow [project-context-analysis](.agents/skills/project-context-analysis/SKILL.md) to traverse `AGENTS.md` -> `.agents/memory/CONTEXT.md` -> `.agents/memory/DEAD_ENDS.md` -> scoped context/task and run deterministic checks.
 2. **Code & planning discipline:** Use global `superpowers` skills (`brainstorming`, `writing-plans`, `executing-plans`, `verification-before-completion`) for non-trivial code/architecture work. Pause for user approval on plans before editing source when required.
-3. **Session handoff (write path):** At task completion, pause, before `/compact`, or after state-changing commits, follow [session-handoff](.agent/skills/session-handoff/SKILL.md) to verify Git/test reality, update `CONTEXT.md` / `TASK.md` / `WORKLOG.md` / `DEAD_ENDS.md`, and run the context linter:
+3. **Session handoff (write path):** At task completion, pause, before `/compact`, or after state-changing commits, follow [session-handoff](.agents/skills/session-handoff/SKILL.md) to verify Git/test reality, update `.agents/memory/{CONTEXT,TASK,WORKLOG,DEAD_ENDS}.md` (and `.agents/memory/domains/`), and run the context linter:
    ```powershell
-   python D:\BT\Project_3\.agent\skills\project-context-analysis\scripts\check_context_md.py
+   python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py
    ```
    (Do not read `check_context_md.py` source into context unless debugging the linter itself.)
 4. **Architecture explanations:** Ground diagrams/explanations directly in inspected files (`[path](file:///...)`), symbol names, P-code opcodes, and RV32I addresses; never invent symbols.

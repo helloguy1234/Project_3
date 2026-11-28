@@ -4,7 +4,7 @@ import hashlib
 import json
 import sys
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.stdout.reconfigure(encoding='utf-8')
 
 def sha(path):
@@ -13,7 +13,7 @@ def sha(path):
 
 def current(relative):
     old = str(relative).replace('\\', '/')
-    ownership = json.loads((ROOT / 'workspace/ownership-migration.json').read_text(encoding='utf-8'))
+    ownership = json.loads((ROOT / 'archive/legacy-workspace/ownership-migration.json').read_text(encoding='utf-8'))
     for move in sorted(ownership['moves'], key=lambda x: len(x['old']), reverse=True):
         if old == move['old'] or old.startswith(move['old'] + '/'):
             return ROOT / move['new'] / old[len(move['old']):].lstrip('/')
@@ -71,7 +71,7 @@ def historical_audit():
             'template_files_unchanged': len(template_manifest), 'chapter1_unchanged': True}
 
 def main():
-    ownership = json.loads((ROOT / 'workspace/ownership-migration.json').read_text(encoding='utf-8'))
+    ownership = json.loads((ROOT / 'archive/legacy-workspace/ownership-migration.json').read_text(encoding='utf-8'))
     if not ownership['complete']:
         raise ValueError('Ownership migration is incomplete')
     checked = 0
@@ -82,7 +82,7 @@ def main():
             text = relative.as_posix()
             if '__pycache__' in relative.parts:
                 continue
-            intentional = (text.startswith(('benchmark/harness/', 'benchmark/tests/', 'workspace/maintenance/'))
+            intentional = (text.startswith(('benchmark/harness/', 'benchmark/tests/', 'workspace/maintenance/', 'scripts/'))
                            or text in {'benchmark/__init__.py', 'benchmark/ghidra_scripts/DumpRecovery.java',
                                        'workspace/legacy-tools/Run-Audit.ps1'})
             path = ROOT / relative

@@ -113,7 +113,7 @@ replay and Ghidra analysis semantics intact.
 compiler-driver/Ghidra runs passed, and their binaries were checked by the
 independent RV32I byte oracle. This is not a C optimizer corpus or evidence
 that nested merges are prevalent in compiler-generated code. Full evidence:
-`../research/validation/wsl-toolchain/`.
+`../research/evidence/evaluations/wsl-toolchain/`.
 
 ## Testcases
 
@@ -235,13 +235,13 @@ recall=null for unknown truth, and F1=2TP/(2TP+FP+FN) when the denominator exist
 ```powershell
 python -m unittest discover -s project/tests -v
 python -m unittest discover -s benchmark/tests -v
-python workspace/maintenance/verify_workspace.py
+python scripts/verify_workspace.py
 python scripts/package_benchmark.py
 ```
 
 Core unit/integration tests do not need Ghidra; Streamlit AppTest tests are
 skipped if the optional dependency is absent. Real-tool smoke measurements and
-before/after comparisons are recorded in `../research/validation/benchmark-manager-v1.1/`.
+before/after comparisons are recorded in `../research/archive/validation-snapshots/benchmark-manager-v1.1/`.
 The preservation checker requires the full workspace, including historical
 files omitted from the minimal reproduction ZIP; run replay/tests in that ZIP.
 `scripts/benchmark.py`, old `src/riscv_recovery` imports and the `benchmarks`

@@ -28,9 +28,9 @@ Keep the workflow proportional:
 
 ## Start or Adopt a Project
 
-1. Read the repository rules and durable context ([AGENTS.md](../../../AGENTS.md), [CONTEXT.md](../../../CONTEXT.md), [DEAD_ENDS.md](../../../DEAD_ENDS.md)).
+1. Read the repository rules and durable context ([AGENTS.md](../../../AGENTS.md), [CONTEXT.md](../../memory/CONTEXT.md), [DEAD_ENDS.md](../../memory/DEAD_ENDS.md)).
 2. Discover the actual stack, architecture, commands, deployment model, and risks via [project-context-analysis](../project-context-analysis/SKILL.md).
-3. Record durable cross-session scope facts in the relevant `CONTEXT.md` and active task state in the authoritative `TASK.md` using [context-templates.md](../project-context-analysis/references/context-templates.md).
+3. Record durable cross-session scope facts in the relevant `.agents/memory/domains/<scope>/CONTEXT.md` and active task state in the authoritative `.agents/memory/TASK.md` using [context-templates.md](../project-context-analysis/references/context-templates.md).
 4. Use a separate branch or worktree when parallel sessions could conflict, following the repository's own Git policy.
 
 ## Execute
@@ -51,7 +51,7 @@ Keep the workflow proportional:
 
 - Use only when dedicated behavioral verification adds value.
 - Test the requested change and important regressions.
-- Report reproducible findings and verify fixes; record recurring traps in [DEAD_ENDS.md](../../../DEAD_ENDS.md).
+- Report reproducible findings and verify fixes; record recurring traps in [DEAD_ENDS.md](../../memory/DEAD_ENDS.md).
 
 ## Brainstorms
 
@@ -62,11 +62,11 @@ For product or architecture decisions that benefit from competing perspectives, 
 Before ending a long or interrupted session, follow [session-handoff](../session-handoff/SKILL.md):
 
 1. Verify disk/Git reality and run relevant tests.
-2. Update authoritative [TASK.md](../../../TASK.md), append to `WORKLOG.md`, promote durable state to `CONTEXT.md`, and log rejected paths in [DEAD_ENDS.md](../../../DEAD_ENDS.md).
-3. Run `python D:\BT\Project_3\.agent\skills\project-context-analysis\scripts\check_context_md.py` and leave a cold-start prompt such as:
+2. Update authoritative [TASK.md](../../memory/TASK.md), append to `WORKLOG.md`, promote durable state to `CONTEXT.md`, and log rejected paths in [DEAD_ENDS.md](../../memory/DEAD_ENDS.md).
+3. Run `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` and leave a cold-start prompt such as:
 
 ```text
-Read AGENTS.md, CONTEXT.md, DEAD_ENDS.md, and the relevant scoped CONTEXT.md / TASK.md.
+Read AGENTS.md, .agents/memory/CONTEXT.md, .agents/memory/DEAD_ENDS.md, and the relevant scoped CONTEXT.md / TASK.md.
 Verify git status and baseline tests, then continue from Exact next actions.
 ```
 

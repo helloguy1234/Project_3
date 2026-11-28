@@ -1,11 +1,11 @@
 # Context — research/
 
-Last updated: 2026-11-24
-Parent context: [../CONTEXT.md](../CONTEXT.md)
+Last updated: 2026-11-28
+Parent context: [../../CONTEXT.md](../../CONTEXT.md)
 
 ## Scope responsibility
 
-Sở hữu hồ sơ nghiên cứu dành cho con người: dự án báo cáo luận văn LaTeX, bằng chứng kỹ thuật sống, tài liệu ghi chú phân tích theo chủ đề, tài liệu tham khảo gốc và kho lưu trữ lịch sử. Toàn bộ cấu trúc được định tuyến qua [layout.json](layout.json).
+Sở hữu hồ sơ nghiên cứu dành cho con người: dự án báo cáo luận văn LaTeX, bằng chứng kỹ thuật sống, tài liệu ghi chú phân tích theo chủ đề, tài liệu tham khảo gốc và kho lưu trữ lịch sử. Toàn bộ cấu trúc được định tuyến qua [layout.json](../../../../research/layout.json).
 
 ## Out of scope
 
@@ -18,7 +18,7 @@ Sở hữu hồ sơ nghiên cứu dành cho con người: dự án báo cáo lu�
 - Đã tái cấu trúc toàn diện thư mục `research/` sang kiến trúc 5 nhánh thích ứng (`reports/`, `evidence/`, `notes/`, `references/`, `archive/`).
 - `reports/` cô lập hoàn toàn hai project LaTeX: `reports/DoAn_Report/` là luận văn tốt nghiệp chính thức (**106 trang** `DoAn.pdf`, 0 lỗi `latexmk`, hoàn thiện cả 6 chương); `reports/template/` giữ nguyên bản mẫu chuẩn SOICT. Ngữ cảnh riêng cho scope báo cáo nằm tại [reports/CONTEXT.md](reports/CONTEXT.md).
 - `evidence/` lưu trữ bằng chứng sống: `evidence/source-audits/` (audit Ghidra 12.0.4/12.1.4, legacy, prior-art, inputs.json, input_1..4); `evidence/evaluations/` (baseline results, microbench oracle, wsl-toolchain, bảng điểm, và bằng chứng khảo sát corpus `corpus-survey/pilot-b1/` + `corpus-survey/full-v1/`). **Lưu ý dọn dẹp tồn đọng:** 2 bảng điểm `BANG_DIEM_*` vẫn giữ số liệu thô kèm cảnh báo trạng thái đồng bộ văn phong sau khi chốt quyết định Hướng A/B từ khảo sát corpus RV32I (`DE-09`, `DE-10`).
-- `notes/` tổ chức ghi chú đơn chủ đề sạch: [notes/architecture/project-synthesis.md](notes/architecture/project-synthesis.md) (tổng hợp mắt xích Ghidra, lý thuyết, giải phẫu code và ma trận 8 tổ hợp); [notes/architecture/corpus-survey-and-cleanup-plan.md](notes/architecture/corpus-survey-and-cleanup-plan.md) (kế hoạch khảo sát thực nghiệm corpus RV32I); [notes/theory/block-memory-and-bpa.md](notes/theory/block-memory-and-bpa.md); [notes/theory/jump-table-and-sja-notes.md](notes/theory/jump-table-and-sja-notes.md); và [notes/defense/](notes/defense/) (2 báo cáo phản biện Viva Voce Theme 1 & Theme 2 ngày `2026-11-15`).
+- `notes/` tổ chức ghi chú đơn chủ đề sạch: [notes/architecture/project-synthesis.md](../../../../research/notes/architecture/project-synthesis.md) (tổng hợp mắt xích Ghidra, lý thuyết, giải phẫu code, ma trận 8 tổ hợp, kế hoạch khảo sát corpus RV32I và ngã rẽ Hướng A/B); [notes/theory/block-memory-and-bpa.md](../../../../research/notes/theory/block-memory-and-bpa.md); [notes/theory/jump-table-and-sja-notes.md](../../../../research/notes/theory/jump-table-and-sja-notes.md); và [notes/defense/](../../../../research/notes/defense/) (2 báo cáo phản biện Viva Voce Theme 1 & Theme 2 ngày `2026-11-15`).
 - `references/` lưu trữ tài liệu gốc: `references/papers/` (gồm `BPA_NDSS21.pdf` được trích dẫn trực tiếp và 2 bài báo tham khảo nền); `references/surveys-and-specs/` (4 tệp DOCX khảo sát đầu vào); `references/writing-guides/` (2 tệp DOCX hướng dẫn viết luận SoICT).
 - `archive/` lưu trữ lịch sử có Git theo dõi: `archive/from-old-project/` (tài liệu mang sang từ repo cũ); `archive/superseded-notes/` (bản nháp cũ `mô.txt`, `Jump Table...`, handoff cũ và dự thảo luận văn 2026-10); `archive/validation-snapshots/` (các snapshot nghiệm thu 18/10 và 21/10).
 
@@ -42,29 +42,30 @@ Khi viết báo cáo, phân biệt `Source fact`, `Experiment fact`, `Inference`
 - **Experiment fact:** Trên fixture `T3_nested`, Ghidra Baseline 12.1.4 thu hồi 2/3 đích còn prototype và plugin phục hồi trọn vẹn 3/3 đích (`0x10060`, `0x10080`, `0x100a0`).
 - **Experiment fact:** Toàn bộ 83/83 tests của hệ thống (10/10 project tests, 35/35 legacy benchmark tests và 38/38 `test_corpus_survey.py` tests) đạt trạng thái pass.
 - **Experiment fact:** Trên `corpus-survey-full-v1` (`9` repo, `324` ELF, `9,896` site corpus, `0` rò rỉ), tập nội hàm sau khi tách Lớp `7` (`7,396`) và `6b_tailcall` (`218`) gồm `2,282` site (`640` Ghidra chưa sạch). Lớp `0+1` chiếm `204/640` (`31.87%` micro; `46.31%` macro theo repo; `59.07%` ở non-PIC), Lớp `2a` (`T3_nested`) là `0/9,896`, và `168/204` ca lỗi Lớp `0+1` thiếu đồ thị High P-code (`0/640` ca `finite_set` phục hồi hoàn chỉnh).
-- **Inference:** Có một khoảng trống phục hồi cục bộ cụ thể trên `switch` Lớp `0+1`, nhưng nâng cấp Hướng A chỉ trên High P-code chạm tối đa `34/640` ca `REFUSED` nếu chưa kèm thu hồi từ raw P-code / disassemble cho `168` ca thiếu `HighFunction`. Chi tiết ma trận Hướng A vs Hướng B xem tại [SURVEY_REPORT.md](evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md).
+- **Inference:** Có một khoảng trống phục hồi cục bộ cụ thể trên `switch` Lớp `0+1`, nhưng nâng cấp Hướng A chỉ trên High P-code chạm tối đa `34/640` ca `REFUSED` nếu chưa kèm thu hồi từ raw P-code / disassemble cho `168` ca thiếu `HighFunction`. Chi tiết ma trận Hướng A vs Hướng B xem tại [SURVEY_REPORT.md](../../../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md).
 
 ## Important files / evidence / entry points
 
-- [layout.json](layout.json)
-- [README.md](README.md)
-- [notes/architecture/project-synthesis.md](notes/architecture/project-synthesis.md)
-- [notes/architecture/corpus-survey-and-cleanup-plan.md](notes/architecture/corpus-survey-and-cleanup-plan.md)
-- [notes/defense/defense_audit_theme1_testing_report.md](notes/defense/defense_audit_theme1_testing_report.md)
-- [notes/defense/defense_audit_theme2_design_report.md](notes/defense/defense_audit_theme2_design_report.md)
-- [reports/DoAn_Report/DoAn.pdf](reports/DoAn_Report/DoAn.pdf)
+- [layout.json](../../../../research/layout.json)
+- [README.md](../../../../research/README.md)
+- [notes/architecture/project-synthesis.md](../../../../research/notes/architecture/project-synthesis.md)
+- [notes/defense/defense_audit_theme1_testing_report.md](../../../../research/notes/defense/defense_audit_theme1_testing_report.md)
+- [notes/defense/defense_audit_theme2_design_report.md](../../../../research/notes/defense/defense_audit_theme2_design_report.md)
+- [reports/DoAn_Report/DoAn.pdf](../../../../research/reports/DoAn_Report/DoAn.pdf)
 - [reports/CONTEXT.md](reports/CONTEXT.md)
-- [evidence/README.md](evidence/README.md)
-- [evidence/evaluations/wsl-toolchain/README.md](evidence/evaluations/wsl-toolchain/README.md)
-- [evidence/evaluations/neat-cfr-validation.json](evidence/evaluations/neat-cfr-validation.json)
-- [evidence/evaluations/corpus-survey/pilot-b1/RESULTS_AND_FINDINGS.md](evidence/evaluations/corpus-survey/pilot-b1/RESULTS_AND_FINDINGS.md)
-- [evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
-- [references/README.md](references/README.md)
-- [archive/README.md](archive/README.md)
+- [evidence/README.md](../../../../research/evidence/README.md)
+- [evidence/evaluations/wsl-toolchain/README.md](../../../../research/evidence/evaluations/wsl-toolchain/README.md)
+- [evidence/evaluations/neat-cfr-validation.json](../../../../research/evidence/evaluations/neat-cfr-validation.json)
+- [evidence/evaluations/corpus-survey/pilot-b1/RESULTS_AND_FINDINGS.md](../../../../research/evidence/evaluations/corpus-survey/pilot-b1/RESULTS_AND_FINDINGS.md)
+- [evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../../../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
+- [references/README.md](../../../../research/references/README.md)
+- [archive/README.md](../../../../research/archive/README.md)
 
 ## Active work
 
-- None.
+- Task ID: T-20261128-01
+- Status: PLANNED
+- Authoritative task context: [../../TASK.md](../../TASK.md) (chốt Hướng A tại S4; cập nhật luận văn `DoAn_Report/` và `BANG_DIEM_*` tại mốc M5 sau khi có kết quả hậu kiểm corpus)
 
 ## Child scopes
 
@@ -74,7 +75,6 @@ Khi viết báo cáo, phân biệt `Source fact`, `Experiment fact`, `Inference`
 
 ## Related scopes
 
-- [../DEAD_ENDS.md](../DEAD_ENDS.md): Hướng tiếp cận và trích dẫn bị bác bỏ (`DE-01`, `DE-02`, `DE-09`, `DE-10`).
+- [../../DEAD_ENDS.md](../../DEAD_ENDS.md): Hướng tiếp cận và trích dẫn bị bác bỏ (`DE-01`, `DE-02`, `DE-09`, `DE-10`).
 - [../project/CONTEXT.md](../project/CONTEXT.md): Artifact được diễn giải.
 - [../benchmark/CONTEXT.md](../benchmark/CONTEXT.md): Nguồn run/result mới.
-- [../workspace/CONTEXT.md](../workspace/CONTEXT.md): Preservation và migration provenance.

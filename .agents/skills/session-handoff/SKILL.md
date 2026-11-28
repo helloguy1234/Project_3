@@ -58,16 +58,16 @@ Trước khi chạy linter, kiểm tra thủ công các điểm dễ lệch:
 1. Chạy script kiểm tra tự động (bắt buộc Exit Code `0`):
 
 ```powershell
-python D:\BT\Project_3\.agent\skills\project-context-analysis\scripts\check_context_md.py
+python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py
 ```
 
 *(Không đọc mã nguồn `check_context_md.py` vào context trừ khi đang debug chính script này.)*
 
-2. Lưu ý: `.codex/skills/` trên repo này là junction tới `.agent/skills/`, nên sửa `.agent/skills/` sẽ tự đồng bộ sang `.codex/skills/` (không chạy `Remove-Item`/`Copy-Item` đè qua lại).
+2. Lưu ý: `.codex/skills/` trên repo này là các junction tới `.agents/skills/`, nên sửa `.agents/skills/` sẽ tự đồng bộ sang `.codex/skills/` (không chạy `Remove-Item`/`Copy-Item` đè qua lại).
 3. Kết thúc bằng một gợi ý khởi động lại (cold-start prompt) ngắn 3 dòng cho phiên sau, ví dụ:
 
 ```text
-Đọc AGENTS.md, CONTEXT.md và DEAD_ENDS.md ở root, sau đó đọc <scoped CONTEXT.md> và <authoritative TASK.md>.
+Đọc AGENTS.md, .agents/memory/CONTEXT.md và .agents/memory/DEAD_ENDS.md, sau đó đọc <scoped CONTEXT.md> và <authoritative TASK.md>.
 Chạy git status -sb và các test liên quan để xác minh nền hiện tại.
 Tiếp tục từ Exact next actions mục 1 trong <authoritative TASK.md>.
 ```

@@ -8,7 +8,7 @@ import json
 import sys
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.stdout.reconfigure(encoding='utf-8')
 
 def main():
@@ -32,9 +32,10 @@ def main():
     if not research_roots:
         research_roots = ['research/reports', 'research/evidence', 'research/notes', 'research/references', 'research/archive']
 
-    roots = ['benchmark', 'project', 'scripts', 'src', 'benchmarks', 'tests', 'workspace/maintenance'] + research_roots
-    candidates = {'README.md', 'AGENTS.md', '.gitignore', 'migration-plan.md',
-                  'CHAT_CONTEXT.md', 'project_tree.txt', 'workspace/README.md', 'workspace/ownership-migration.json'}
+    roots = ['benchmark', 'project', 'scripts', 'docs'] + research_roots
+    candidates = {'README.md', 'AGENTS.md', '.gitignore', 'archive/migration-records/migration-plan.md',
+                  '.agents/memory/CHAT_CONTEXT.md', '.agents/memory/CONTEXT.md', '.agents/memory/DEAD_ENDS.md',
+                  'archive/legacy-workspace/README.md', 'archive/legacy-workspace/ownership-migration.json'}
     files = ({ROOT / name for name in candidates if (ROOT / name).is_file()} | {f for f in research_files if f.is_file()})
     for folder in roots:
         for path in (ROOT / folder).rglob('*'):

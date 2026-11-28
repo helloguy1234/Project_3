@@ -32,9 +32,10 @@ research/                 Hồ sơ nghiên cứu (5 nhánh: reports, evidence, n
   notes/                  Tài liệu ghi chú phân tích theo chủ đề (architecture, theory, defense)
   references/             Tài liệu gốc (papers, surveys-and-specs, writing-guides)
   archive/                Lưu trữ lịch sử, đồ project cũ và snapshot di chuyển
-workspace/                Bảo trì, mapping migration, audit sản phẩm cũ
+.agents/                  Hệ sinh thái AI (skills, plugins, memory tập trung)
+scripts/                  Tiện ích bảo trì (đóng gói, kiểm tra layout)
 .local/                   Ghidra/dependency cục bộ; không phải mã đồ án
-archive/, runs/, output/  Archive, run và báo cáo lịch sử được giữ tại chỗ
+archive/                  Archive, legacy runs/output/workspace và biên bản migration
 ```
 
 Hướng phụ thuộc: `benchmark -> project`, `benchmark -> external tools`.
@@ -83,19 +84,19 @@ làm run thành `PARTIAL`. Không tính từ chối như một tập đích rỗ
 
 Tài liệu, ngữ cảnh và kiểm tra:
 
-- [Ngữ cảnh dự án (CONTEXT.md)](CONTEXT.md) và [Ngõ cụt cần tránh (DEAD_ENDS.md)](DEAD_ENDS.md).
+- [Ngữ cảnh dự án (CONTEXT.md)](.agents/memory/CONTEXT.md) và [Ngõ cụt cần tránh (DEAD_ENDS.md)](.agents/memory/DEAD_ENDS.md).
 - [Artifact và cách dùng evaluator](project/README.md).
 - [Benchmark: CLI, GUI, schema testcase, cấu hình, kết quả và lỗi](benchmark/README.md).
 - [Hồ sơ nghiên cứu và báo cáo](research/README.md).
-- [Kế hoạch, phân loại và mapping migration](migration-plan.md).
+- [Kế hoạch, phân loại và mapping migration](archive/migration-records/migration-plan.md).
 - [Báo cáo nghiệm thu và giới hạn xác minh](research/archive/validation-snapshots/benchmark-manager-v1.1/README.md).
 - [Tích hợp NEAT/SUNBench25](benchmark/integrations/neat/README.md).
 
 ```powershell
 python -m unittest discover -s project/tests -v
 python -m unittest discover -s benchmark/tests -v
-python D:\BT\Project_3\.agent\skills\project-context-analysis\scripts\check_context_md.py
-python workspace/maintenance/package_benchmark.py
+python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py
+python scripts/package_benchmark.py
 ```
 
 Toàn bộ tài liệu, template và báo cáo luận văn chính thức nằm tại `research/reports/`.

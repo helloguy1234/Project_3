@@ -206,28 +206,29 @@ Last updated: YYYY-MM-DD
 
 ```text
 /
-├── AGENTS.md                 # Operating rules & invariants (<= 20 KB)
-├── CONTEXT.md                # Root project snapshot & scope map
-├── TASK.md                   # Root active/recent task handoff (<= 150 lines)
-├── WORKLOG.md                # Chronological append-only log
-├── DEAD_ENDS.md              # Verified traps & rejected approaches (<= 150 lines)
-│
-├── project/
-│   ├── CONTEXT.md
-│   └── WORKLOG.md
-├── benchmark/
-│   ├── CONTEXT.md
-│   └── WORKLOG.md
-├── research/
-│   ├── CONTEXT.md
-│   ├── WORKLOG.md
-│   └── docs/DoAn_Report/
-│       ├── CONTEXT.md
-│       ├── TASK.md
-│       └── WORKLOG.md
-└── workspace/
-    ├── CONTEXT.md
-    └── WORKLOG.md
+├── AGENTS.md                                      # Operating rules & invariants (<= 20 KB)
+└── .agents/
+    ├── skills/                                    # Shared agent skills
+    ├── plugins/                                   # Agent plugins
+    └── memory/
+        ├── CONTEXT.md                             # Root project snapshot & scope map
+        ├── CHAT_CONTEXT.md                        # Historical handoff snapshot
+        ├── TASK.md                                # Root active/recent task handoff (<= 150 lines)
+        ├── WORKLOG.md                             # Chronological append-only log
+        ├── DEAD_ENDS.md                           # Verified traps & rejected approaches (<= 150 lines)
+        └── domains/
+            ├── project/
+            │   ├── CONTEXT.md
+            │   └── WORKLOG.md
+            ├── benchmark/
+            │   ├── CONTEXT.md
+            │   └── WORKLOG.md
+            └── research/
+                ├── CONTEXT.md
+                ├── WORKLOG.md
+                └── reports/
+                    ├── CONTEXT.md
+                    └── WORKLOG.md
 ```
 
-Chỉ tạo thêm `CONTEXT.md` hoặc `TASK.md` con khi một thư mục thực sự có công việc dài hạn độc lập; không tạo tràn lan ở mọi thư mục nhỏ.
+Chỉ tạo thêm `CONTEXT.md` hoặc `TASK.md` con khi một thư mục thực sự có công việc dài hạn độc lập; không tạo tràn lan ở mọi thư mục nhỏ hay bên trong thư mục code.

@@ -59,4 +59,4 @@ pdflatex -interaction=nonstopmode -halt-on-error -no-shell-escape DoAn.tex
 
 - Toàn bộ **6 chương** đã hoàn thiện nội dung, biên dịch thành công ra tệp `DoAn.pdf` (106 trang).
 - Đã giải quyết `CRIT-02` (xóa toàn bộ placeholder mẫu `[...]`, `<...>`, cập nhật tóm tắt và lời cảm ơn) và `INFO-01` (đồng bộ mô tả plugin `GhidraScript` độc lập).
-- Ngữ cảnh quản lý và lịch sử biên soạn: xem [../CONTEXT.md](../CONTEXT.md) và [../WORKLOG.md](../WORKLOG.md).
+- Ngữ cảnh quản lý và lịch sử biên soạn: xem [CONTEXT.md](../../../.agents/memory/domains/research/reports/CONTEXT.md) và [WORKLOG.md](../../../.agents/memory/domains/research/reports/WORKLOG.md).

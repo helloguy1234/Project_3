@@ -1,6 +1,6 @@
 # Context — research/reports/
 
-Last updated: 2026-11-22
+Last updated: 2026-11-25
 Parent context: [../CONTEXT.md](../CONTEXT.md)
 
 ## Scope responsibility
@@ -19,7 +19,7 @@ Sở hữu hai project LaTeX của đề tài: `DoAn_Report/` (luận văn chín
 - Toàn bộ **6 chương** (`DoAn_Report/Chuong/1_Gioi_thieu.tex` .. `DoAn_Report/Chuong/6_Ket_luan.tex`) đã hoàn thiện, xóa sạch toàn bộ ghi chú `% TODO:` và rác template cũ.
 - Đã hoàn tất khắc phục `CRIT-02` (commit `1fd91d5`): loại bỏ placeholder mẫu, cập nhật lời cảm ơn và bản tóm tắt học thuật tiếng Việt/tiếng Anh tại `Chuong/0_3_Tom_tat_noi_dung.tex`, `Chuong/0_4_Tom_tat_noi_dung_English.tex`. *(Lưu ý: các trường tác giả/GVHD trên bìa `DoAn.tex`/`Bia.tex` sẽ được cập nhật chính thức trước ngày nộp bảo vệ).*
 - Đã đồng bộ `INFO-01` (commit `b6b5b25`) trong Chương 4 và Chương 6: mô tả chính xác `RV32IBPARecoveryPlugin` là standalone `GhidraScript` (GUI + `analyzeHeadless -postScript`), còn tích hợp `AutoAnalysisManager` (`AbstractAnalyzer`) là hướng phát triển do tranh chấp khóa `ProgramDB`.
-- Build sạch bằng `latexmk` + `pdflatex` + `biber` thành tệp [DoAn_Report/DoAn.pdf](DoAn_Report/DoAn.pdf) (**106 trang**, 0 lỗi, cập nhật ở commit `89f1428`).
+- Build sạch bằng `latexmk` + `pdflatex` + `biber` thành tệp [DoAn_Report/DoAn.pdf](../../../../../research/reports/DoAn_Report/DoAn.pdf) (**106 trang**, 0 lỗi, cập nhật ở commit `89f1428`).
 
 ## Architecture / important concepts
 
@@ -41,19 +41,19 @@ Luận văn được tổ chức theo chuỗi lập luận: vấn đề và ph�
 
 ## Important files / evidence / entry points
 
-- [DoAn_Report/DoAn.tex](DoAn_Report/DoAn.tex) & [DoAn_Report/DoAn.pdf](DoAn_Report/DoAn.pdf)
-- [DoAn_Report/Chuong/1_Gioi_thieu.tex](DoAn_Report/Chuong/1_Gioi_thieu.tex)
-- [DoAn_Report/Chuong/2_Khao_sat.tex](DoAn_Report/Chuong/2_Khao_sat.tex)
-- [DoAn_Report/Chuong/3_Cong_nghe.tex](DoAn_Report/Chuong/3_Cong_nghe.tex)
-- [DoAn_Report/Chuong/4_Ket_qua_thuc_nghiem.tex](DoAn_Report/Chuong/4_Ket_qua_thuc_nghiem.tex)
-- [DoAn_Report/Chuong/5_Giai_phap_dong_gop.tex](DoAn_Report/Chuong/5_Giai_phap_dong_gop.tex)
-- [DoAn_Report/Chuong/6_Ket_luan.tex](DoAn_Report/Chuong/6_Ket_luan.tex)
-- [DoAn_Report/Danh_sach_tai_lieu_tham_khao.bib](DoAn_Report/Danh_sach_tai_lieu_tham_khao.bib)
-- [DoAn_Report/README.md](DoAn_Report/README.md)
-- [template/DoAn.tex](template/DoAn.tex)
-- [../evidence/README.md](../evidence/README.md)
-- [../evidence/evaluations/wsl-toolchain/README.md](../evidence/evaluations/wsl-toolchain/README.md)
-- [../archive/superseded-notes/thesis-drafting-202610/CONTENT_BANK.md](../archive/superseded-notes/thesis-drafting-202610/CONTENT_BANK.md)
+- [DoAn_Report/DoAn.tex](../../../../../research/reports/DoAn_Report/DoAn.tex) & [DoAn_Report/DoAn.pdf](../../../../../research/reports/DoAn_Report/DoAn.pdf)
+- [DoAn_Report/Chuong/1_Gioi_thieu.tex](../../../../../research/reports/DoAn_Report/Chuong/1_Gioi_thieu.tex)
+- [DoAn_Report/Chuong/2_Khao_sat.tex](../../../../../research/reports/DoAn_Report/Chuong/2_Khao_sat.tex)
+- [DoAn_Report/Chuong/3_Cong_nghe.tex](../../../../../research/reports/DoAn_Report/Chuong/3_Cong_nghe.tex)
+- [DoAn_Report/Chuong/4_Ket_qua_thuc_nghiem.tex](../../../../../research/reports/DoAn_Report/Chuong/4_Ket_qua_thuc_nghiem.tex)
+- [DoAn_Report/Chuong/5_Giai_phap_dong_gop.tex](../../../../../research/reports/DoAn_Report/Chuong/5_Giai_phap_dong_gop.tex)
+- [DoAn_Report/Chuong/6_Ket_luan.tex](../../../../../research/reports/DoAn_Report/Chuong/6_Ket_luan.tex)
+- [DoAn_Report/Danh_sach_tai_lieu_tham_khao.bib](../../../../../research/reports/DoAn_Report/Danh_sach_tai_lieu_tham_khao.bib)
+- [DoAn_Report/README.md](../../../../../research/reports/DoAn_Report/README.md)
+- [template/DoAn.tex](../../../../../research/reports/template/DoAn.tex)
+- [../evidence/README.md](../../../../../research/evidence/README.md)
+- [../evidence/evaluations/wsl-toolchain/README.md](../../../../../research/evidence/evaluations/wsl-toolchain/README.md)
+- [../archive/superseded-notes/thesis-drafting-202610/CONTENT_BANK.md](../../../../../research/archive/superseded-notes/thesis-drafting-202610/CONTENT_BANK.md)
 
 ## Active work
 
@@ -70,4 +70,4 @@ Không tạo context riêng cho từng chương; task và context cấp project 
 - [../CONTEXT.md](../CONTEXT.md): research scope.
 - [../../benchmark/CONTEXT.md](../../benchmark/CONTEXT.md): benchmark facts/results.
 - [../../project/CONTEXT.md](../../project/CONTEXT.md): artifact scope and limitations.
-- [../../DEAD_ENDS.md](../../DEAD_ENDS.md): trích dẫn bị bác bỏ và bẫy quy trình.
+- [../../../DEAD_ENDS.md](../../../DEAD_ENDS.md): trích dẫn bị bác bỏ và bẫy quy trình.
