@@ -383,3 +383,88 @@ Kịch bản duy nhất còn lại để lọt 1 đích giả nội hàm là khi
 3. **Bẫy padding `0x00` ở block cuối `.rodata`:** Cả Lớp `0` (`anchor == table_base ∈ .rodata`) và Lớp `1` đều dừng sạch khi chạm chuỗi `0x00000000`, không lọt đích giả.
 4. **Mẫu lỗ trống & dịch âm kiểu `propagatemark` (`lgc.c`):** Với biểu thức `lw -20(a1)` không có `local_guard` và chứa các lỗ trống `== next_func_entry` ở giữa bảng, bộ giải không tràn lùi sang hàm trên (`freeobj`), bỏ qua (`SKIP`) các ô `next_func_entry`, thu hồi đủ các nhánh nội hàm phía sau lỗ trống, và dừng đúng trước hàm kế tiếp (`0` cạnh xuyên hàm).
 5. **Từ chối an toàn khi có đích xuyên hàm dưới `local_guard`:** Trả `REFUSED (CROSS_FUNCTION_TARGET)` thay vì ghi đè làm hỏng `fixupFunctionBody`.
+
+### 6.6. Diễn giải trực quan & Giải đáp 4 thắc mắc trọng tâm (Q&A thực chiến)
+
+Phần này lưu lại nguyên vẹn các ví dụ mã máy và sơ đồ bộ nhớ thực tế trên `full-v1` để tra cứu nhanh mà không cần đọc lại lịch sử thảo luận. *(Phần diễn giải cơ chế "cắm cọc — nhổ cọc — rây qua sàng" của BPA gốc xem tại [block-memory-and-bpa.md](../theory/block-memory-and-bpa.md#5-diễn-giải-trực-quan-cơ-chế-phân-block-vùng-nhớ-toàn-cục-của-bpa-kèm-qa)).*
+
+#### Q1: Ở Bức tường 1, `raw_graph` (hoặc Ghidra) đã có sẵn thông tin giới hạn 1 hàm chưa?
+**Chưa hề có.** Đây là bẫy "con gà — quả trứng" rất dễ mắc nếu không soi kỹ mã nguồn:
+- Bản thân `raw_graph` (hàm `extractRawBackwardGraph` tại [CorpusSurveyScan.java](../../../benchmark/ghidra_scripts/CorpusSurveyScan.java#L760-L1025)) chỉ là một lát cắt ngược dòng dữ liệu tối đa `256` lệnh quanh điểm nhảy (`{ program, site, alignment, root, nodes }`), không chứa địa chỉ đầu hay cuối hàm.
+- Không thể hỏi `func.getBody()` của Ghidra tại thời điểm đang giải bảng nhảy vì: (1) ở `162/204` ca lỗi (`79.4%`), vùng code đang mồ côi nên `func == null`; (2) ở `42/204` ca đã có `func != null`, Ghidra dựng `func.getBody()` bằng cách lần theo các cạnh nhảy đã biết từ đầu hàm — khi tắc ở `BRANCHIND`, toàn bộ các nhánh `case` bên dưới bị đứt lìa nên **`func.getBody()` bị cắt cụt ngay tại `BRANCHIND`**. Nếu kiểm tra `func.getBody().contains(target)` thì sẽ bác bỏ nhầm luôn các nhánh `case` thật!
+- **Cách gỡ:** Thay vì hỏi *"thân hàm hiện tại kết thúc ở đâu"*, ta hỏi *"hàm kế tiếp bắt đầu ở đâu"* bằng cách gom tất cả các `entryPoint` sẵn có cộng với mọi địa chỉ đích gọi hàm trực tiếp (`jal ra, addr`) trên `.text` để kẹp `site` giữa hai cọc:
+  ```text
+     [prev_func_entry]  <=  ...  site (lệnh switch)  ...  <  [next_func_entry]
+     ▲                                                        ▲
+     Đầu hàm hiện tại                                         Đầu hàm hàng xóm kế tiếp
+  ```
+
+#### Q2: Với bảng tương đối Lớp `0` (`đích = base + độ_lệch`), tại sao đọc trúng byte đệm `0x00` lại ra địa chỉ thuộc `.rodata` chứ không phải `.text`?
+Nếu trình biên dịch giữ `table_base` (ở `.rodata`) riêng và `base` (ở `.text`) riêng thì `base + 0` đúng là sẽ rơi vào `.text`. Nhưng thực tế trên toàn bộ `912/912` (`100%`) ca Lớp `0` của `full-v1`, GCC và Clang trên RISC-V dùng **mẹo tiết kiệm thanh ghi**: chỉ nạp **duy nhất 1 địa chỉ là đầu bảng `t4 = .L_table` (trong `.rodata`)** rồi dùng chung cho cả lệnh đọc bảng lẫn lệnh cộng đích nhảy.
+
+Ví dụ 6 lệnh máy thật tại `embench-iot/picojpeg` (`rv32i_gcc_O2`, `site = 0x80001b48`):
+```asm
+# 1. Nạp địa chỉ đầu bảng .rodata vào t4:
+0x80001b30: auipc t4, 0x3
+0x80001b34: addi  t4, t4, -0x390     # => t4 = 0x800047a0 (nằm trong .rodata!)
+
+# 2. Dùng t4 để đọc độ lệch tại (t4 + idx * 4):
+0x80001b38: slli  t5, idx, 2         # t5 = idx * 4
+0x80001b3c: add   t5, t5, t4         # t5 = 0x800047a0 + idx * 4
+0x80001b40: lw    t5, 0(t5)          # t5 = (.L_case - .L_table), là một số âm (vd: -0x2be8)
+
+# 3. Cộng độ lệch với CHÍNH t4 (0x800047a0) để lùi từ .rodata về .text:
+0x80001b44: add   t5, t5, t4         # target = độ_lệch + 0x800047a0 (vd: 0x80001bb8 ∈ .text)
+0x80001b48: jr    t5
+```
+Vì bảng lưu `.L_case - .L_table`, khi đụng phải byte đệm `0x00000000`, phép tính `0 + t4` trả về chính `0x800047a0` (nằm trong `.rodata`, ngoài `.text`) nên bị sàng `.text` loại sạch 100%.
+
+#### Q3: Tại sao chính Ghidra lại đọc tràn thầm lặng xuyên qua 5 hàm trên ca `propagatemark` (`lgc.c:164`) mà không báo lỗi?
+Trong mã nguồn Lua (`lgc.c`, dòng 163–177), hàm `getgclist(o)` (được nhúng vào `propagatemark` tại `site = 0x80018700` trên bản build `lua_switch` / `rv32i_clang_O2`) viết:
+```c
+static GCObject **getgclist (GCObject *o) {
+  switch (o->tt) {          // o->tt là biến 1 byte không dấu (0..255)
+    case LUA_VTABLE:    ... // mã số = 5
+    case LUA_VLCL:      ... // mã số = 6
+    case LUA_VUSERDATA: ... // mã số = 7
+    case LUA_VTHREAD:   ... // mã số = 8
+    case LUA_VPROTO:    ... // mã số = 9
+    case LUA_VCCL:      ... // mã số = 38
+    default: lua_assert(0); return 0;
+  }
+}
+```
+Clang `-O2` thực hiện 3 tối ưu hóa khiến Ghidra sập bẫy:
+1. Tạo bảng 34 ô (cho mã `5..38`) đặt ở `0x8004de70`, nhưng không tốn lệnh tính `o->tt - 5` mà **trừ lùi `5 × 4 = 20` byte ngay trong lệnh đọc**: `lw a1, -20(a1)` $\rightarrow$ địa chỉ đọc là `0x8004de5c + (o->tt) * 4`.
+2. Vì bên ngoài giải tham chiếu ngay kết quả `*getgclist(o)`, rơi vào `default: return 0` (`NULL`) là *Undefined Behavior* trong C $\rightarrow$ Clang suy luận `o->tt` lúc chạy thật không bao giờ nằm ngoài `5..38` nên **xóa bỏ luôn lệnh kiểm tra biên `bltu`**.
+3. Ghidra nhìn mã máy chỉ thấy `o->tt` đọc từ lệnh 1-byte `lbu` (`0..255`) và không có lệnh `if` cản lại, nên thay mù toàn bộ `o->tt = 0, 1, ..., 255` vào `0x8004de5c + (o->tt) * 4` — đọc liền 256 ô:
+
+```text
+ Sơ đồ thực tế trong .rodata (lua_switch / rv32i_clang_O2):
+ ┌───────────────────────┬──────────────────────────┬───────────────────────────────────┐
+ │ 0x8004de5c .. de6c    │ 0x8004de70 .. 0x8004def4 │ 0x8004def8 .. 0x8004e258          │
+ │ (5 ô cuối trong bảng  │ (34 ô BẢNG THẬT của      │ (217 ô tiếp theo: bảng switch của │
+ │  của hàm freeobj      │  propagatemark, ứng với  │  các hàm hàng xóm đứng dưới:      │
+ │  đứng ở phía trên!)   │  o->tt = 5 .. 38)        │  traverseephemeron, correctgray!) │
+ └───────────────────────┴──────────────────────────┴───────────────────────────────────┘
+   ▲                       ▲                          ▲                                 ▲
+ tt = 0..4               tt = 5                     tt = 39                          tt = 255
+ (Tràn lùi 5 ô vào       (Đầu bảng thật)            (Tràn xuôi 217 ô sang bảng của
+  freeobj + 0x154!)                                  3 hàm kế tiếp!)
+```
+Do các ô hàng xóm cũng là địa chỉ lệnh hợp lệ trong `.text`, Ghidra gom nhầm **31 đích của 5 hàm khác nhau** vào một lệnh `switch` mà không phát bất kỳ cảnh báo nào. Hệ thống cắm cọc kép của Bức tường 4 chặn đứng cả hai đầu: đầu trước neo tại `pab_base = 0x8004de70` (loại `freeobj + 0x154`), đầu sau dừng tại cọc `.rodata` `0x8004def8` và rào chắn hàm `< 0x80018f88`.
+
+#### Q4: Giá trị `0x80018f88` (`== traverseephemeron + 0x0`) trong các ô trống của bảng `propagatemark` là một lần tối ưu gọi hàm trực tiếp hay là nhánh rỗng không hợp lệ?
+**Chắc chắn 100% là nhánh rỗng không hợp lệ (0 lệnh), không phải gọi hàm.** Bằng chứng nằm ở 4 lệnh máy ngay tại ranh giới `0x80018f80..0x80018f88`:
+```asm
+# Cuối hàm propagatemark:
+0x80018f80: addi sp, sp, 32       # Trả lại 32 byte khung stack của propagatemark
+0x80018f84: ret                   # Kết thúc hàm propagatemark
+.L_unreachable:                   # <-- Nhãn rỗng lấp lỗ trống (dài 0 byte, không sinh lệnh!)
+
+# Đầu hàm traverseephemeron ngay sát dưới:
+0x80018f88: addi sp, sp, -64      # Mở khung stack mới 64 byte của traverseephemeron
+```
+- Lúc đang đứng ở lệnh `switch` (`0x80018700`), `propagatemark` vẫn đang giữ khung stack `-32` byte chưa dọn; nếu nhảy thẳng vào `0x80018f88` (`addi sp, sp, -64`), ngăn xếp `sp` sẽ bị lệch chồng chéo và sập chương trình khi `ret`. Do nhãn `.L_unreachable` dài 0 byte nên trình liên kết xếp đầu hàm `traverseephemeron` đè trùng lên đúng địa chỉ `0x80018f88`.
+- **Tại sao phải xử lý là `SKIP` (`continue`) chứ không được `STOP` (`break`)?**
+  Trong 34 ô của bảng `propagatemark` (`0x8004de70..def4`), Ô `4` (`0x8004de80`) và Ô `6..32` (`0x8004de88..def0`) đều chứa lỗ trống `0x80018f88`, trong khi nhánh thật `case 38` nằm tận Ô `33` (`0x8004def4 -> propagatemark + 0x2a8`). Nếu gặp `target == next_func_entry` mà `STOP` ngay ở Ô `4` thì sẽ đánh mất Ô `5` và Ô `33`; còn xử lý là `SKIP` (không đưa `0x80018f88` vào tập đích nhưng vẫn đọc tiếp tới cọc `0x8004def8`) giúp thu hồi trọn vẹn **6/6 nhánh `case` thật** với **`0` cạnh xuyên hàm**.
