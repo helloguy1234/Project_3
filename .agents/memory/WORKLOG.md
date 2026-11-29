@@ -1000,3 +1000,33 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Chốt nốt lời giải **Bức tường 3** (`K_table = 128` tách khỏi `K_phi = 8`, đọc ô `1/2/4` byte) và **Bức tường 4** (`Table Boundary Oracle` 3 tầng khoanh biên `.rodata`), sau đó tổng hợp bản đặc tả kỹ thuật M1 trước khi sửa `project/src/`.
+
+
+## 2026-11-29 — T-20261128-01 — Chốt giải pháp Bức tường 3 & Bức tường 4, hoàn tất phân tích 4 bức tường Hướng A
+
+Status at end: PLANNED (M1 analysis complete: all 4/4 walls resolved in `direction-a-four-walls-solutions.md`)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Hoàn thiện đặc tả **Bức tường 3** trong mục 5 của [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md): tách 2 tham số cấu hình được `k_phi = 8` (tiền lệ Frama-C Eva 22.0 `-eva-ilevel=8`, chặn tích Đề-các $O(K_\phi^2)$, giữ `T9_set_limit`) và `k_table = 256` (bao phủ `max=85` của `full-v1` + FSM 256 nhánh) qua cờ `from_table`; nâng cấp `BlockMemory.read_entry(addr, size ∈ {1,2,4})` và tách căn chỉnh ô bảng với căn chỉnh lệnh đích (`2/4` byte).
+- Phân tích đối chiếu **BPA gốc** ([BPA_NDSS21.pdf](../../research/references/papers/BPA_NDSS21.pdf), Mục IV-C, V-B, VI-E) và chạy kiểm chứng xác định trên toàn bộ `204` ca lỗi + `1,182` ca sạch Lớp `0+1` của `corpus-survey-full-v1` cho **Bức tường 4**:
+  - Xác nhận `204/204` (`100%`) ca lỗi gấp hằng đệ quy ra `table_base ∈ .rodata`; `912/912` (`100%`) ca Lớp `0` có `anchor == table_base ∈ .rodata` nên byte đệm `0x00` luôn rơi ngoài `.text`; `local_guard` (`BLTU`/`BGEU`) phủ `185/204` (`90.69%`) trong 64B và `200/204` (`98.04%`) trong 256B trước `site`.
+  - Phát hiện và giải phẫu ca lỗi đọc tràn thầm lặng xuyên 5 hàm của chính Ghidra trên `propagatemark` (`lua_switch`, `rv32i_clang_O2`, `site = 0x80018700`, `lgc.c:164`), chứng minh giá trị `0x80018f88 == next_func_entry` là nhãn rỗng `.L_unreachable` 0-byte ở cuối hàm.
+- Chốt kiến trúc **Cắm cọc kép (`F_stakes` `[prev_func_entry, next_func_entry)` trên `.text` + `R_stakes` `PAB`/xref/section-end trên `.rodata`) + Table Boundary Oracle 3 tầng** (kèm phân tách `SKIP` lỗ trống `== next_func_entry` và `STOP` đọc tràn sang hàm khác) vào mục 6 của [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md).
+- Đồng bộ [CONTEXT.md](CONTEXT.md), [TASK.md](TASK.md), [domains/research/CONTEXT.md](domains/research/CONTEXT.md) và [MEMORY.md](../MEMORY.md) trước khi commit & `/compact`.
+
+### Evidence / files
+
+- `research/notes/architecture/direction-a-four-walls-solutions.md`
+- `.agents/MEMORY.md`
+- `.agents/memory/{CONTEXT,TASK,WORKLOG}.md`
+- `.agents/memory/domains/research/CONTEXT.md`
+
+### Validation
+
+- Chạy `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` và `python scripts/check_research_layout.py`: `Exit Code: 0`, `0` broken links.
+
+### Exact next step
+
+Lập bản kế hoạch triển khai chi tiết **M1 (`writing-plans`)** cho `finite_set.py` (M2) và `RV32IBPARecoveryPlugin.java` (M3) bám sát [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md), xin duyệt người dùng rồi chuyển `T-20261128-01` sang `IN_PROGRESS`.

@@ -3,7 +3,7 @@
 Status: PLANNED
 Owner scope: /
 Started: 2026-11-28
-Last updated: 2026-11-28
+Last updated: 2026-11-29
 
 ## Goal
 
@@ -22,7 +22,7 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 ## Acceptance criteria
 
 - [ ] **M1 (Spec & Plan):** Thiết kế chi tiết mô hình 3 chặng, định dạng đồ thị chung (`high_graph`/`raw_graph`), thuật toán **Table Boundary Oracle** và lộ trình kiểm thử được người dùng duyệt trước khi sửa `project/src/`.
-- [ ] **M2 (Core Evaluator & Unit Tests):** Nâng cấp `project/src/riscv_recovery/finite_set.py` (tách `K_phi=8` và `K_table=128`, đọc `.rodata` `1/2/4` byte, mô hình 3 chặng BPA-table + Finite-Set code-offset, Boundary Oracle, hỗ trợ `raw_graph` fallback, gỡ `_discover_elf_memory` phụ thuộc `benchmark/`). Toàn bộ unit tests cũ + mới pass, giữ 12/12 ca chuẩn cũ.
+- [ ] **M2 (Core Evaluator & Unit Tests):** Nâng cấp `project/src/riscv_recovery/finite_set.py` (tách `k_phi=8` và `k_table=256`, đọc `.rodata` `1/2/4` byte, mô hình 3 chặng BPA-table + Finite-Set code-offset, Boundary Oracle 3 tầng, hỗ trợ `raw_graph` fallback, gỡ `_discover_elf_memory` phụ thuộc `benchmark/`). Toàn bộ unit tests cũ + mới pass, giữ 12/12 ca chuẩn cũ.
 - [ ] **M3 (Ghidra Plugin Integration):** Đồng bộ sang `RV32IBPARecoveryPlugin.java` (kiểm tra `hf.getJumpTables()` trước khi giải, `DisassembleCommand` bù cho vùng mồ côi, trích `raw_graph` khi thiếu `HighFunction`, ghi `JumpTable.writeOverride` + disassemble đích mới + `fixupFunctionBody` + re-decompile lượt 2).
 - [ ] **M4 (Corpus Re-evaluation):** Đo kiểm lại trên `pilot-b1` -> `full-v1`, nâng kết quả Lớp `0+1` từ `0/204` lên số lượng phục hồi thực dương rõ rệt với **0 cạnh giả nhảy xuyên hàm** (đối chiếu DWARF), giữ từ chối an toàn trên `6b`.
 - [ ] **M5 (Thesis & Scorecards Sync):** Cập nhật `DoAn_Report/` (Chương 3, 4, 5, 6) và `BANG_DIEM_*` theo kiến trúc 3 chặng + kết quả Before/After, biên dịch `DoAn.pdf` sạch lỗi.
@@ -38,19 +38,20 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã chốt quyết định chiến lược **Hướng A (Mức A2)** tại Trạm dừng S4 ngày `2026-11-28`, hoàn tất commit chuẩn hóa `7d55c5f`, cập nhật [project-synthesis.md](../../research/notes/architecture/project-synthesis.md) (số liệu `full-v1` + bảng thuật ngữ), và **đã chốt xong lời giải cho Bức tường 1 và Bức tường 2** lưu tại [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md) cùng thiết kế đo bóc tách 2 tầng + 3 chỉ số FP lan truyền tại [direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md). Chưa sửa `project/src/` hay `DoAn_Report/`.
+Đã chốt quyết định chiến lược **Hướng A (Mức A2)** tại Trạm dừng S4 ngày `2026-11-28`, hoàn tất commit chuẩn hóa `7d55c5f`, cập nhật [project-synthesis.md](../../research/notes/architecture/project-synthesis.md), và **đã phân tích & chốt trọn vẹn lời giải cho cả 4 bức tường (Tường 1, 2, 3, 4)** lưu tại [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md) cùng thiết kế đo bóc tách 2 tầng + 3 chỉ số FP lan truyền tại [direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md). Chưa sửa `project/src/` hay `DoAn_Report/`.
 
 ## Current working point
 
-Đang ở bước **M1 (Thiết kế kỹ thuật Hướng A — gom lời giải 4 bức tường)**:
+Hoàn tất phân tích kỹ thuật cả 4 bức tường trong giai đoạn **M1**:
 - **Bức tường 1:** ĐÃ CHỐT (quét giải mã bù `.text` + 4 hàng rào lọc FP [`0/2,351` rác trên `full-v1`]; tách lớp Adapter `HighPcode`/`RawPcode` -> `Unified Def-Use Graph`; chiều GHI `DisassembleCommand` + `CreateFunctionCmd`/`fixupFunctionBody` + `JumpTable.writeOverride`; đo bóc tách 2 tầng + 3 chỉ số FP).
 - **Bức tường 2:** ĐÃ CHỐT (thuật toán 2 bước Exact-First / Block-Fallback tại `LOAD(.rodata)`, chỉ kích hoạt cắt Chặng 1 trên Mã `0` & `1` [`C1=Có ∧ C2=Có`], tách biểu thức nhẹ kiểu SJA `table_base + index_expr` + `local_guard` trước khi fallback sang khối BPA, bổ sung `SUBPIECE` & đọc ELF Section Headers `.rodata`).
-- **Bức tường 3, 4:** Đang phân tích & chốt tiếp vào [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md), sau đó tổng hợp thành bản đặc tả M1 (`docs/superpowers/specs/` + `docs/superpowers/plans/`).
+- **Bức tường 3:** ĐÃ CHỐT (tách 2 tham số cấu hình được `k_phi = 8` [dẫn chứng Frama-C Eva 22.0 `-eva-ilevel=8`, rủi ro ghép chéo path-insensitive & $O(K_\phi^2)$, giữ `T9_set_limit`] và `k_table = 256` [cơ sở `full-v1` `max=85` + phủ FSM 256 nhánh] qua cờ `from_table`; nâng cấp `BlockMemory.read_entry(addr, size ∈ {1,2,4})` và tách căn chỉnh dữ liệu bảng với căn chỉnh đích nhảy `2/4` byte).
+- **Bức tường 4:** ĐÃ CHỐT (hệ thống cắm cọc kép `F_stakes` `[prev_func_entry, next_func_entry)` trên `.text` + `R_stakes` `PAB`/xref/section-end trên `.rodata` kết hợp **Table Boundary Oracle 3 tầng**: `local_guard` `BLTU`/`BGEU` [`90.69%` trong 64B / `98.04%` trong 256B] -> cọc `.rodata` -> sàng `.text` + phân biệt lỗ trống `.L_unreachable` `target == next_func_entry` [`SKIP`/`continue`] với đọc tràn sang hàm khác [`STOP`/`break`]; xác minh `912/912 = 100%` ca Lớp `0` có `anchor == table_base ∈ .rodata` nên byte đệm `0x00` tự rụng ngoài `.text`).
 
 ## Exact next actions
 
-1. Chốt nốt lời giải cho **Bức tường 3** (tách `K_table=128` / `K_phi=8`, đọc `.rodata` `1/2/4` byte) và **Bức tường 4** (thiết kế 3 tầng chặn của **Table Boundary Oracle**) rồi ghi tiếp vào [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md).
-2. Tổng hợp toàn bộ 4 bức tường thành bản đặc tả & kế hoạch triển khai M1, xin duyệt từ người dùng, rồi chuyển `Status` sang `IN_PROGRESS` để cài đặt M2 (`finite_set.py` + unit tests).
+1. Lập bản kế hoạch triển khai chi tiết **M1 (`writing-plans`)** bám sát [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md) và [direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md), trình người dùng duyệt.
+2. Sau khi được duyệt, chuyển `Status` sang `IN_PROGRESS` và bắt đầu triển khai **M2** (`project/src/riscv_recovery/finite_set.py` + `project/tests/`).
 
 ## Files currently involved
 

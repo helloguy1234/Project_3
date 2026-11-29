@@ -17,7 +17,10 @@
 | **False Positive (FP)** | **Dương tính giả:** Lỗi suy diễn trong đó công cụ nhận diện sai một vùng dữ liệu thuần túy thành mã lệnh hoặc bảng nhảy hợp lệ. | Cần phải được triệt tiêu hoàn toàn bằng các tầng kiểm tra biên bảng nghiêm ngặt. |
 | **Exact-First, Block-Fallback** | **Thử giải chính xác trước, dự phòng bằng khối sau:** Cơ chế chạy thử tập hữu hạn chính xác cho con trỏ đọc bảng trước; chỉ khi gặp biến động mới cắt truy ngược và đọc cả khối bảng `.rodata`. | Bảo toàn độ chính xác tuyệt đối của 12 testcase cũ (Mã `3`, `5`), đồng thời mở khóa được 204 ca `switch` thực tế (Mã `0`, `1`). |
 | **Structural Extraction (`Base + Index * Scale`)** | **Tách biểu thức cấu trúc (mượn nhẹ từ SJA):** Thay vì đòi tính ra số cụ thể cho biến chỉ số `x`, giữ dạng công thức để tách riêng địa chỉ đầu bảng cố định (`table_base`) khỏi phần chỉ số động (`index_expr`). | Giúp nhận diện đúng bảng nhảy `.rodata` ngay cả khi `x` đến từ tham số ngoài (`INPUT`), lời gọi hàm (`CALL`) hoặc biến vướng alias (`INDIRECT`). |
-| **Local Guard (`local_guard`)** | **Lệnh kiểm tra biên cục bộ:** Phép so sánh giới hạn chỉ số (ví dụ `if (x < 12)`) nằm ngay trước điểm nhảy `BRANCHIND`. | Cung cấp cận trên chính xác `N` cho số phần tử bảng khi có sẵn; nếu không có, hệ thống tự chuyển sang Bộ định biên bảng ở Tường 4. |
+| **Local Guard (`local_guard`)** | **Lệnh kiểm tra biên cục bộ:** Phép so sánh giới hạn chỉ số (ví dụ `if (x < 12)`, mã máy `bltu`/`bgeu`) nằm trước điểm nhảy `BRANCHIND`. | Cung cấp cận trên chính xác `N` cho số phần tử bảng ở ~91%–98% ca Lớp `0+1`; khi vắng mặt, hệ thống chuyển sang cọc `.rodata` và sàng đích ở Tường 4. |
+| **Pointer-Arithmetic-Base (`PAB`)** | **Địa chỉ gốc phép tính con trỏ (mượn từ Bước 1 của BPA):** Hằng địa chỉ trong `.rodata` được nạp vào thanh ghi (`auipc/lui + addi`) hoặc cộng với thanh ghi chỉ số để truy cập bộ nhớ. | Đóng vai trò "cọc ranh giới" chia phân đoạn `.rodata` phẳng lì thành các khối bảng độc lập. |
+| **Function Entry Staking (`[prev_func_entry, next_func_entry)`)** | **Cắm cọc đầu hàm trên `.text`:** Thu thập vạch xuất phát các hàm từ `FunctionManager` và đích các lệnh gọi hàm trực tiếp (`jal ra, addr` / `CALL`) để kẹp phạm vi hàm chứa `site`. | Giải quyết bẫy "con gà — quả trứng" khi `raw_graph` không chứa biên hàm và `func.getBody()` bị cụt tại `BRANCHIND`. |
+| **Unreachable Hole (`SKIP` vs `STOP`)** | **Lỗ trống nhánh rỗng cuối hàm:** Ô trống trong bảng `switch` thưa được trình biên dịch trỏ vào nhãn `.L_unreachable` 0-byte ở cuối hàm hiện tại, trùng địa chỉ mở đầu của hàm kế tiếp (`== next_func_entry`). | Khi gặp `target == next_func_entry`, bộ giải bỏ qua không nhận làm đích (`SKIP` / `continue`) thay vì dừng đọc sớm (`STOP` / `break`), tránh bỏ sót các nhánh `case` hợp lệ phía sau lỗ trống. |
 
 ---
 
@@ -27,8 +30,8 @@
 | :--- | :--- | :--- |
 | **Bức tường 1** | Khắc phục đứt gãy trước High P-code (`168/204` ca Lớp `0+1`). | **ĐÃ CHỐT** |
 | **Bức tường 2** | Cắt Chặng 1 tại `LOAD(.rodata)` trên đồ thị chuẩn hóa (Exact-First, Block-Fallback). | **ĐÃ CHỐT** |
-| **Bức tường 3** | Mở rộng cỡ bảng `K_table = 128` và hỗ trợ phần tử nạp `1/2/4` byte. | **Đang phân tích** |
-| **Bức tường 4** | Khoanh biên `.rodata` qua Table Boundary Oracle để triệt tiêu cạnh giả. | **Chờ phân tích** |
+| **Bức tường 3** | Tách ngưỡng `K_phi = 8` / `K_table = 256` (cấu hình được) và hỗ trợ đọc ô `.rodata` `1/2/4` byte. | **ĐÃ CHỐT** |
+| **Bức tường 4** | Khoanh biên `.rodata` qua Table Boundary Oracle 3 tầng & cọc hàm `.text` (`0` cạnh xuyên hàm). | **ĐÃ CHỐT** |
 
 ---
 
@@ -141,20 +144,242 @@ function eval_load(node, ptr_id):
 3. **Bất biến an toàn (`DE-04`):** Tuyệt đối không nới lỏng cho phân đoạn khả ghi (`.data`, `.bss`, stack, heap). Mọi lệnh nhảy không chứa `table_base ∈ .rodata` trong `LOAD` đều phải giữ nguyên `REFUSED`.
 
 ### 4.6. Hợp đồng giao tiếp sang Bức tường 3 & 4
-- **Tường 2 cung cấp:** `(table_base, entry_size ∈ {1, 2, 4}, stride, local_guard | None, stage3_ctx)`.
-- **Tường 3 quy định:** Giới hạn cỡ bảng riêng `K_table = 128` (tách khỏi `K_phi = 8`) và cơ chế đọc ô `1/2/4` byte (`read_entry`).
+- **Tường 2 cung cấp:** `(pab_base, effective_base, entry_size ∈ {1, 2, 4}, stride, local_guard | None, stage3_ctx)`.
+- **Tường 3 quy định:** Giới hạn cỡ bảng riêng `k_table = 256` (tách khỏi `k_phi = 8`) và cơ chế đọc ô `1/2/4` byte (`read_entry`).
 - **Tường 4 chịu trách nhiệm:** Dùng `Table Boundary Oracle` để xác định điểm dừng của bảng từ `table_base`, đảm bảo `0` cạnh nhảy giả xuyên hàm.
 
 ---
 
-## 5. Bức tường 3: Cỡ bảng `K_table = 128` & Phần tử `1/2/4` byte
+## 5. Bức tường 3: Tách ngưỡng `K_phi` / `K_table` & Đọc phần tử `1/2/4` byte
 
-> [!IMPORTANT]
-> Phần nội dung này sẽ được cập nhật chi tiết sau khi hoàn tất khảo sát phân bố kích thước bảng `.rodata`.
+### 5.1. Bản chất vấn đề & Nguyên nhân gốc
+Trước hết cần phân biệt rõ **hai loại giới hạn hoàn toàn khác nhau** trong [finite_set.py](../../../project/src/riscv_recovery/finite_set.py#L162-L170):
+- **Chặn chiều sâu đồ thị (tránh duyệt ngược vô hạn):** Đã do cơ chế phát hiện chu trình (`CYCLE`), độ sâu tối đa (`max_depth = 100`), và ngân sách số nút (`budget = 200`) đảm nhiệm — **không phải việc của `K`**. Ngoài ra, không thể chỉ dựa vào điểm đầu hàm `Function` của Ghidra làm biên chặn, vì theo kết quả Bức tường 1 có tới `162/204` ca lỗi Lớp `0+1` (`100` `UNDISASSEMBLED` + `62` `MISSING_HIGH`) chưa hề có đối tượng `Function`.
+- **Chặn bề ngang tập giá trị tại một nút (`K`):** Một hàm chỉ dài vài dòng lệnh vẫn có thể chứa bảng `switch` 85 nhánh hoặc chuỗi `if-else` cộng dồn vượt quá `K = 8`.
+
+Khảo sát `full-v1` chỉ ra **hai lỗi trực tiếp** của bản v1 ở Bức tường 3 (`[Experiment fact]`):
+1. **Dùng chung một ngưỡng `K = 8` cho mọi nút:** Trên `1,182` bảng nhảy sạch Lớp `0+1`, có **`47.1%` (`557/1,182`) bảng có `> 8` đích** (`p50 = 8`, `p90 = 14`, `max = 85`; riêng nhóm `PARTIAL_PDB` có `28.6%` lớn hơn `8`, `max = 56`). Khóa cứng `K = 8` làm gần một nửa bảng nhảy thật bị từ chối oan (`SET_LIMIT`).
+2. **Đọc cứng 4 byte và ép căn chỉnh 4 byte:** Hàm `BlockMemory.read_word(addr, alignment)` ([finite_set.py](../../../project/src/riscv_recovery/finite_set.py#L94-L105)) luôn giải nén 4 byte (`<I`) và ép `addr % alignment == 0`. Khi GCC `-O2`/`-Os` nén bảng nhảy tương đối (Lớp `0`) xuống phần tử **1 byte** hoặc **2 byte**, bộ giải vấp lỗi `RV32_ALIGNMENT` (gây trực tiếp `2` ca lỗi trong Bức tường 2) hoặc đọc chồng byte sang ô kế tiếp.
+
+### 5.2. Tách hai tham số cấu hình được (`k_phi`, `k_table`) & Căn cứ khoa học
+
+Thay vì đóng đinh một hằng số `K`, bộ giải tách làm **hai tham số cấu hình được** gắn với cờ nguồn gốc `from_table: bool`:
+
+| Tham số | Mặc định | Áp dụng khi | Căn cứ lý luận, thực nghiệm & Nguồn tham khảo |
+| :--- | :--- | :--- | :--- |
+| **`k_phi`** (cấu hình được) | **`8`** | `from_table = False` (nút gộp $\phi$ `MULTIEQUAL` và phép toán tổ hợp không đi qua bảng `.rodata`). | **Tham số đánh đổi mặc định có tiền lệ (không phải hằng số thống kê từ corpus):**<br>1. **Tiền lệ công cụ tĩnh:** Frama-C / Eva 22.0 (CEA LIST, 2020, §6.6.1, tr. 84–85 — mục `[P8]` tại [prior_art_verification.md](../../evidence/source-audits/prior_art_verification.md#L19-L47)) dùng ngưỡng tập số nguyên rời rạc mặc định `-eva-ilevel = 8` và cho phép người dùng tăng khi cần giữ tập rời rạc lớn hơn.<br>2. **Rủi ro tổ hợp giả không nhạy đường đi (*non-relational / path-insensitive*):** Như đã phân tích tại [prior_art_verification.md](../../evidence/source-audits/prior_art_verification.md#L34), khi hợp riêng từng biến rồi nhân tích Đề-các (`itertools.product`), hai nhánh loại trừ nhau `(A, 0)` và `(B, 1)` bị ghép chéo thành 4 tổ hợp (sinh địa chỉ nhảy không tồn tại lúc chạy); đồng thời chi phí mỗi phép toán 2 ngôi tăng theo $O(K_\phi^2)$.<br>3. **Thực nghiệm & tương thích:** Trên `full-v1`, nhóm `MULTIEQUAL` không qua bảng (Lớp `2a`/`6a`) chiếm **`0/9,896`** ca `[Experiment fact]`; giữ mặc định `8` bảo toàn nguyên vẹn bài test ngưỡng `T9_set_limit` (`9` nhánh), đồng thời cho phép người dùng nâng `k_phi` (vd: `16`, `32`) nếu gặp bài toán đặc thù. |
+| **`k_table`** (cấu hình được) | **`256`** | `from_table = True` (tập phần tử đọc từ bảng `.rodata` ở Chặng 2 và lan truyền tuyến tính qua Chặng 3). | **Có cơ sở định lượng trực tiếp từ `full-v1` + thực tế máy trạng thái (FSM):**<br>1. Trên `1,182` bảng sạch Lớp `0+1`, bảng lớn nhất có `85` đích (`p50 = 8`, `p90 = 14`, `max = 85`).<br>2. Máy trạng thái (FSM) hoặc bộ phân tích byte (`switch (unsigned char)`) ngoài thực tế có thể lên tới `256` nhánh và luôn được GCC/Clang biên dịch thành bảng `.rodata` (không phải `MULTIEQUAL` lồng nhau); Chặng 3 (`anchor + sext(entry)`) chỉ là phép cộng tuyến tính `1 × N` nên chạy trong `< 1 ms` và **không** sinh tổ hợp chéo giả.<br>3. Đóng vai trò **van an toàn tối hậu** (phanh khẩn cấp nếu Bộ định biên Tường 4 đọc tràn `.rodata`), chặt hơn ngưỡng `1024` của Ghidra. |
+
+**Hai ví dụ đối chiếu hành vi:**
+- *Ví dụ 1 (dùng `k_phi = 8`):* Hai cụm `if-else` không qua bảng tạo `a` (`3` giá trị) và `b` (`4` giá trị), sau đó `target = a + b` tạo `3 × 4 = 12` giá trị với `from_table = False` → `12 > 8` → trả `SET_LIMIT` (trừ khi người dùng chủ động nâng `k_phi >= 12`).
+- *Ví dụ 2 (dùng `k_table = 256`):* Bảng `.rodata` 50 nhánh `entry = LOAD(0x14200 + state * 2)` → `from_table = True` (`50` giá trị) → `INT_SEXT(entry)` (`50` giá trị) → `0x10040 + off` (`1 × 50 = 50` giá trị, `from_table = True`) → `50 <= 256` → **chấp nhận**.
+
+### 5.3. Đặc tả thuật toán lan truyền cờ `(values, from_table)`
+Mỗi lệnh gọi `visit(key, depth)` trả về tuple **`(values: set[int], from_table: bool)`**:
+
+```text
+function visit(key, depth):
+  # (giữ nguyên kiểm tra CYCLE, cache, visits > budget, depth > max_depth)
+
+  # 1. Hằng số hoặc INPUT đọc ô RAM tĩnh -> from_table = False, limit = k_phi
+  if "constant" in node or node.op == "INPUT":
+    values = eval_const_or_static_ram(node)
+    check_limit(values, limit=k_phi)
+    return (values, False)
+
+  # 2. Lệnh LOAD(.rodata) (nhánh Exact-First hoặc Block-Fallback của Tường 2)
+  if node.op == "LOAD":
+    values = eval_load(node, ptr_id)         # đọc 1/2/4 byte từ BlockMemory
+    check_limit(values, limit=k_table)
+    return (values, True)                    # gắn cờ nguồn gốc từ bảng .rodata
+
+  # 3. Toán tử 1 ngôi (COPY, CAST, INT_ZEXT, INT_SEXT, SUBPIECE)
+  if node.op in UNARY_OPS:
+    (v0, ft0) = visit(inputs[0], depth + 1)
+    values = apply_unary(node.op, v0, node)
+    check_limit(values, limit=(k_table if ft0 else k_phi))
+    return (values, ft0)
+
+  # 4. Nút gộp nhánh MULTIEQUAL (hỗ trợ gộp nhiều bảng như T6_dual_table)
+  if node.op == "MULTIEQUAL":
+    arg_results = [visit(i, depth + 1) for i in inputs]
+    ft = any(r.from_table for r in arg_results)
+    limit = k_table if ft else k_phi
+    values = set().union(*(r.values for r in arg_results))
+    check_limit(values, limit=limit)
+    return (values, ft)
+
+  # 5. Toán tử nhiều ngôi (INT_ADD, INT_SUB, PTRADD, PTRSUB, INT_LEFT, ...)
+  arg_results = [visit(i, depth + 1) for i in inputs]
+  ft = any(r.from_table for r in arg_results)
+  limit = k_table if ft else k_phi
+
+  # Chốt chặn O(1) chống nổ tích Đề-các trước khi chạy itertools.product:
+  # Chặng 3 chuẩn (anchor 1 giá trị + bảng 256 giá trị -> 1 * 256 <= 256) luôn đi qua;
+  # ngược lại cộng 2 tập bảng lớn (50 * 50 = 2500 > 256) bị chặn ngay lập tức.
+  estimated_product = prod(len(r.values) for r in arg_results)
+  if estimated_product > limit:
+    raise Refuse("SET_LIMIT")
+
+  values = apply_nary_product(node.op, [r.values for r in arg_results], limit)
+  return (values, ft)
+```
+
+### 5.4. Đặc tả nâng cấp `BlockMemory` đọc `1 / 2 / 4` byte & Tách hai tầng căn chỉnh
+1. **Lưu trữ byte thô thay vì chỉ cắt từ 4-byte:**
+   - Trong `BlockMemory.from_elf_bytes()`, lưu trực tiếp các lát byte `(start_addr, raw_bytes)` của mọi phân đoạn/section chỉ đọc `.rodata` (kết hợp Section Headers `SHF_ALLOC & ~SHF_WRITE` từ Bức tường 2).
+   - Giữ tương thích ngược với trường `words: dict[int, int]` cho các unit test cũ dựng `BlockMemory.from_dict({addr: word})`.
+2. **Hàm đọc tổng quát `read_entry(addr, size)`:**
+
+```text
+function read_entry(addr, size):
+  if size not in (1, 2, 4):
+    raise Refuse("UNSUPPORTED_LOAD_SIZE")
+  if addr % size != 0:                       # Căn chỉnh Tầng 1: theo kích thước ô bảng (1/2/4)
+    raise Refuse("RV32_ALIGNMENT")
+  if is_writable(addr, size):                # Bất biến DE-04: cấm đọc vùng ghi được (.data/.bss)
+    raise Refuse("UNSAFE_MEMORY_LOAD")
+  raw = read_rodata_bytes(addr, size)        # Trả None nếu nằm ngoài mọi khối .rodata
+  if raw is None:
+    raise Refuse("UNSAFE_MEMORY_LOAD")
+  fmt = {1: "<B", 2: "<H", 4: "<I"}[size]    # Luôn giải nén không dấu; INT_SEXT ở Chặng 3 xử lý dấu
+  return struct.unpack(fmt, raw)[0]
+```
+
+*(Giữ `read_word(addr, alignment=4)` làm wrapper gọi sang `read_entry(addr, 4)` để không làm gãy caller/test cũ.)*
+
+3. **Tách biệt hoàn toàn 2 tầng kiểm tra căn chỉnh:**
+
+| Tầng kiểm tra | Vị trí áp dụng | Quy tắc căn chỉnh | Lý do tách |
+| :--- | :--- | :--- | :--- |
+| **Tầng 1 — Dữ liệu bảng `.rodata`** | Trong `read_entry(addr, size)` ở Chặng 2 | `addr % entry_size == 0` (`1`, `2`, hoặc `4` byte) | Bảng offset 1-byte có địa chỉ lẻ (`0x14201`) và bảng 2-byte có địa chỉ bội 2 (`0x14202`) là hợp lệ trên RV32I; sửa dứt điểm `2` ca `RV32_ALIGNMENT` ở Bức tường 2. |
+| **Tầng 2 — Địa chỉ đích lệnh máy** | Sau khi kết thúc Chặng 3 (tập `result` cuối cùng) | `target % req_align == 0` (`2` byte với RV32C, `4` byte với RV32I) | Mọi lệnh máy RV32C/RV32I đích của `BRANCHIND` bắt buộc căn chỉnh 2 hoặc 4 byte. |
+
+### 5.5. Danh sách kiểm thử bắt buộc cho Bức tường 3 (M2)
+1. **Bảo toàn `T9_set_limit`:** 9 nhánh `MULTIEQUAL` không qua bảng vẫn trả `REFUSED (SET_LIMIT)` với `k_phi = 8`.
+2. **Tính cấu hình của `k_phi`:** Cùng đồ thị `3 × 4 = 12` nhánh không qua bảng bị từ chối ở `k_phi = 8` nhưng giải thành công khi truyền `k_phi = 16`.
+3. **Bảng `.rodata` lớn:** Bảng 85 nhánh và 256 nhánh (kèm `INT_SEXT` + `INT_ADD(anchor)`) giải thành công với `k_table = 256`; bảng 257 nhánh bị chặn `SET_LIMIT`.
+4. **Chốt chặn tích Đề-các 2 bảng:** Phép cộng 2 tập bảng `50 × 50` bị chặn ngay ở $O(1)$ với `SET_LIMIT`, không treo vòng lặp.
+5. **Đọc ô `1 / 2 / 4` byte:** Bảng 1-byte (địa chỉ lẻ + offset âm qua `INT_SEXT`) và bảng 2-byte (địa chỉ bội 2, không chia hết cho 4) giải đúng 100%, không báo `RV32_ALIGNMENT` giả; ô 2-byte ở địa chỉ lẻ vẫn bị từ chối đúng `RV32_ALIGNMENT`.
+6. **Gộp 2 bảng (`T6_dual_table`):** `MULTIEQUAL` gộp hai nhánh `LOAD(.rodata)` giữ `from_table = True` và giới hạn tổng `<= k_table`.
 
 ---
 
-## 6. Bức tường 4: Table Boundary Oracle khoanh biên `.rodata`
+## 6. Bức tường 4: Table Boundary Oracle khoanh biên `.rodata` & Rào chắn nội hàm
 
-> [!IMPORTANT]
-> Phần nội dung này sẽ được cập nhật chi tiết sau khi hoàn tất thiết kế cơ chế kiểm tra biên chéo hàm.
+### 6.1. Đối chiếu với cơ chế phân block của BPA gốc (NDSS 2021)
+Trong bài báo gốc ([BPA_NDSS21.pdf](../../references/papers/BPA_NDSS21.pdf), Kim et al., NDSS 2021), có hai sự thật nền tảng (`[Source fact]`):
+1. **BPA gốc tách riêng bảng nhảy `switch` ra khỏi động cơ phân block:** Tại Mục IV-C (tr. 5) và Mục VI-E (tr. 11), BPA dùng bộ heuristic truyền thống để giải trước các bảng nhảy nội hàm (`table-jumps`) ở khâu tiền xử lý dựng DCFG; bộ phân block toàn cục của BPA chỉ nhắm tới lời gọi hàm gián tiếp (`CALLIND`) và `tail-call`.
+2. **Cơ chế phân block vùng nhớ toàn cục của BPA (Mục V-B, tr. 6–7) gồm 3 nhịp ("cắm cọc — nhổ cọc — rây qua sàng đầu hàm"):**
+   - **Bước 1 (Cắm cọc `PAB` — *Pointer-Arithmetic-Base*):** Quét mã máy để gom các hằng địa chỉ toàn cục đi kèm phép cộng thanh ghi (`addr + r`, `addr + r*scale`) hoặc được nạp vào thanh ghi/ô nhớ. Xếp tăng dần các mốc `PAB` để tạo vạch ngăn giữa các khối.
+   - **Bước 2 (Nhổ cọc lọt giữa `struct`):** Ước lượng khoảng địa chỉ tối thiểu mà mỗi `PAB` quét qua trong vòng lặp để xóa các cọc con rơi vào giữa mảng `struct` (ví dụ `445.gobmk`: xóa cọc trường `flag` `1004` nằm trong `[1000..1007]` của mảng `rules[]`), chấp nhận **gộp thô (*coarse-grained*)** nhiều cấu trúc kề nhau để không bỏ sót đích cho CFI (*soundness*). *(Lưu ý: BPA có chia `memory chunks` cho hằng đọc cố định, nhưng hễ đọc qua chỉ số `addr + r*scale` thì vẫn lấy toàn bộ `block`).*
+   - **Bước 3 (Sàng lọc bằng danh bạ đầu hàm `AT` — *Address-Taken Functions*):** Khi vơ toàn bộ giá trị trong một block `.rodata`, BPA chỉ giữ các giá trị trùng khít với địa chỉ mở đầu của các hàm từng xuất hiện như hằng số trong chương trình (tìm từ đích `call` trực tiếp và mẫu mở đầu hàm *prologue*). Chuỗi ASCII hay hằng số lẻ tự động rơi rụng, nhưng nếu thiếu cọc giữa hai mảng con trỏ hàm thì BPA vẫn vơ gộp cả hai.
+
+**Ba điểm lệch bản chất khiến Bức tường 4 không thể bê nguyên BPA sang `BRANCHIND` trên RV32I:**
+- *Thuận lợi hơn BPA:* Bảng nhảy `switch` luôn là mảng 1 chiều đồng nhất (`1/2/4` byte), không bao giờ là mảng `struct` nhiều trường đan xen, nên **bỏ hoàn toàn Bước 2 (nhổ cọc gộp khối)** của BPA.
+- *Ngược chiều hàm mục tiêu:* CFI chấp nhận dư vài hàm, còn Decompiler Ghidra yêu cầu **`0` cạnh nhảy giả xuyên hàm** (chỉ 1 cạnh nhảy sang giữa hàm hàng xóm cũng làm `JumpTable.writeOverride` + `fixupFunctionBody` nuốt hỏng thân hàm bên cạnh).
+- *Thiếu cọc đuôi & mất sàng `AT`:* Khi có vùng `.text` ban đầu chưa giải mã hết hoặc bảng nằm ở cuối `.rodata` / trước hằng số không cọc, cái hộp bị hở đuôi; đồng thời đích của `switch` là các nhãn lệnh nội hàm (và ở Lớp `0` chỉ lưu độ lệch tương đối), nên không thể lọc bằng danh bạ đầu hàm `AT` của BPA.
+
+### 6.2. Giải quyết bẫy "con gà — quả trứng" về giới hạn hàm với Bức tường 1
+Kiểm tra trực tiếp `extractRawBackwardGraph` trong [CorpusSurveyScan.java](../../../benchmark/ghidra_scripts/CorpusSurveyScan.java#L760-L1025) xác nhận (`[Source fact]`):
+1. **`raw_graph` không chứa giới hạn hàm:** Nó chỉ là lát cắt ngược dòng dữ liệu cục bộ quanh `BRANCHIND` (`{ program, site, alignment, root, nodes }`), không có `func_start` hay `func_end`.
+2. **Không được dùng `func.getBody()` của Ghidra tại thời điểm giải:** Trên `204` ca lỗi Lớp `0+1`, có `162/204` ca (`79.4%`) đang ở trạng thái mồ côi (`func == null`), và ngay cả ở `42/204` ca đã có `Function`, `func.getBody()` của Ghidra bị **cắt cụt ngay tại lệnh `BRANCHIND` chưa giải được** (toàn bộ các nhánh `case` nằm ở nửa dưới chưa được nối vào thân hàm). Kiểm tra `func.getBody().contains(target)` sẽ bác bỏ nhầm chính các nhánh `case` thật.
+
+**Lời giải — Hệ thống "Cắm cọc kép" trên `.text` và `.rodata`:**
+Sau khi Bức tường 1 hoàn tất quét giải mã bù `.text`, hệ thống dựng hai tập cọc tĩnh toàn cục trước khi giải từng điểm nhảy:
+- **Tập cọc đầu hàm trên `.text` (`F_stakes`):** Hợp của (i) mọi `entryPoint` trong `FunctionManager` của Ghidra, và (ii) mọi địa chỉ đích của các lệnh gọi hàm trực tiếp (`jal ra, addr` / `CALL`) trên toàn bộ `.text` (cùng biên đầu/cuối section `.text`). Với điểm nhảy tại `site`, hàm hiện tại được kẹp cứng trong nửa khoảng **`[prev_func_entry, next_func_entry)`** (với `prev_func_entry = max { f ∈ F_stakes | f <= site }` và `next_func_entry = min { f ∈ F_stakes | f > site }`), không hề bị cắt cụt tại `BRANCHIND`.
+- **Tập cọc khối trên `.rodata` (`R_stakes`):** Hợp của mọi hằng địa chỉ `PAB` rơi vào `.rodata` (gấp hằng từ `auipc/lui + addi`), mọi `data xref`, `symbol` (nếu còn), và biên kết thúc từng section `.rodata`.
+
+### 6.3. Năm bằng chứng thực nghiệm xác định trên toàn bộ `full-v1`
+Đo kiểm trực tiếp bằng script xác định trên toàn bộ `204` ca lỗi Lớp `0+1` (Subset A) và `1,182` ca sạch Lớp `0+1` (Subset B) của `corpus-survey-full-v1` ghi nhận 5 kết quả nền tảng (`[Experiment fact]`):
+
+1. **Gấp hằng đệ quy trích xuất `table_base ∈ .rodata` đạt `204 / 204` (`100%`):**
+   Trong `raw_graph`, địa chỉ đầu bảng được tạo bởi cây con hằng số (`lui + addi` hoặc `auipc + addi`). Khi gấp hằng đệ quy trên đồ thị, trọn vẹn `204/204` ca (`123` ca Lớp `0` + `81` ca Lớp `1`) đều xác định được `table_base` nằm trong section chỉ đọc `.rodata` (`SHF_ALLOC & ~SHF_WRITE`).
+2. **Bẫy byte đệm `0x00` ở cuối bảng Lớp `0` tự triệt tiêu `100%` (`912 / 912` ca Lớp `0`):**
+   Trên toàn bộ `912/912` (`100%`) ca bảng nhảy tương đối Lớp `0` của cả corpus (`123` ca lỗi + `789` ca sạch, trên cả GCC lẫn Clang, cả `-O2`, `-Os`, `-fPIC` và non-PIC), trình biên dịch trên RISC-V tiết kiệm thanh ghi bằng cách **nạp duy nhất một địa chỉ `t4 = table_base` (`.L_table` trong `.rodata`) và dùng lại chính `t4` làm `anchor` ở Chặng 3** (`target = LOAD(t4 + idx * stride) + t4`, trong đó ô bảng lưu số âm `.L_case - .L_table`; ví dụ tại `embench-iot/picojpeg` `rv32i_gcc_O2` `site = 0x80001b48`, `t4 = 0x800047a0 ∈ .rodata`).
+   - *Hệ quả:* Khi gặp byte đệm căn chỉnh `0x00` ở cuối bảng hoặc cuối `.rodata`, Lớp `0` cho `target = 0 + table_base = table_base ∈ .rodata` (nằm ngoài `.text`), còn Lớp `1` cho `target = 0x0` (cũng nằm ngoài `.text`). **100% vùng đệm `0x00` tự bị loại ngay bởi điều kiện `target ∈ .text`.** *(Để phòng thủ cho cả mã hợp ngữ viết tay nếu đặt `anchor` trong `.text`, bộ giải từ chối thêm đích trỏ ngược vào cụm lệnh nạp bảng trước `site` và cắt chuỗi `0` lặp ở đuôi khi không có `local_guard`).*
+3. **Độ phủ của `local_guard` (`BLTU`/`BGEU`) đạt `90.69%` – `98.04%` trên `204` ca lỗi:**
+   Quét mã máy `.text` trên `stripped_elf` của `204` ca lỗi Lớp `0+1`: có **`185/204` (`90.69%`)** ca chứa lệnh rẽ nhánh kiểm tra cận không dấu (`bltu`/`bgeu`, opcode `0x63`, `funct3 ∈ {6, 7}`) ngay trong vòng `64` byte trước `site`, và tăng lên **`200/204` (`98.04%`)** trong phạm vi `256` byte trước `site` (chỉ có `4/204` ca vắng `bltu`/`bgeu` trong `256` byte, đều thuộc cùng một mẫu hàm trong `lgc.c` của Lua trên Clang).
+4. **Thực tế xếp bảng sát nhau trong cùng một hàm (`embench-iot/picojpeg`):**
+   Trong hàm `pjpeg_decode_mcu` (`0x800014b4..0x80003204`), GCC xếp 4 bảng nhảy của 4 câu `switch` nối đuôi khít nhau trong `.rodata` (`0x800047a0`, `0x800047b4`, `0x800047cc`, `0x800047e0`), và ngay sau bảng thứ 4 tại `0x800047f8` là hằng con trỏ `.bss` `0x80400654`. Đuôi bảng 4 bị chặn bởi sàng `.text` (Tầng 3), còn ranh giới giữa bảng 1–2–3 (cùng trỏ vào một hàm) được cắt khít bởi `local_guard` (Tầng 1) và các cọc `PAB` `0x800047b4`, `0x800047cc` (Tầng 2) sau khi Bức tường 1 giải mã bù `.text`.
+5. **Phát hiện lỗi "đọc tràn thầm lặng xuyên 5 hàm" của chính Ghidra trên `lua_switch` (`lgc.c:164`) & Quy tắc lỗ trống `SKIP` vs `STOP`:**
+   Đối chiếu `1,182` ca "sạch" của Ghidra với `.symtab` (`STT_FUNC`) cho thấy `1,156/1,182` (`97.80%`, gồm `100%` ca GCC) nằm gọn trong `[func_start, next_func_start)`, còn `26` ca ngoại lệ trên Clang `-O2` ở `lgc.c` (ví dụ `propagatemark` tại `site = 0x80018700`, nhúng hàm `getgclist(o)` có các `case` tại mã `5..9` và `38`, `default: return 0` gây *Undefined Behavior* khi giải tham chiếu bên ngoài):
+   - *Cách Clang tối ưu:* Bỏ hẳn lệnh `bltu`, đặt bảng 34 ô (cho mã `5..38`) tại `PAB = 0x8004de70`, rồi lùi `-20` byte ngay trong lệnh đọc `lw a1, -20(a1)` (`0x8004de5c + tt * 4`, với `tt` đọc từ `lbu` 1-byte `0..255`). Các lỗ trống không dùng (`10..37`) được điền nhãn rỗng `.L_unreachable` dài **0 byte** đặt ngay sau lệnh `ret` (`0x80018f84`) của `propagatemark` — do dài 0 byte nên nhãn này trùng khít địa chỉ mở đầu của hàm kế tiếp `traverseephemeron` (`0x80018f88`: `addi sp, sp, -64`).
+   - *Chứng minh `0x80018f88` là nhánh rỗng không hợp lệ (không phải gọi hàm):* Tại `0x80018700`, `propagatemark` đang giữ khung stack `-32` byte chưa thu hồi (`0x80018f80: addi sp, sp, 32`); nhảy vào `0x80018f88` sẽ làm lệch chồng khung stack và hỏng `ra`.
+   - *Cách Ghidra sập bẫy:* Thấy `lbu` (`0..255`) không có `bltu`, Ghidra thay `tt = 0..255` vào `0x8004de5c + tt * 4`, đọc lùi 5 ô vào bảng của hàm `freeobj` phía trên (`freeobj + 0x154`) và đọc tràn 217 ô xuyên qua bảng của `traverseephemeron`, `finishgencycle`, `correctgraylist` phía dưới — gom **31 đích nhảy của 5 hàm khác nhau** mà không phát bất kỳ cảnh báo nào.
+   - *Bài học quyết định cho Tầng 3:* Phải phân biệt hai trạng thái không hợp lệ:
+     - **`target == next_func_entry` (`0x80018f88`):** Là lỗ trống nhánh rỗng `.L_unreachable` nằm xen giữa bảng thưa $\rightarrow$ **`SKIP` (`continue`)**: loại khỏi tập đích trả về nhưng **tiếp tục đọc** các ô sau nó (nhờ đó cứu trọn vẹn nhánh `case 38` ở ô thứ 33 `0x8004def4` trước khi chạm cọc `.rodata` `0x8004def8`!).
+     - **`target` rơi vào giữa thân hàm khác (`freeobj + 0x154`, `traverseephemeron + 0x258`) hoặc ngoài `.text`:** Là đọc tràn thực sự $\rightarrow$ **`STOP` (`break`)** ngay lập tức; đồng thời ở đầu trước không bao giờ đọc lùi về trước mốc `pab_base` (`0x8004de70`) nếu không có `local_guard` xác nhận.
+
+### 6.4. Đặc tả thuật toán 3 tầng `resolve_rodata_table` (Table Boundary Oracle)
+
+```text
+function resolve_rodata_table(pab_base, disp_offset, entry_size, stride, local_guard, stage3_eval, ctx):
+  # Xác định điểm bắt đầu quét bảng an toàn (chống tràn lùi kiểu lw -20(a1) khi mất guard)
+  effective_base = (pab_base + disp_offset) & 0xFFFFFFFF
+  if local_guard is not None:
+    # Có cận trên N từ nhánh điều kiện cục bộ (vd: idx < N)
+    start_addr = effective_base
+    max_entries = min(local_guard.upper_bound, k_table)
+  else:
+    # Không có local_guard: nếu disp_offset < 0 khiến effective_base lùi trước cọc pab_base,
+    # kiểm tra ô effective_base; nếu trượt rào chắn hàm thì neo thẳng từ cọc pab_base!
+    start_addr = effective_base if disp_offset >= 0 else pab_base
+    max_entries = k_table
+
+  # Tầng 2 — Cọc chặn vật lý trên .rodata (mép section .rodata hoặc cọc PAB/xref/symbol kế tiếp)
+  rodata_stop = ctx.next_rodata_stake_after(start_addr)   # <= rodata_section_end
+
+  valid_targets = set()
+  zero_streak = 0
+
+  for i in range(max_entries):
+    entry_addr = start_addr + i * stride
+    if entry_addr + entry_size > rodata_stop:
+      break                                               # Chạm cọc Tầng 2 -> STOP
+
+    raw_val = block_model.read_entry(entry_addr, entry_size)
+    target = stage3_eval(raw_val)                         # Qua Chặng 3 (sext + cộng anchor, hoặc giữ nguyên)
+
+    # Phòng thủ phụ cho mã viết tay đặt anchor trong .text gặp chuỗi padding 0x00
+    if local_guard is None and raw_val == 0:
+      zero_streak += 1
+      if zero_streak >= 2 or ctx.is_dispatch_sequence(target, ctx.site_addr):
+        break
+    else:
+      zero_streak = 0
+
+    # Tầng 3a & 3b — Kiểm định vùng .text, căn chỉnh lệnh (2/4B) & lệnh RV32 hợp lệ (khác 0x0000, không đâm giữa lệnh 4B)
+    if not ctx.is_valid_text_instruction_boundary(target, ctx.req_align):
+      if local_guard is not None:
+        raise Refuse("INVALID_TABLE_TARGET")
+      break                                               # Trượt sàng .text khi dò mù -> STOP
+
+    # Tầng 3c — Kiểm định cọc phạm vi hàm [prev_func_entry, next_func_entry)
+    if target == ctx.next_func_entry:
+      # Nhãn rỗng .L_unreachable cuối hàm trùng đầu hàm kế tiếp -> lỗ trống (HOLE), bỏ qua nhưng ĐỌC TIẾP!
+      continue
+
+    if not (ctx.prev_func_entry <= target < ctx.next_func_entry):
+      # Rơi sang hàm khác (giữa thân hàm khác hoặc đầu hàm xa) -> đọc tràn thực sự!
+      if local_guard is not None:
+        raise Refuse("CROSS_FUNCTION_TARGET")
+      break                                               # Chạm đất hàm khác khi dò mù -> STOP
+
+    valid_targets.add(target)
+
+  if len(valid_targets) < (1 if local_guard is not None else 2):
+    raise Refuse("EMPTY_OR_DEGENERATE_TABLE")
+
+  return valid_targets
+```
+
+**Đánh giá phần rủi ro tồn đọng ở block cuối cùng:**
+Kịch bản duy nhất còn lại để lọt 1 đích giả nội hàm là khi **cả 3 biến cố** xảy ra đồng thời: (1) mất `local_guard` (chỉ chiếm `1.96%` = `4/204` ca ở phạm vi `256B`), (2) thiếu cọc `.rodata` chặn đuôi (bảng nằm cuối `.rodata` trước hằng số khác `0x00`), và (3) hằng số 32-bit ngoài bảng khi cộng `table_base` tình cờ rơi đúng vào vài trăm byte của `[prev_func_entry, next_func_entry)` và trúng biên lệnh hợp lệ. Với phần tử bảng 4-byte trên RV32, xác suất ngẫu nhiên của biến cố (3) chỉ cỡ $\frac{1000}{2^{32}} \approx 2.3 \times 10^{-7}$ (`< 1` phần 4 triệu), trong khi rào chắn `[prev_func_entry, next_func_entry)` vẫn đảm bảo cứng **`0` cạnh nhảy giả xuyên hàm**.
+
+### 6.5. Danh sách kiểm thử bắt buộc cho Bức tường 4 (M2 & M3)
+1. **Có `local_guard` (`BLTU`/`BGEU`):** Đọc chính xác đúng `N` phần tử bất kể phía sau bảng trong `.rodata` là bảng nhảy khác của cùng hàm.
+2. **Cọc `.rodata` giữa 2 bảng cùng hàm (`picojpeg` pattern):** Khi vắng `local_guard`, cọc `PAB` của bảng thứ 2 chặn đứng bảng thứ 1 đúng tại ranh giới.
+3. **Bẫy padding `0x00` ở block cuối `.rodata`:** Cả Lớp `0` (`anchor == table_base ∈ .rodata`) và Lớp `1` đều dừng sạch khi chạm chuỗi `0x00000000`, không lọt đích giả.
+4. **Mẫu lỗ trống & dịch âm kiểu `propagatemark` (`lgc.c`):** Với biểu thức `lw -20(a1)` không có `local_guard` và chứa các lỗ trống `== next_func_entry` ở giữa bảng, bộ giải không tràn lùi sang hàm trên (`freeobj`), bỏ qua (`SKIP`) các ô `next_func_entry`, thu hồi đủ các nhánh nội hàm phía sau lỗ trống, và dừng đúng trước hàm kế tiếp (`0` cạnh xuyên hàm).
+5. **Từ chối an toàn khi có đích xuyên hàm dưới `local_guard`:** Trả `REFUSED (CROSS_FUNCTION_TARGET)` thay vì ghi đè làm hỏng `fixupFunctionBody`.

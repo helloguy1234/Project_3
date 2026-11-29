@@ -1,6 +1,6 @@
 # Project Context — RV32I / Ghidra Thesis Workspace
 
-Last updated: 2026-11-28
+Last updated: 2026-11-29
 
 ## Project objective
 
@@ -52,7 +52,7 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 | Scope | Task ID | Status | Task context | Short summary |
 |---|---|---|---|---|
-| `/` | T-20261128-01 | PLANNED | [TASK.md](TASK.md) | Đã chốt **Hướng A (Mức A2)** tại Trạm dừng S4 (`T-20261124-01` `DONE`); chuẩn bị thiết kế & hiện thực bộ giải 3 chặng BPA + Finite-Set kèm Raw P-code / Disassemble bù cho `204` ca Lớp `0+1`. |
+| `/` | T-20261128-01 | PLANNED | [TASK.md](TASK.md) | Đã chốt **Hướng A (Mức A2)** và hoàn tất phân tích kỹ thuật cả **4/4 bức tường** tại [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md); sẵn sàng lập kế hoạch triển khai M1 trước khi cài đặt M2–M3. |
 
 ## Directory context map
 
@@ -83,7 +83,7 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 ## Known project-level blockers / risks
 
 - Phân tích hiện tại giới hạn ở mức nội thủ tục (intra-procedural) với $K \le 8$; chưa hỗ trợ con trỏ hàm truyền qua tham số ngoài hoặc cấp phát động trên heap.
-- Khi triển khai **Hướng A (`T-20261128-01`)** cho `204` ca lỗi Lớp `0+1` từ [SURVEY_REPORT.md](../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md), rào cản kỹ thuật lớn nhất là: (1) `168/204` ca thiếu `HighFunction` (`100` `UNDISASSEMBLED`, `68` `MISSING_HIGH`) đòi hỏi fallback sang `raw_graph` + disassemble bù, (2) `47.1%` bảng sạch Lớp `0+1` có `> 8` đích và dùng phần tử `1/2/4` byte đòi hỏi tách `K_table=128` khỏi `K_phi=8`, và (3) khoanh biên bảng `.rodata` trên nhị phân đã strip phải chặt chẽ để không sinh cạnh CFG giả nhảy xuyên hàm.
+- Khi triển khai **Hướng A (`T-20261128-01`)** cho `204` ca lỗi Lớp `0+1` từ [SURVEY_REPORT.md](../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md), 4 bức tường kỹ thuật (thiếu `HighFunction` ở `168/204` ca, nổ Chặng 1 ở `34/204` ca, tách `k_table=256` khỏi `k_phi=8` kèm ô `1/2/4` byte, và khoanh biên `.rodata` qua cắm cọc kép + `Table Boundary Oracle` 3 tầng) đã được thiết kế chi tiết tại [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md); cần bám sát đặc tả này khi hiện thực M2–M4 để bảo đảm `0` cạnh nhảy giả xuyên hàm.
 - Tích hợp ngầm vào `AutoAnalysisManager` (`AbstractAnalyzer`) được trì hoãn sang hướng phát triển vì bài toán khóa giao tác đa luồng trên `ProgramDB` (`DE-03`).
 
 ## Navigation / handoff
