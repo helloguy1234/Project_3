@@ -1178,3 +1178,32 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Triển khai **`#4` (`[T02]`)** theo chu trình Red-Green TDD (đọc `.rodata` `1/2/4` byte có dấu/không dấu, tách 2 tầng căn chỉnh và tách `k_phi` / `k_table`).
+
+
+
+## 2026-11-30 — T-20261128-01 — Hoàn tất Ticket #4 (`[T02]`): Đọc `.rodata` 1/2/4 byte, tách 2 tầng căn chỉnh và ngưỡng `k_phi` / `k_table`
+
+Status at end: IN_PROGRESS (`#4` `[T02]` DONE & closed; unblocked frontier `#5` `[T03]`)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Thực thi song song qua `/swarm` (`t02-python`, `t02-java`, `t02-verifier`, `monitor`) theo Red-Green TDD (`/mp-implement`) và bình duyệt hai trục + đối chiếu tương đồng Python–Java, cherry-pick về `main` (`58ad1cd` Python, `402d665` Java):
+  - **Nhánh Python (`project/src/riscv_recovery/finite_set.py`, `project/tests/test_finite_set.py`):**
+    - Mở rộng `BlockMemory.from_elf_bytes` phân tích cả ELF32 `PT_LOAD` (`PF_W` lấy `max(pfilesz, pmemsz)` cho `.data`/`.bss`, fallback `PF_R` không `PF_X` khi vắng section header) lẫn Section Headers (`SHF_ALLOC & ~SHF_WRITE & ~SHF_EXECINSTR & != SHT_NOBITS`) để thu nhận `.rodata` kể cả khi linker `-fPIC` gộp vào segment `RX`.
+    - Bổ sung `is_writable(addr, size=1)` kiểm tra giao đoạn và `read_entry(addr, size)` đọc 1/2/4 byte little-endian không dấu (kèm `UNSUPPORTED_LOAD_SIZE`, căn chỉnh Tầng 1 `addr % size == 0`, fallback đọc lát từ `words`), giữ `read_word` làm wrapper tương thích.
+    - Nâng cấp `evaluate(..., k_phi=None, k_table=256)` với lan truyền `(values, from_table)` qua `LOAD` -> unary (`COPY`, `CAST`, `INT_ZEXT`, `INT_SEXT`) -> `MULTIEQUAL` -> phép toán nhiều ngôi, chốt chặn tích Đề-các $O(1)$ trước vòng lặp, và kiểm tra căn chỉnh Tầng 2 trên tập đích gốc.
+  - **Nhánh Java (`RodataMemory.java`, `InMemoryRodata.java`, `FiniteSetEvaluator.java`, `RV32IBPARecoveryPlugin.java`, `FiniteSetT02ParityTest.java`, `InMemoryRodataTest.java`):**
+    - Bổ sung `RodataMemory.readEntry(long addr, int size)` (giữ `default readWord`), `InMemoryRodata.readEntry` + `InMemoryRodata.fromElfBytes`, `GhidraRodataMemory.readEntry` kiểm tra đủ từng byte nằm trong block chỉ đọc đã khởi tạo.
+    - Nâng cấp `FiniteSetEvaluator` với `DEFAULT_K_PHI = 8`, `DEFAULT_K_TABLE = 256`, constructor 4 tham số, `EvalSet(values, fromTable)`, chốt chặn tích Đề-các $O(1)$ chống tràn số nguyên và tách 2 tầng căn chỉnh đồng bộ 1:1 với Python.
+
+### Validation
+
+- `project\gradlew.bat -p project test buildExtension --rerun-tasks --console=plain`: `33/33` JUnit 5 tests pass qua 13 suite (`BUILD SUCCESSFUL`), `.zip` chứa `0` file `.py` và có `ghidra_scripts/RV32IBPARecoveryPlugin.java`.
+- `python -m unittest discover -s project/tests -v` (`21/21 OK`), `python -m unittest discover -s benchmark/tests` (`73/73 OK`).
+- Ghidra 12.1.4 Headless trên `main` (`T3_nested.elf --mode=full`): `solver_recovered=1`, phục hồi `3/3` đích (`0x10060`, `0x10080`, `0x100a0`), pass 2 sạch cảnh báo (`t02-verifier` cũng xác nhận `T0_table`, `T6_dual_table` `4/4`, `C1_nested_switch` `3/3` đều pass).
+- `python scripts/check_research_layout.py` và `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` (`Exit Code 0`, `0` broken links).
+
+### Exact next step
+
+Triển khai **`#5` (`[T03]`)**: chiến lược **Exact-First, Block-Fallback** tại `LOAD(.rodata)` (gấp hằng `PAB Base` / `Effective Table Base`) và **Stage-3 Projection** một biến.
