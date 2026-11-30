@@ -1127,3 +1127,28 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Triển khai **`#4` (`[T02]`)** và/hoặc **`#8` (`[T06]`)** theo chu trình Red-Green TDD.
+
+
+
+## 2026-11-30 — T-20261128-01 — Hoàn tất Ticket #8 (`[T06]`): Giải mã bù Orphan Site, dựng khung hàm và `--mode=infra-only`
+
+Status at end: IN_PROGRESS (`#8` `[T06]` DONE & closed; unblocked frontier `#4` `[T02]` & `#9` `[T07]`)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Thực thi qua `/swarm` (`t06-author`, `t06-verifier`, `monitor`) theo Red-Green TDD và bình duyệt hai trục (`Standards` + `Spec`), commit cherry-pick về `main` (`74dd511` từ `8dba6cb`):
+  - **Mặt cắt 1 (`riscv.recovery` + JUnit 5):** Bổ sung `RecoveryOptions` (`--mode=infra-only|full`, `--json-out=<path>`), `RiscvInstructionFilter` (lọc đệm `0x0000` và cú pháp RV32I/RV32C trước khi gọi giải mã), `JumpTableDeferral` (quy tắc nhường khi Ghidra đã có `JumpTable` sạch không cảnh báo), và `RecoveryReport` (`toJson()`).
+  - **Mặt cắt 2 (`RV32IBPARecoveryPlugin.java`):** Triển khai 4 pha (snapshot baseline và bỏ qua bảng Ghidra đã sạch, quét giải mã bù khối thực thi đã khởi tạo `.text`, dựng khung hàm cho `Orphan Site` qua `walkBackwardToFunctionEntry` + `CreateFunctionCmd`/`fixupFunctionBody`, dịch ngược lại mặc định của Ghidra cho `--mode=infra-only|full` và xuất JSON thống kê).
+- Đồng bộ ngữ cảnh, chạy lại toàn bộ kiểm chuẩn trên `main` và đóng Issue `#8` trên GitHub.
+
+### Validation
+
+- `python scripts/check_research_layout.py`, `python .agents/skills/project-context-analysis/scripts/check_context_md.py`
+- `python -m unittest discover -s project/tests` (`13/13 OK`), `python -m unittest discover -s benchmark/tests` (`73/73 OK`)
+- `project/gradlew.bat -p project test buildExtension --rerun-tasks --console=plain` (`14/14` JUnit 5 tests, `BUILD SUCCESSFUL`)
+- Ghidra 12.1.4 Headless (`t06-author`/`t06-verifier` trên `picojpeg` stripped ELF `--mode=infra-only`: `194` orphan instructions, `2` orphan sites, `4` orphan functions, `0` solver invocations; và `--mode=full` trên `T0_table` `SKIPPED_BASELINE_CLEAN`, `T3_nested` 3/3, `T6_dual_table` 4/4, `C1_nested_switch` 3/3).
+
+### Exact next step
+
+Triển khai **`#4` (`[T02]`)** và/hoặc **`#9` (`[T07]`)** theo chu trình Red-Green TDD.

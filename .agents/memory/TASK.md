@@ -38,18 +38,18 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã hoàn thành **Ticket `#2` (`[T01]`)** thuộc **M2/M3**: gỡ `_discover_elf_memory()` khỏi `finite_set.py` (truyền `BlockMemory` tường minh từ `benchmark/harness/runner.py`), dựng cổng đánh giá thuần Java `riscv.recovery` (`UnifiedGraph`, `FiniteSetEvaluator`, `RodataMemory`, `LocalGuard`, `OracleContext`, `SUBPIECE`) trên JUnit 5 và nối `RV32IBPARecoveryPlugin.java` qua cổng mới + đóng gói `ghidra_scripts/` vào `.zip` extension. Chưa triển khai `T02..T09`, chưa sửa `DoAn_Report/`.
+Đã hoàn thành **Ticket `#2` (`[T01]`)** và **Ticket `#8` (`[T06]`)**: tách sạch `finite_set.py` khỏi `benchmark/`, dựng cổng đánh giá thuần Java `riscv.recovery` (`UnifiedGraph`, `FiniteSetEvaluator`, `SUBPIECE`, `RecoveryOptions`, `RiscvInstructionFilter`, `JumpTableDeferral`, `RecoveryReport`), bổ sung quét giải mã bù `.text` cho `Orphan Site`, dựng khung hàm, bỏ qua bảng Ghidra đã sạch và hỗ trợ `--mode=infra-only|full` + `--json-out` trên [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java). Chưa triển khai `T02..T05`, `T07..T09`, chưa sửa `DoAn_Report/`.
 
 ## Current working point
 
-Sau khi đóng `#2` (`[T01]`), biên không bị chặn sẵn sàng cho bước tiếp theo gồm **2 ticket độc lập**:
-- **`[T02]` (`#4`):** Đọc vùng chỉ đọc `.rodata` `1/2/4` byte (có dấu & không dấu), tách hai tầng căn chỉnh và hai ngưỡng `k_phi` / `k_table` (vừa mở khóa khi `#2` xong).
-- **`[T06]` (`#8`):** Giải mã bù vùng mã mồ côi (`Orphan Site`), dựng khung hàm trên Ghidra và vận hành `--mode=infra-only`.
+Sau khi đóng `#2` (`[T01]`) và `#8` (`[T06]`), biên không bị chặn sẵn sàng cho bước tiếp theo gồm **2 ticket độc lập**:
+- **`[T02]` (`#4`):** Đọc vùng chỉ đọc `.rodata` `1/2/4` byte (có dấu & không dấu), tách hai tầng căn chỉnh và hai ngưỡng `k_phi` / `k_table`.
+- **`[T07]` (`#9`):** Cầu nối trích xuất **High P-code SSA** / **Raw P-code**, **Local Guard** và cặp cọc **Dual Staking** từ Ghidra sang **Unified Def-Use Graph** (vừa mở khóa khi cả `#2` lẫn `#8` xong).
 
 ## Exact next actions
 
-1. Tiếp tục **`#4` (`[T02]`)** và/hoặc **`#8` (`[T06]`)** theo chu trình Red-Green TDD tại 3 mặt cắt kiểm thử.
-2. Tiếp tục lần lượt chuỗi `#5` (`T03`) -> `#6` (`T04`) -> `#7` (`T05`) song hành với `#9` (`T07`) -> `#10` (`T08`) -> `#11` (`T09`, M4).
+1. Triển khai **`#4` (`[T02]`)** và/hoặc **`#9` (`[T07]`)** theo chu trình Red-Green TDD tại 3 mặt cắt kiểm thử.
+2. Tiếp tục chuỗi thuật toán `#5` (`T03`) -> `#6` (`T04`) -> `#7` (`T05`), sau đó ghép hoàn chỉnh ở `#10` (`T08`) và đo kiểm ở `#11` (`T09`, M4).
 
 ## Files currently involved
 
@@ -62,7 +62,7 @@ Sau khi đóng `#2` (`[T01]`), biên không bị chặn sẵn sàng cho bước 
 
 ## Open questions / Blockers
 
-- Không còn blocker nào; `#4` (`T02`) và `#8` (`T06`) đều đã thông đường chạy ngay.
+- Không còn blocker nào; `#4` (`T02`) và `#9` (`T07`) đều đã thông đường chạy ngay.
 
 ## Do not redo
 
