@@ -258,8 +258,14 @@ class FiniteSetArtifact(unittest.TestCase):
             'site': '0x1002c',
             'alignment': 4,
             'root': 2,
-            'local_guard': {'max_index': 2, 'guard_addr': '0x10010'},
-            'oracle_ctx': {'text_stakes': ['0x10000', '0x10100'], 'rodata_stakes': ['0x11000']},
+            'local_guard': {'upper_bound': 2, 'cond_addr': '0x10010', 'op': 'BLTU'},
+            'oracle_ctx': {
+                'site_addr': '0x1002c',
+                'prev_func_entry': '0x10000',
+                'next_func_entry': '0x10100',
+                'rodata_stakes': ['0x11000'],
+                'valid_text_ranges': [['0x10000', '0x10100']],
+            },
             'nodes': [
                 {'id': 0, 'size': 4, 'constant': str(0x12345678)},
                 {'id': 1, 'size': 4, 'constant': '2'},

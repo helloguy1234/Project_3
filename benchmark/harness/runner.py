@@ -100,6 +100,7 @@ def run_ghidra(home, run, timeout):
 
 def measure(cases, raw, run, version, k, budget, project=True):
     rows = []
+    case_memories = {}
     for case in cases:
         dump_path = raw / (case['file'] + '.dump.txt')
         graph_path = raw / (case['file'] + '.target.json')
@@ -114,9 +115,13 @@ def measure(cases, raw, run, version, k, budget, project=True):
             raise ValueError(f'Export is not the intended raw BRANCHIND site: {case["name"]}')
         found = {int(target, 16) for origin, target in re.findall(r'^REF ram:([0-9a-fA-F]+) -> ram:([0-9a-fA-F]+) COMPUTED_JUMP\b', dump, re.M) if int(origin, 16) == site}
         baseline = {'targets': [hex(x) for x in sorted(found)], **metric(case, found)}
-        fixture_path = run / 'fixtures' / case['file']
-        mem = BlockMemory.from_elf_bytes(fixture_path.read_bytes()) if fixture_path.is_file() else BlockMemory()
-        result = evaluate(graph, k=k, budget=budget, memory=mem) if project else {'status': 'NOT_REQUESTED', 'targets': []}
+        data = (run / 'fixtures' / case['file']).read_bytes()
+        if project:
+            mem = BlockMemory.from_elf_bytes(data)
+            case_memories[case['file']] = mem
+            result = evaluate(graph, k=k, budget=budget, memory=mem)
+        else:
+            result = {'status': 'NOT_REQUESTED', 'targets': []}
         actual = {int(t, 0) for t in result['targets']}
         result.update(metric(case, actual))
         row = {'case': case['name'], 'binary_sha256': case['sha256'], 'site_va': case['site'], 'ground_truth': case['ground_truth'], 'ground_truth_kind': case['ground_truth_kind'],
@@ -124,7 +129,6 @@ def measure(cases, raw, run, version, k, budget, project=True):
                'raw_dump_sha256': sha(dump_path), 'graph_sha256': sha(graph_path),
                'baseline': baseline, 'finite_set': result}
         if case['ground_truth_kind'] == 'FINITE':
-            data = (run / 'fixtures' / case['file']).read_bytes()
             row['file_offsets'] = {'site': hex(va_to_offset(data, site)),
                                    'groundtruth': [hex(va_to_offset(data, int(x, 0))) for x in case['ground_truth']],
                                    'baseline': [hex(va_to_offset(data, x)) for x in sorted(found)],
@@ -134,8 +138,7 @@ def measure(cases, raw, run, version, k, budget, project=True):
     nested = read_json(nested_path) if nested_path.exists() and project else None
     checks = {}
     if nested is not None:
-        nested_elf = run / 'fixtures' / 'T3_nested.elf'
-        nested_mem = BlockMemory.from_elf_bytes(nested_elf.read_bytes()) if nested_elf.is_file() else BlockMemory()
+        nested_mem = case_memories.get('T3_nested.elf')
         checks = {'k2_nested': evaluate(nested, k=2, memory=nested_mem), 'budget1_nested': evaluate(nested, budget=1, memory=nested_mem),
                   'cycle': evaluate({'root': 0, 'nodes': [{'id': 0, 'size': 4, 'opcode': 'COPY', 'inputs': [0]}]})}
         for key, reason in (('k2_nested', 'SET_LIMIT'), ('budget1_nested', 'BUDGET'), ('cycle', 'CYCLE')):
