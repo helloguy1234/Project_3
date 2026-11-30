@@ -82,8 +82,14 @@ public final class FiniteSetEvaluator {
                 if (!FALLBACK_REASONS.contains(exactErr.getReason()) || graph.localGuard == null) {
                     throw exactErr;
                 }
-                FallbackOutcome outcome = evalWithBlockFallback(
-                        graph, mem, graph.root, exactErr, new HashSet<>(), totalVisits);
+                FallbackOutcome outcome = evalStage3(
+                        graph,
+                        mem,
+                        graph.root,
+                        Stage3Projection.IDENTITY,
+                        exactErr,
+                        new HashSet<>(),
+                        totalVisits);
                 rootSet = outcome.evalSet();
                 totalVisits = outcome.totalVisits();
             }
@@ -103,10 +109,62 @@ public final class FiniteSetEvaluator {
 
     private record FallbackOutcome(EvalSet evalSet, int totalVisits) {}
 
-    private FallbackOutcome evalWithBlockFallback(
+    @FunctionalInterface
+    private interface Stage3Step {
+        void apply(long inputVal, Set<Long> out);
+    }
+
+    private static final class Stage3Projection {
+        static final Stage3Projection IDENTITY = new Stage3Projection(null, null, 1L);
+
+        private final Stage3Step innerStep;
+        private final Stage3Projection outer;
+        private final long constCardinality;
+
+        private Stage3Projection(Stage3Step innerStep, Stage3Projection outer, long constCardinality) {
+            this.innerStep = innerStep;
+            this.outer = outer;
+            this.constCardinality = constCardinality;
+        }
+
+        Stage3Projection withInnerStep(Stage3Step step, long stepCardinality, int kTable) {
+            long newCard;
+            if (stepCardinality <= 1L) {
+                newCard = this.constCardinality;
+            } else if (this.constCardinality > (kTable + 1L) / stepCardinality) {
+                newCard = kTable + 1L;
+            } else {
+                newCard = this.constCardinality * stepCardinality;
+            }
+            return new Stage3Projection(step, this, newCard);
+        }
+
+        long constCardinality() {
+            return constCardinality;
+        }
+
+        Set<Long> apply(long rawVal) {
+            if (innerStep == null) {
+                return Set.of(rawVal);
+            }
+            Set<Long> stepOut = new HashSet<>();
+            innerStep.apply(rawVal, stepOut);
+            if (outer == null || outer.innerStep == null) {
+                return stepOut;
+            }
+            Set<Long> finalOut = new HashSet<>();
+            for (long v : stepOut) {
+                finalOut.addAll(outer.apply(v));
+            }
+            return finalOut;
+        }
+    }
+
+    private FallbackOutcome evalStage3(
             UnifiedGraph graph,
             RodataMemory mem,
             int nodeId,
+            Stage3Projection outerProjection,
             RefuseException origErr,
             Set<Integer> active,
             int totalVisits) {
@@ -119,23 +177,33 @@ public final class FiniteSetEvaluator {
             if (node.constant != null || op == null) {
                 throw origErr;
             }
+            int outWidth = node.size * 8;
+            long outMask = widthMask(outWidth);
             return switch (op) {
                 case "COPY", "CAST", "INT_ZEXT" -> {
                     if (node.inputs.isEmpty()) {
                         throw origErr;
                     }
-                    FallbackOutcome inner = evalWithBlockFallback(
-                            graph, mem, node.inputs.get(0), origErr, active, totalVisits);
-                    long mask = widthMask(node.size * 8);
-                    Set<Long> masked = new HashSet<>();
-                    for (long v : inner.evalSet().values()) {
-                        masked.add(v & mask);
-                    }
-                    yield new FallbackOutcome(new EvalSet(Set.copyOf(masked), inner.evalSet().fromTable()), inner.totalVisits());
+                    Stage3Projection nextProj = outerProjection.withInnerStep(
+                            (v, out) -> out.add(v & outMask), 1L, kTable);
+                    yield evalStage3(graph, mem, node.inputs.get(0), nextProj, origErr, active, totalVisits);
                 }
-                case "MULTIEQUAL" -> evalMultiequalFallback(graph, mem, node, active, totalVisits);
+                case "INT_SEXT" -> {
+                    if (node.inputs.isEmpty()) {
+                        throw origErr;
+                    }
+                    int inBits = graph.node(node.inputs.get(0)).size * 8;
+                    Stage3Projection nextProj = outerProjection.withInnerStep(
+                            (v, out) -> out.add(signExtend(v, inBits) & outMask), 1L, kTable);
+                    yield evalStage3(graph, mem, node.inputs.get(0), nextProj, origErr, active, totalVisits);
+                }
+                case "INT_ADD", "PTRSUB", "INT_SUB", "INT_LEFT", "INT_MULT", "SUBPIECE", "PTRADD" ->
+                        evalStage3BinaryOrTernary(
+                                graph, mem, node, op, outWidth, outMask, outerProjection, origErr, active, totalVisits);
+                case "MULTIEQUAL" -> evalStage3Multiequal(
+                        graph, mem, node, outerProjection, origErr, active, totalVisits);
                 case "LOAD" -> {
-                    Set<Long> scanned = scanGuardedTable(graph, mem, node);
+                    Set<Long> scanned = scanGuardedTable(graph, mem, node, outerProjection);
                     yield new FallbackOutcome(new EvalSet(Set.copyOf(scanned), true), totalVisits);
                 }
                 default -> throw origErr;
@@ -145,10 +213,129 @@ public final class FiniteSetEvaluator {
         }
     }
 
-    private FallbackOutcome evalMultiequalFallback(
+    private FallbackOutcome evalStage3BinaryOrTernary(
             UnifiedGraph graph,
             RodataMemory mem,
             Node node,
+            String op,
+            int outWidth,
+            long outMask,
+            Stage3Projection outerProjection,
+            RefuseException origErr,
+            Set<Integer> active,
+            int totalVisits) {
+        if (node.inputs.size() < 2) {
+            throw origErr;
+        }
+        int arity = "PTRADD".equals(op) ? Math.min(node.inputs.size(), 3) : 2;
+        EvalSet[] exactChildren = new EvalSet[arity];
+        int dynIdx = -1;
+        RefuseException dynErr = null;
+        int visitsAcc = totalVisits;
+
+        for (int i = 0; i < arity; i++) {
+            int childId = node.inputs.get(i);
+            Session childSession = new Session(graph, mem);
+            try {
+                EvalSet childRes = childSession.visit(childId, 0);
+                visitsAcc += childSession.visits;
+                exactChildren[i] = childRes;
+            } catch (RefuseException childErr) {
+                visitsAcc += childSession.visits;
+                if (!FALLBACK_REASONS.contains(childErr.getReason())) {
+                    throw childErr;
+                }
+                if (dynIdx >= 0) {
+                    throw new RefuseException("STAGE3_MULTI_DYNAMIC");
+                }
+                dynIdx = i;
+                dynErr = childErr;
+            }
+        }
+
+        if (dynIdx < 0) {
+            throw origErr;
+        }
+
+        long constProduct = 1L;
+        for (int i = 0; i < arity; i++) {
+            if (i == dynIdx) {
+                continue;
+            }
+            if (exactChildren[i].fromTable()) {
+                throw origErr;
+            }
+            long sz = exactChildren[i].values().size();
+            if (sz > 0L && constProduct > (long) kPhi / sz) {
+                throw new RefuseException("SET_LIMIT");
+            }
+            constProduct *= sz;
+        }
+        if (constProduct > kPhi) {
+            throw new RefuseException("SET_LIMIT");
+        }
+
+        if (("INT_LEFT".equals(op) || "SUBPIECE".equals(op)) && dynIdx != 0) {
+            throw origErr;
+        }
+        if ("PTRADD".equals(op) && dynIdx != 0 && dynIdx != 1) {
+            throw origErr;
+        }
+
+        Stage3Step step;
+        long stepCard;
+        if ("PTRADD".equals(op)) {
+            Set<Long> elems = (arity > 2) ? exactChildren[2].values() : Set.of(1L);
+            if (dynIdx == 0) {
+                Set<Long> idxs = exactChildren[1].values();
+                Set<Long> offsets = new HashSet<>();
+                for (long idx : idxs) {
+                    for (long el : elems) {
+                        offsets.add(idx * el);
+                    }
+                }
+                Set<Long> fixedOffsets = Set.copyOf(offsets);
+                step = (v, out) -> {
+                    for (long off : fixedOffsets) {
+                        out.add((v + off) & outMask);
+                    }
+                };
+                stepCard = fixedOffsets.size();
+            } else {
+                Set<Long> bases = exactChildren[0].values();
+                step = (v, out) -> {
+                    for (long b : bases) {
+                        for (long el : elems) {
+                            out.add((b + v * el) & outMask);
+                        }
+                    }
+                };
+                stepCard = (long) bases.size() * elems.size();
+            }
+        } else {
+            Set<Long> consts = exactChildren[1 - dynIdx].values();
+            final boolean dynIsLeft = (dynIdx == 0);
+            step = (v, out) -> {
+                for (long c : consts) {
+                    long res = dynIsLeft
+                            ? evalBinary(op, v, c, outWidth)
+                            : evalBinary(op, c, v, outWidth);
+                    out.add(res & outMask);
+                }
+            };
+            stepCard = consts.size();
+        }
+
+        Stage3Projection nextProj = outerProjection.withInnerStep(step, stepCard, kTable);
+        return evalStage3(graph, mem, node.inputs.get(dynIdx), nextProj, dynErr, active, visitsAcc);
+    }
+
+    private FallbackOutcome evalStage3Multiequal(
+            UnifiedGraph graph,
+            RodataMemory mem,
+            Node node,
+            Stage3Projection outerProjection,
+            RefuseException origErr,
             Set<Integer> active,
             int totalVisits) {
         if (node.inputs.isEmpty()) {
@@ -158,47 +345,53 @@ public final class FiniteSetEvaluator {
         boolean anyFromTable = false;
         int visitsAcc = totalVisits;
         for (int branchId : node.inputs) {
-            FallbackOutcome branch = evalBranchWithFallback(graph, mem, branchId, active, visitsAcc);
-            visitsAcc = branch.totalVisits();
-            anyFromTable = anyFromTable || branch.evalSet().fromTable();
-            int limit = anyFromTable ? kTable : kPhi;
-            for (long v : branch.evalSet().values()) {
-                Session.addBounded(combined, v, limit);
+            Session branchSession = new Session(graph, mem);
+            try {
+                EvalSet exactBranch = branchSession.visit(branchId, 0);
+                visitsAcc += branchSession.visits;
+                anyFromTable = anyFromTable || exactBranch.fromTable();
+                for (long v : exactBranch.values()) {
+                    for (long projected : outerProjection.apply(v)) {
+                        Session.addBounded(combined, projected, kTable);
+                    }
+                }
+            } catch (RefuseException branchErr) {
+                visitsAcc += branchSession.visits;
+                if (!FALLBACK_REASONS.contains(branchErr.getReason())) {
+                    throw branchErr;
+                }
+                FallbackOutcome branch = evalStage3(
+                        graph, mem, branchId, outerProjection, branchErr, active, visitsAcc);
+                visitsAcc = branch.totalVisits();
+                anyFromTable = anyFromTable || branch.evalSet().fromTable();
+                for (long v : branch.evalSet().values()) {
+                    Session.addBounded(combined, v, kTable);
+                }
             }
         }
-        int finalLimit = anyFromTable ? kTable : kPhi;
-        if (combined.size() > finalLimit) {
+        if (!anyFromTable) {
+            throw origErr;
+        }
+        if (combined.size() > kTable) {
             throw new RefuseException("SET_LIMIT");
         }
-        return new FallbackOutcome(new EvalSet(Set.copyOf(combined), anyFromTable), visitsAcc);
+        return new FallbackOutcome(new EvalSet(Set.copyOf(combined), true), visitsAcc);
     }
 
-    private FallbackOutcome evalBranchWithFallback(
-            UnifiedGraph graph,
-            RodataMemory mem,
-            int branchId,
-            Set<Integer> active,
-            int totalVisits) {
-        Session branchSession = new Session(graph, mem);
-        try {
-            EvalSet exactBranch = branchSession.visit(branchId, 0);
-            return new FallbackOutcome(exactBranch, totalVisits + branchSession.visits);
-        } catch (RefuseException branchErr) {
-            int visitsAfterExact = totalVisits + branchSession.visits;
-            if (!FALLBACK_REASONS.contains(branchErr.getReason())) {
-                throw branchErr;
-            }
-            return evalWithBlockFallback(graph, mem, branchId, branchErr, active, visitsAfterExact);
-        }
-    }
-
-    private Set<Long> scanGuardedTable(UnifiedGraph graph, RodataMemory mem, Node loadNode) {
+    private Set<Long> scanGuardedTable(
+            UnifiedGraph graph, RodataMemory mem, Node loadNode, Stage3Projection stage3Project) {
         if (loadNode.size != 1 && loadNode.size != 2 && loadNode.size != 4) {
             throw new RefuseException("UNSUPPORTED_LOAD_SIZE");
         }
         if (loadNode.inputs.isEmpty()) {
             throw new RefuseException("UNSAFE_MEMORY_LOAD");
         }
+        int maxEntries = Math.min(graph.localGuard.upperBound(), kTable);
+        long anchorCard = stage3Project.constCardinality();
+        if (anchorCard > 1L && maxEntries > (long) kTable / anchorCard) {
+            throw new RefuseException("SET_LIMIT");
+        }
+
         int ptrNodeId = loadNode.inputs.size() > 1 ? loadNode.inputs.get(1) : loadNode.inputs.get(0);
         List<TablePointerInfo> pointerInfos = TablePointerExtractor.extract(
                 graph,
@@ -208,7 +401,6 @@ public final class FiniteSetEvaluator {
                 kPhi,
                 id -> evalSingleConst(graph, mem, id));
 
-        int maxEntries = Math.min(graph.localGuard.upperBound(), kTable);
         long mask = widthMask(loadNode.size * 8);
         OracleContext oracle = graph.oracleContext;
         Set<Long> validTargets = new HashSet<>();
@@ -222,10 +414,11 @@ public final class FiniteSetEvaluator {
                 if (rodataStop != null && Long.compareUnsigned(entryEnd, rodataStop) > 0) {
                     break;
                 }
-                long rawVal = mem.readEntry(entryAddr, loadNode.size);
-                long target = rawVal & mask;
-                validateTableTarget(graph, oracle, target);
-                Session.addBounded(validTargets, target, kTable);
+                long rawVal = mem.readEntry(entryAddr, loadNode.size) & mask;
+                for (long target : stage3Project.apply(rawVal)) {
+                    validateTableTarget(graph, oracle, target);
+                    Session.addBounded(validTargets, target, kTable);
+                }
             }
         }
         if (validTargets.isEmpty()) {
