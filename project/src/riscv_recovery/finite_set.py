@@ -5,6 +5,7 @@ Implements Finite-Set Value Analysis on High P-code SSA under the Block Memory M
 Run after DumpRecovery.java. Unknowns, cycles and budget overflow refuse a result.
 This is a small prototype, not a Ghidra extension or general soundness proof.
 """
+from dataclasses import dataclass
 import itertools
 import math
 import re
@@ -16,6 +17,91 @@ class Refuse(Exception):
 
 
 _ENTRY_STRUCT_FORMATS = {1: '<B', 2: '<H', 4: '<I'}
+
+FALLBACK_REASONS = frozenset({
+    "UNSUPPORTED_INPUT",
+    "UNSUPPORTED_CALL",
+    "UNSUPPORTED_INDIRECT",
+    "CYCLE",
+    "SET_LIMIT",
+    "BUDGET",
+})
+
+
+@dataclass(frozen=True)
+class LocalGuard:
+    upper_bound: int
+    cond_addr: int = 0
+    op: str = "BLTU"
+
+
+@dataclass(frozen=True)
+class OracleContext:
+    site_addr: int = 0
+    prev_func_entry: int = 0
+    next_func_entry: int = 0
+    rodata_stakes: tuple[int, ...] = ()
+    valid_text_ranges: tuple[tuple[int, int], ...] = ()
+
+
+@dataclass(frozen=True)
+class TablePointerInfo:
+    pab_base: int
+    effective_base: int
+    disp_offset: int
+    stride: int
+
+
+def _parse_u32(val):
+    if isinstance(val, bool):
+        raise ValueError("Address cannot be a boolean")
+    if isinstance(val, int):
+        return val & 0xFFFFFFFF
+    if isinstance(val, str):
+        return int(val.strip(), 0) & 0xFFFFFFFF
+    raise ValueError(f"Unsupported integer/address value: {val!r}")
+
+
+def _parse_local_guard(raw):
+    if raw is None:
+        return None
+    if isinstance(raw, LocalGuard):
+        return raw
+    upper_raw = raw["upper_bound"]
+    if isinstance(upper_raw, bool):
+        raise ValueError("upper_bound cannot be a boolean")
+    upper_bound = int(upper_raw.strip(), 0) if isinstance(upper_raw, str) else int(upper_raw)
+    if upper_bound < 0:
+        raise ValueError(f"upper_bound must be non-negative: {upper_bound}")
+    cond_addr = _parse_u32(raw.get("cond_addr", 0))
+    op = raw["op"]
+    if op not in {"BLTU", "BGEU"}:
+        raise ValueError(f"local_guard op must be BLTU or BGEU, got: {op!r}")
+    return LocalGuard(upper_bound=upper_bound, cond_addr=cond_addr, op=op)
+
+
+def _parse_oracle_ctx(raw):
+    if raw is None:
+        return None
+    if isinstance(raw, OracleContext):
+        return raw
+    site_addr = _parse_u32(raw.get("site_addr", 0))
+    prev_func_entry = _parse_u32(raw.get("prev_func_entry", 0))
+    next_func_entry = _parse_u32(raw.get("next_func_entry", 0))
+    rodata_stakes = tuple(_parse_u32(s) for s in (raw.get("rodata_stakes") or ()))
+    ranges = []
+    for item in (raw.get("valid_text_ranges") or ()):
+        if isinstance(item, dict):
+            ranges.append((_parse_u32(item["start"]), _parse_u32(item["end"])))
+        else:
+            ranges.append((_parse_u32(item[0]), _parse_u32(item[1])))
+    return OracleContext(
+        site_addr=site_addr,
+        prev_func_entry=prev_func_entry,
+        next_func_entry=next_func_entry,
+        rodata_stakes=rodata_stakes,
+        valid_text_ranges=tuple(ranges),
+    )
 
 
 class BlockMemory:
@@ -111,14 +197,18 @@ class BlockMemory:
         return False
 
     def is_rodata(self, addr, size=1):
-        if size <= 0 or self.is_writable(addr, size):
+        if size <= 0 or addr < 0 or self.is_writable(addr, size):
             return False
-        if (addr & ~3) in self.words and size <= 4 and (addr & 3) + size <= 4:
-            return True
         for start, data in self.rodata_blocks:
             if start <= addr and addr + size <= start + len(data):
                 return True
+        word_addr = addr & ~3
+        if word_addr in self.words and addr + size <= word_addr + 4:
+            return True
         return False
+
+    def is_rodata_addr(self, addr):
+        return self.is_rodata(addr, 1)
 
     def read_entry(self, addr, size):
         if size not in _ENTRY_STRUCT_FORMATS:
@@ -147,10 +237,25 @@ class BlockMemory:
 RAM_STORAGE_RE = re.compile(r'\(ram,\s*(0x[0-9a-fA-F]+|\d+),\s*(\d+)\)')
 
 
+def _to_s32(val):
+    val &= 0xFFFFFFFF
+    return val - 0x100000000 if (val & 0x80000000) else val
+
+
+def _parse_node_constant(node):
+    raw = node["constant"]
+    if isinstance(raw, bool):
+        raise ValueError("Node constant cannot be a boolean")
+    return int(raw.strip(), 0) if isinstance(raw, str) else int(raw)
+
+
 def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None, k_phi=None, k_table=256):
     eff_k_phi = k if k_phi is None else k_phi
     if eff_k_phi < 1 or k_table < 1 or budget < 1 or max_depth < 1:
         raise ValueError("k_phi, k_table, budget and max_depth must be positive")
+
+    local_guard = _parse_local_guard(graph.get("local_guard"))
+    oracle_ctx = _parse_oracle_ctx(graph.get("oracle_ctx"))
 
     if alignment is not None:
         req_align = alignment
@@ -173,18 +278,22 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
         block_model = BlockMemory()
 
     nodes = {n["id"]: n for n in graph["nodes"]}
-    cache = {}
-    active = set()
-    visits = 0
 
-    def visit(key, depth=0):
-        nonlocal visits
-        if key in active:
+    class _EvalState:
+        __slots__ = ("cache", "active", "visits")
+
+        def __init__(self):
+            self.cache = {}
+            self.active = set()
+            self.visits = 0
+
+    def visit(key, depth=0, state=None):
+        if key in state.active:
             raise Refuse("CYCLE")
-        if key in cache:
-            return cache[key]
-        visits += 1
-        if visits > budget or depth > max_depth:
+        if key in state.cache:
+            return state.cache[key]
+        state.visits += 1
+        if state.visits > budget or depth > max_depth:
             raise Refuse("BUDGET")
 
         n = nodes[key]
@@ -192,7 +301,7 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
         mask = (1 << width) - 1
 
         if "constant" in n:
-            values = {int(n["constant"]) & mask}
+            values = {_parse_node_constant(n) & mask}
             ft = False
             limit = eff_k_phi
         else:
@@ -222,11 +331,11 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                 }
                 if op not in supported:
                     raise Refuse("UNSUPPORTED_" + op)
-                active.add(key)
+                state.active.add(key)
                 try:
-                    arg_results = [visit(j, depth + 1) for j in n.get("inputs", [])]
+                    arg_results = [visit(j, depth + 1, state) for j in n.get("inputs", [])]
                 finally:
-                    active.remove(key)
+                    state.active.remove(key)
 
                 if op in {"COPY", "CAST", "INT_ZEXT"}:
                     arg_vals, ft = arg_results[0]
@@ -297,13 +406,315 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
         if len(values) > limit:
             raise Refuse("SET_LIMIT")
         res = (values, ft)
-        cache[key] = res
+        state.cache[key] = res
         return res
 
+    def _eval_single_const(node_id):
+        try:
+            vals, _ = visit(node_id, 0, _EvalState())
+        except Refuse:
+            return None
+        if len(vals) == 1:
+            return next(iter(vals))
+        return None
+
+    def _is_cyclic(target_id):
+        stack = list(nodes[target_id].get("inputs", []))
+        seen_ids = set()
+        while stack:
+            cur = stack.pop()
+            if cur == target_id:
+                return True
+            if cur not in seen_ids:
+                seen_ids.add(cur)
+                stack.extend(nodes[cur].get("inputs", []))
+        return False
+
+    def _unwrap_transparent(node_id):
+        seen_ids = set()
+        cur = node_id
+        while cur not in seen_ids:
+            seen_ids.add(cur)
+            n = nodes[cur]
+            if "constant" in n:
+                return cur
+            op = n.get("opcode", "INPUT")
+            inputs = n.get("inputs", [])
+            if op in {"COPY", "CAST", "INT_ZEXT", "INT_SEXT"} and inputs:
+                cur = inputs[0]
+            else:
+                return cur
+        return cur
+
+    def _detect_stride(node_id):
+        cur = _unwrap_transparent(node_id)
+        n = nodes[cur]
+        if "constant" in n:
+            return None
+        op = n.get("opcode", "INPUT")
+        inputs = n.get("inputs", [])
+        if op == "INT_LEFT" and len(inputs) >= 2:
+            shift = _eval_single_const(inputs[1])
+            if shift in {0, 1, 2}:
+                return 1 << shift
+        elif op == "INT_MULT" and len(inputs) >= 2:
+            m1 = _eval_single_const(inputs[1])
+            if m1 in {1, 2, 4}:
+                return m1
+            m0 = _eval_single_const(inputs[0])
+            if m0 in {1, 2, 4}:
+                return m0
+        elif op == "PTRADD" and len(inputs) >= 3:
+            elem = _eval_single_const(inputs[2])
+            if elem in {1, 2, 4}:
+                return elem
+        return None
+
+    def _combine_paths(left_paths, right_paths):
+        if len(left_paths) * len(right_paths) > eff_k_phi:
+            raise Refuse("SET_LIMIT")
+        combined = []
+        for lc, ls in left_paths:
+            for rc, rs in right_paths:
+                combined.append((lc + rc, ls + rs))
+        return combined
+
+    def _collect_additive_paths(node_id, sign, active):
+        if node_id in active:
+            return [([], [])]
+        n = nodes[node_id]
+        if "constant" in n:
+            mask = (1 << (n["size"] * 8)) - 1
+            return [([(sign, _parse_node_constant(n) & mask)], [])]
+
+        op = n.get("opcode", "INPUT")
+        inputs = n.get("inputs", [])
+
+        if op in {"COPY", "CAST", "INT_ZEXT"} and inputs:
+            active.add(node_id)
+            try:
+                return _collect_additive_paths(inputs[0], sign, active)
+            finally:
+                active.remove(node_id)
+
+        if op == "INT_SEXT" and inputs:
+            if nodes[inputs[0]]["size"] < 4:
+                c = _eval_single_const(node_id)
+                if c is not None:
+                    return [([(sign, c)], [])]
+            active.add(node_id)
+            try:
+                return _collect_additive_paths(inputs[0], sign, active)
+            finally:
+                active.remove(node_id)
+
+        if op in {"INT_ADD", "PTRSUB"} and len(inputs) >= 2:
+            active.add(node_id)
+            try:
+                left = _collect_additive_paths(inputs[0], sign, active)
+                right = _collect_additive_paths(inputs[1], sign, active)
+                return _combine_paths(left, right)
+            finally:
+                active.remove(node_id)
+
+        if op == "INT_SUB" and len(inputs) >= 2:
+            active.add(node_id)
+            try:
+                left = _collect_additive_paths(inputs[0], sign, active)
+                right = _collect_additive_paths(inputs[1], -sign, active)
+                return _combine_paths(left, right)
+            finally:
+                active.remove(node_id)
+
+        if op == "PTRADD" and len(inputs) >= 2:
+            active.add(node_id)
+            try:
+                base_paths = _collect_additive_paths(inputs[0], sign, active)
+            finally:
+                active.remove(node_id)
+            idx_c = _eval_single_const(inputs[1])
+            elem_c = _eval_single_const(inputs[2]) if len(inputs) > 2 else 1
+            if idx_c is not None and elem_c is not None:
+                off = (_to_s32(idx_c) * _to_s32(elem_c)) & 0xFFFFFFFF
+                return [(consts + [(sign, off)], strides) for consts, strides in base_paths]
+            extra_strides = [elem_c] if elem_c in {1, 2, 4} else []
+            return [(consts, strides + extra_strides) for consts, strides in base_paths]
+
+        if op == "MULTIEQUAL" and inputs:
+            if _is_cyclic(node_id):
+                return [([], [])]
+            if len(inputs) > eff_k_phi:
+                raise Refuse("SET_LIMIT")
+            active.add(node_id)
+            try:
+                merged_paths = []
+                for inp in inputs:
+                    merged_paths.extend(_collect_additive_paths(inp, sign, active))
+                    if len(merged_paths) > eff_k_phi:
+                        raise Refuse("SET_LIMIT")
+                return merged_paths
+            finally:
+                active.remove(node_id)
+
+        c = _eval_single_const(node_id)
+        if c is not None:
+            return [([(sign, c)], [])]
+        stride = _detect_stride(node_id)
+        return [([], [stride] if stride is not None else [])]
+
+    def _extract_table_pointers(ptr_id, default_stride):
+        paths = _collect_additive_paths(ptr_id, 1, set())
+        infos = []
+        seen_infos = set()
+        for const_terms, strides in paths:
+            pab_idx = None
+            for idx, (sign, c) in enumerate(const_terms):
+                if sign > 0 and block_model.is_rodata(c):
+                    pab_idx = idx
+                    break
+            if pab_idx is not None:
+                pab_base = const_terms[pab_idx][1]
+                disp_offset = 0
+                for idx, (sign, val) in enumerate(const_terms):
+                    if idx != pab_idx:
+                        signed_val = _to_s32(val) if sign > 0 else _to_s32((-val) & 0xFFFFFFFF)
+                        disp_offset = _to_s32(disp_offset + signed_val)
+            else:
+                const_sum_u32 = sum((val if s > 0 else -val) for s, val in const_terms) & 0xFFFFFFFF
+                if const_terms and block_model.is_rodata(const_sum_u32):
+                    pab_base = const_sum_u32
+                    disp_offset = 0
+                else:
+                    raise Refuse("UNSAFE_MEMORY_LOAD")
+
+            effective_base = (pab_base + disp_offset) & 0xFFFFFFFF
+            stride = strides[0] if strides else default_stride
+            info = TablePointerInfo(
+                pab_base=pab_base,
+                effective_base=effective_base,
+                disp_offset=disp_offset,
+                stride=stride,
+            )
+            if info not in seen_infos:
+                seen_infos.add(info)
+                infos.append(info)
+        return infos
+
+    def _scan_guarded_table(ptr_info, entry_size):
+        mask = (1 << (entry_size * 8)) - 1
+        start_addr = ptr_info.effective_base
+        max_entries = min(local_guard.upper_bound, k_table)
+        rodata_stop = None
+        if oracle_ctx is not None and oracle_ctx.rodata_stakes:
+            after = [s for s in oracle_ctx.rodata_stakes if s > start_addr]
+            if after:
+                rodata_stop = min(after)
+
+        valid_targets = set()
+        for i in range(max_entries):
+            entry_addr = (start_addr + i * ptr_info.stride) & 0xFFFFFFFF
+            if rodata_stop is not None and entry_addr + entry_size > rodata_stop:
+                break
+            raw_val = block_model.read_entry(entry_addr, entry_size)
+            target = raw_val & mask
+            if target % req_align != 0:
+                raise Refuse("INVALID_TABLE_TARGET")
+            if oracle_ctx is not None and oracle_ctx.valid_text_ranges:
+                if not any(start <= target < end for start, end in oracle_ctx.valid_text_ranges):
+                    raise Refuse("INVALID_TABLE_TARGET")
+            if oracle_ctx is not None and oracle_ctx.prev_func_entry < oracle_ctx.next_func_entry:
+                if not (oracle_ctx.prev_func_entry <= target < oracle_ctx.next_func_entry):
+                    raise Refuse("CROSS_FUNCTION_TARGET")
+            valid_targets.add(target)
+            if len(valid_targets) > k_table:
+                raise Refuse("SET_LIMIT")
+
+        if not valid_targets:
+            raise Refuse("EMPTY_OR_DEGENERATE_TABLE")
+        return valid_targets
+
+    def _leads_to_load(node_id, seen_ids=None):
+        seen_ids = set() if seen_ids is None else seen_ids
+        cur = node_id
+        while cur not in seen_ids:
+            seen_ids.add(cur)
+            n = nodes[cur]
+            if "constant" in n:
+                return False
+            op = n.get("opcode", "INPUT")
+            inputs = n.get("inputs", [])
+            if op == "LOAD":
+                return True
+            if op in {"COPY", "CAST", "INT_ZEXT"} and inputs:
+                cur = inputs[0]
+            elif op == "MULTIEQUAL" and inputs and not _is_cyclic(cur):
+                return any(_leads_to_load(b, seen_ids.copy()) for b in inputs)
+            else:
+                return False
+        return False
+
+    def _resolve_fallback(node_id, original_exc, seen_ids=None):
+        seen_ids = set() if seen_ids is None else seen_ids
+        cur = node_id
+        while cur not in seen_ids:
+            seen_ids.add(cur)
+            n = nodes[cur]
+            if "constant" in n:
+                return None
+            op = n.get("opcode", "INPUT")
+            inputs = n.get("inputs", [])
+            if op in {"COPY", "CAST", "INT_ZEXT"} and inputs:
+                cur = inputs[0]
+                continue
+            if op == "LOAD":
+                ptr_idx = 1 if len(inputs) > 1 else 0
+                if ptr_idx >= len(inputs):
+                    raise Refuse("UNSAFE_MEMORY_LOAD")
+                ptr_infos = _extract_table_pointers(inputs[ptr_idx], n["size"])
+                if local_guard is None:
+                    raise original_exc
+                targets = set()
+                for info in ptr_infos:
+                    targets.update(_scan_guarded_table(info, n["size"]))
+                    if len(targets) > k_table:
+                        raise Refuse("SET_LIMIT")
+                return targets
+            if op == "MULTIEQUAL" and inputs and not _is_cyclic(cur):
+                if not any(_leads_to_load(b) for b in inputs):
+                    return None
+                merged = set()
+                for branch_id in inputs:
+                    try:
+                        branch_vals, _ = visit(branch_id, 0, _EvalState())
+                        if any(v % req_align != 0 for v in branch_vals):
+                            raise Refuse("RV32_ALIGNMENT")
+                        merged.update(branch_vals)
+                    except Refuse as branch_exc:
+                        if str(branch_exc) not in FALLBACK_REASONS:
+                            raise branch_exc
+                        fb_vals = _resolve_fallback(branch_id, branch_exc, seen_ids.copy())
+                        if fb_vals is None:
+                            return None
+                        merged.update(fb_vals)
+                    if len(merged) > k_table:
+                        raise Refuse("SET_LIMIT")
+                return merged
+            return None
+        return None
+
+    primary_state = _EvalState()
     try:
-        result, _ = visit(graph["root"])
-        if any(v % req_align != 0 for v in result):
-            raise Refuse("RV32_ALIGNMENT")
-        return {"status": "FINITE_UNDER_MODEL", "targets": [hex(v) for v in sorted(result)], "visited": visits}
+        try:
+            result, _ = visit(graph["root"], 0, primary_state)
+            if any(v % req_align != 0 for v in result):
+                raise Refuse("RV32_ALIGNMENT")
+            return {"status": "FINITE_UNDER_MODEL", "targets": [hex(v) for v in sorted(result)], "visited": primary_state.visits}
+        except Refuse as exc:
+            if str(exc) not in FALLBACK_REASONS:
+                raise
+            fb_result = _resolve_fallback(graph["root"], exc)
+            if fb_result is None:
+                raise
+            return {"status": "FINITE_UNDER_MODEL", "targets": [hex(v) for v in sorted(fb_result)], "visited": primary_state.visits}
     except Refuse as exc:
-        return {"status": "REFUSED", "reason": str(exc), "targets": [], "visited": visits}
+        return {"status": "REFUSED", "reason": str(exc), "targets": [], "visited": primary_state.visits}

@@ -662,6 +662,368 @@ class FiniteSetArtifact(unittest.TestCase):
         self.assertEqual(res['status'], 'FINITE_UNDER_MODEL')
         self.assertEqual(len(res['targets']), 12)
 
+    def test_is_rodata_boundary_and_alias(self):
+        mem = BlockMemory(
+            rodata_blocks=[(0x11000, b'\x01\x02\x03\x04\x05\x06')],
+            words={0x11100: 0x12345678},
+            writable_blocks=[(0x11004, 0x11006)],
+        )
+        self.assertTrue(mem.is_rodata(0x11000, 4))
+        self.assertTrue(mem.is_rodata_addr(0x11000))
+        self.assertFalse(mem.is_rodata(0x11003, 2))  # overlaps writable [0x11004, 0x11006)
+        self.assertFalse(mem.is_rodata(0x11004, 1))
+        self.assertTrue(mem.is_rodata(0x11100, 4))
+        self.assertTrue(mem.is_rodata(0x11102, 2))
+        self.assertFalse(mem.is_rodata(0x11102, 4))  # straddles past (addr & ~3) + 4
+        self.assertFalse(mem.is_rodata(0x11000, 0))
+        self.assertFalse(mem.is_rodata_addr(0x12000))
+
+    def test_exact_first_preserved_with_larger_local_guard_and_guard_validation(self):
+        # T5_phi_table style: static 2-entry MULTIEQUAL index -> Exact-First returns ONLY 2 targets
+        # even when local_guard says upper_bound=5 and slot 2..4 contain invalid/extra targets.
+        ro = struct.pack('<5I', 0x10060, 0x10080, 0xdeadbeef, 0x100c0, 0x100e0)
+        mem = BlockMemory(rodata_blocks=[(0x11000, ro)])
+        graph = {
+            'alignment': 4,
+            'root': 7,
+            'local_guard': {'upper_bound': '0x5', 'cond_addr': 0x10010, 'op': 'BGEU'},
+            'oracle_ctx': {
+                'site_addr': 0x1002c,
+                'prev_func_entry': 0x10000,
+                'next_func_entry': '0x10100',
+                'rodata_stakes': [0x11000, '0x11014'],
+                'valid_text_ranges': [[0x10000, 0x10100]],
+            },
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': '0'},
+                {'id': 1, 'size': 4, 'constant': '4'},
+                {'id': 2, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [0, 1]},
+                {'id': 3, 'size': 4, 'constant': str(0x11000)},
+                {'id': 4, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [3, 2]},
+                {'id': 5, 'size': 4, 'constant': '0'},
+                {'id': 7, 'size': 4, 'opcode': 'LOAD', 'inputs': [5, 4]},
+            ],
+        }
+        res = evaluate(graph, memory=mem)
+        self.assertEqual(res['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res['targets'], ['0x10060', '0x10080'])
+
+        # Invalid local_guard op or negative upper_bound must raise ValueError
+        bad_op = dict(graph, local_guard={'upper_bound': 2, 'cond_addr': '0x10010', 'op': 'BEQ'})
+        with self.assertRaises(ValueError):
+            evaluate(bad_op, memory=mem)
+        bad_bound = dict(graph, local_guard={'upper_bound': -1, 'cond_addr': '0x10010', 'op': 'BLTU'})
+        with self.assertRaises(ValueError):
+            evaluate(bad_bound, memory=mem)
+
+    def test_guarded_block_fallback_across_all_fallback_reasons(self):
+        ro = struct.pack('<4I', 0x10080, 0x10060, 0x100a0, 0x100c0)
+        mem = BlockMemory(rodata_blocks=[(0x11000, ro)])
+        oracle = {
+            'site_addr': '0x10040',
+            'prev_func_entry': '0x10000',
+            'next_func_entry': '0x10200',
+            'rodata_stakes': ['0x11000', '0x11010'],
+            'valid_text_ranges': [['0x10000', '0x10200']],
+        }
+        guard = {'upper_bound': 4, 'cond_addr': '0x10030', 'op': 'BLTU'}
+
+        def make_graph(idx_nodes, idx_root, extra_nodes=(), root_wrap=None, **kw):
+            nodes = list(idx_nodes) + [
+                {'id': 100, 'size': 4, 'constant': '2'},
+                {'id': 101, 'size': 4, 'opcode': 'INT_LEFT', 'inputs': [idx_root, 100]},
+                {'id': 102, 'size': 4, 'constant': str(0x11000)},
+                {'id': 103, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [102, 101]},
+                {'id': 104, 'size': 4, 'constant': '0'},
+                {'id': 105, 'size': 4, 'opcode': 'LOAD', 'inputs': [104, 103]},
+                {'id': 106, 'size': 4, 'opcode': 'CAST', 'inputs': [105]},
+                {'id': 107, 'size': 4, 'opcode': 'COPY', 'inputs': [106]},
+            ] + list(extra_nodes)
+            g = {
+                'alignment': 4,
+                'root': root_wrap if root_wrap is not None else 107,
+                'local_guard': guard,
+                'oracle_ctx': oracle,
+                'nodes': nodes,
+            }
+            g.update(kw)
+            return g
+
+        expected = ['0x10060', '0x10080', '0x100a0', '0x100c0']
+
+        # 1. UNSUPPORTED_INPUT
+        g_input = make_graph([{'id': 0, 'size': 4, 'opcode': 'INPUT', 'storage': '(register, 0x2028, 4)'}], 0)
+        self.assertEqual(evaluate(g_input, memory=mem)['targets'], expected)
+        # Without local_guard -> re-raises original UNSUPPORTED_INPUT
+        g_input_noguard = dict(g_input)
+        del g_input_noguard['local_guard']
+        self.assertEqual(evaluate(g_input_noguard, memory=mem)['reason'], 'UNSUPPORTED_INPUT')
+
+        # 2. UNSUPPORTED_CALL
+        g_call = make_graph([{'id': 0, 'size': 4, 'opcode': 'CALL', 'inputs': []}], 0)
+        self.assertEqual(evaluate(g_call, memory=mem)['targets'], expected)
+
+        # 3. UNSUPPORTED_INDIRECT
+        g_ind = make_graph([{'id': 0, 'size': 4, 'opcode': 'INDIRECT', 'inputs': []}], 0)
+        self.assertEqual(evaluate(g_ind, memory=mem)['targets'], expected)
+
+        # 4. CYCLE (loop induction idx = MULTIEQUAL(0, idx + 1))
+        g_cycle = make_graph([
+            {'id': 1, 'size': 4, 'constant': '0'},
+            {'id': 2, 'size': 4, 'constant': '1'},
+            {'id': 0, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [1, 3]},
+            {'id': 3, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 2]},
+        ], 0)
+        self.assertEqual(evaluate(g_cycle, memory=mem)['targets'], expected)
+
+        # 5. SET_LIMIT (> k_phi index fanout)
+        c_nodes = [{'id': i, 'size': 4, 'constant': str(i)} for i in range(9)]
+        c_nodes.append({'id': 9, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': list(range(9))})
+        g_set = make_graph(c_nodes, 9)
+        self.assertEqual(evaluate(g_set, memory=mem)['targets'], expected)
+
+        # 6. BUDGET (deep index chain > budget=5)
+        b_nodes = [{'id': 0, 'size': 4, 'constant': '1'}]
+        for i in range(1, 10):
+            b_nodes.append({'id': i, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [i - 1, 0]})
+        g_budget = make_graph(b_nodes, 9)
+        self.assertEqual(evaluate(g_budget, budget=5, memory=mem)['targets'], expected)
+
+    def test_pointer_disp_offset_const_fold_strides_rodata_stakes_and_multiequal(self):
+        # Table placed at 0x11050..0x11060; pab_base=0x11060 with disp_offset=-16 -> effective_base=0x11050
+        # Extra entry at 0x11060 belongs to next table marked by rodata_stakes=[0x11060]
+        ro_bytes = struct.pack('<5I', 0x10060, 0x10080, 0x100a0, 0x100c0, 0x100e0)
+        mem = BlockMemory(rodata_blocks=[(0x11050, ro_bytes)])
+        oracle = {
+            'site_addr': '0x10040',
+            'prev_func_entry': '0x10000',
+            'next_func_entry': '0x10200',
+            'rodata_stakes': ['0x11060'],
+            'valid_text_ranges': [['0x10000', '0x10200']],
+        }
+        # upper_bound=10 > 4, but rodata_stakes stops scan at 0x11060 (4 entries)
+        guard = {'upper_bound': 10, 'cond_addr': '0x10030', 'op': 'BLTU'}
+
+        # Negative disp_offset via INT_SUB(0x11060, 16) + PTRADD/INT_MULT(idx, 4)
+        g_disp = {
+            'alignment': 4,
+            'root': 7,
+            'local_guard': guard,
+            'oracle_ctx': oracle,
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': str(0x11060)},
+                {'id': 1, 'size': 4, 'constant': '16'},
+                {'id': 2, 'size': 4, 'opcode': 'INT_SUB', 'inputs': [0, 1]},
+                {'id': 3, 'size': 4, 'opcode': 'INPUT'},
+                {'id': 4, 'size': 4, 'constant': '4'},
+                {'id': 5, 'size': 4, 'opcode': 'INT_MULT', 'inputs': [3, 4]},
+                {'id': 6, 'size': 4, 'opcode': 'PTRSUB', 'inputs': [2, 5]},
+                {'id': 7, 'size': 4, 'opcode': 'LOAD', 'inputs': [1, 6]},
+            ],
+        }
+        res_disp = evaluate(g_disp, memory=mem)
+        self.assertEqual(res_disp['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_disp['targets'], ['0x10060', '0x10080', '0x100a0', '0x100c0'])
+
+        # lui 0x11000 (not in rodata) + addi 0x50 (not in rodata) -> sum 0x11050 IS in rodata!
+        # Plus PTRADD(base, idx, 4)
+        g_fold = {
+            'alignment': 4,
+            'root': 6,
+            'local_guard': {'upper_bound': 2, 'cond_addr': '0x10030', 'op': 'BGEU'},
+            'oracle_ctx': oracle,
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': str(0x11000)},
+                {'id': 1, 'size': 4, 'constant': str(0x50)},
+                {'id': 2, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 1]},
+                {'id': 3, 'size': 4, 'opcode': 'INPUT'},
+                {'id': 4, 'size': 4, 'constant': '4'},
+                {'id': 5, 'size': 4, 'opcode': 'PTRADD', 'inputs': [2, 3, 4]},
+                {'id': 6, 'size': 4, 'opcode': 'LOAD', 'inputs': [1, 5]},
+            ],
+        }
+        self.assertEqual(evaluate(g_fold, memory=mem)['targets'], ['0x10060', '0x10080'])
+
+        # MULTIEQUAL of LOADs: branch A static (Exact-First -> 0x10060), branch B dynamic (guarded -> 0x10060, 0x10080, 0x100a0, 0x100c0)
+        g_multi = {
+            'alignment': 4,
+            'root': 12,
+            'local_guard': guard,
+            'oracle_ctx': oracle,
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': '0'},
+                {'id': 1, 'size': 4, 'constant': str(0x11050)},
+                {'id': 2, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 1]},  # static Exact-First
+                {'id': 3, 'size': 4, 'opcode': 'INPUT'},
+                {'id': 4, 'size': 4, 'constant': '2'},
+                {'id': 5, 'size': 4, 'opcode': 'INT_LEFT', 'inputs': [3, 4]},
+                {'id': 6, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [1, 5]},
+                {'id': 7, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 6]},  # dynamic Block-Fallback
+                {'id': 12, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [2, 7]},
+            ],
+        }
+        self.assertEqual(evaluate(g_multi, memory=mem)['targets'], ['0x10060', '0x10080', '0x100a0', '0x100c0'])
+
+    def test_guarded_safety_and_oracle_refusals(self):
+        ro = struct.pack('<4I', 0x10060, 0x10080, 0x10062, 0x100a0)
+        ro_oob_text = struct.pack('<2I', 0x10060, 0x20000)
+        ro_cross_fn = struct.pack('<2I', 0x10060, 0x10120)
+        mem = BlockMemory(
+            rodata_blocks=[
+                (0x11000, ro),
+                (0x11100, ro_oob_text),
+                (0x11200, ro_cross_fn),
+            ],
+            writable_blocks=[(0x12000, 0x12100)],
+        )
+        oracle = {
+            'site_addr': '0x10040',
+            'prev_func_entry': '0x10000',
+            'next_func_entry': '0x10100',
+            'rodata_stakes': ['0x11000', '0x11100', '0x11200'],
+            'valid_text_ranges': [['0x10000', '0x10200']],
+        }
+        guard = {'upper_bound': 4, 'cond_addr': '0x10030', 'op': 'BLTU'}
+
+        # 6b without LOAD: jr a0 -> original refusal UNSUPPORTED_INPUT; T9 -> SET_LIMIT
+        g_jr_a0 = {
+            'alignment': 4,
+            'root': 0,
+            'local_guard': guard,
+            'oracle_ctx': oracle,
+            'nodes': [{'id': 0, 'size': 4, 'opcode': 'INPUT', 'storage': '(register, 0x2028, 4)'}],
+        }
+        self.assertEqual(evaluate(g_jr_a0, memory=mem)['reason'], 'UNSUPPORTED_INPUT')
+
+        t9_nodes = [{'id': i, 'size': 4, 'constant': str(0x10000 + i * 4)} for i in range(9)]
+        t9_nodes.append({'id': 9, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': list(range(9))})
+        self.assertEqual(evaluate({'root': 9, 'local_guard': guard, 'nodes': t9_nodes}, memory=mem)['reason'], 'SET_LIMIT')
+
+        # 6b with LOAD without .rodata pab_base: writable .data, heap/CALL, param-pointer
+        for ptr_nodes, ptr_root in (
+            ([{'id': 0, 'size': 4, 'constant': str(0x12000)},
+              {'id': 1, 'size': 4, 'opcode': 'INPUT'},
+              {'id': 2, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 1]}], 2),
+            ([{'id': 0, 'size': 4, 'opcode': 'CALL', 'inputs': []},
+              {'id': 1, 'size': 4, 'opcode': 'INPUT'},
+              {'id': 2, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 1]}], 2),
+            ([{'id': 0, 'size': 4, 'opcode': 'INPUT'}], 0),
+        ):
+            g_unsafe = {
+                'alignment': 4,
+                'root': 10,
+                'local_guard': guard,
+                'oracle_ctx': oracle,
+                'nodes': ptr_nodes + [
+                    {'id': 9, 'size': 4, 'constant': '0'},
+                    {'id': 10, 'size': 4, 'opcode': 'LOAD', 'inputs': [9, ptr_root]},
+                ],
+            }
+            self.assertEqual(evaluate(g_unsafe, memory=mem)['reason'], 'UNSAFE_MEMORY_LOAD')
+
+        # Under local_guard, unaligned entry 0x10062 fails alignment=4 with INVALID_TABLE_TARGET, passes alignment=2
+        g_unaligned_target = {
+            'alignment': 4,
+            'root': 4,
+            'local_guard': guard,
+            'oracle_ctx': oracle,
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': str(0x11000)},
+                {'id': 1, 'size': 4, 'opcode': 'INPUT'},
+                {'id': 2, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 1]},
+                {'id': 3, 'size': 4, 'constant': '0'},
+                {'id': 4, 'size': 4, 'opcode': 'LOAD', 'inputs': [3, 2]},
+            ],
+        }
+        self.assertEqual(evaluate(g_unaligned_target, memory=mem)['reason'], 'INVALID_TABLE_TARGET')
+        res_rvc = evaluate(dict(g_unaligned_target, alignment=2), memory=mem)
+        self.assertEqual(res_rvc['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_rvc['targets'], ['0x10060', '0x10062', '0x10080', '0x100a0'])
+
+        # Entry outside valid_text_ranges -> INVALID_TABLE_TARGET
+        g_oob = {
+            'alignment': 4,
+            'root': 4,
+            'local_guard': {'upper_bound': 2, 'cond_addr': '0x10030', 'op': 'BLTU'},
+            'oracle_ctx': oracle,
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': str(0x11100)},
+                {'id': 1, 'size': 4, 'opcode': 'INPUT'},
+                {'id': 2, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 1]},
+                {'id': 3, 'size': 4, 'constant': '0'},
+                {'id': 4, 'size': 4, 'opcode': 'LOAD', 'inputs': [3, 2]},
+            ],
+        }
+        self.assertEqual(evaluate(g_oob, memory=mem)['reason'], 'INVALID_TABLE_TARGET')
+
+        # Entry inside .text [0x10000, 0x10200) but outside [prev_func_entry, next_func_entry) -> CROSS_FUNCTION_TARGET
+        g_cross = dict(g_oob)
+        g_cross['nodes'] = [
+            {'id': 0, 'size': 4, 'constant': str(0x11200)},
+            {'id': 1, 'size': 4, 'opcode': 'INPUT'},
+            {'id': 2, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 1]},
+            {'id': 3, 'size': 4, 'constant': '0'},
+            {'id': 4, 'size': 4, 'opcode': 'LOAD', 'inputs': [3, 2]},
+        ]
+        self.assertEqual(evaluate(g_cross, memory=mem)['reason'], 'CROSS_FUNCTION_TARGET')
+
+        # Degenerate guard (upper_bound=0) -> EMPTY_OR_DEGENERATE_TABLE
+        g_empty = dict(g_unaligned_target, local_guard={'upper_bound': 0, 'cond_addr': '0x10030', 'op': 'BLTU'})
+        self.assertEqual(evaluate(g_empty, memory=mem)['reason'], 'EMPTY_OR_DEGENERATE_TABLE')
+
+        # High unsigned 32-bit addresses (0x8000xxxx): lui 0x80005000 + addi -0x860 = 0x800047a0 in .rodata,
+        # wrapped by INT_ZEXT(LOAD), with prev_func_entry == next_func_entry (cross-function check skipped)
+        ro_hi = struct.pack('<2I', 0x80001060, 0x80001080)
+        mem_hi = BlockMemory(rodata_blocks=[(0x800047a0, ro_hi)])
+        g_hi = {
+            'alignment': 4,
+            'root': 7,
+            'local_guard': {'upper_bound': 2, 'cond_addr': '0x80001020', 'op': 'BLTU'},
+            'oracle_ctx': {
+                'site_addr': '0x80001030',
+                'prev_func_entry': '0x80001000',
+                'next_func_entry': '0x80001000',
+                'rodata_stakes': ['0x800047a0'],
+                'valid_text_ranges': [['0x80001000', '0x80002000']],
+            },
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': str(0x80005000)},
+                {'id': 1, 'size': 4, 'constant': str((-0x860) & 0xFFFFFFFF)},
+                {'id': 2, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 1]},
+                {'id': 3, 'size': 4, 'opcode': 'INPUT'},
+                {'id': 4, 'size': 4, 'opcode': 'PTRADD', 'inputs': [2, 3, 8]},
+                {'id': 8, 'size': 4, 'constant': '4'},
+                {'id': 5, 'size': 4, 'constant': '0'},
+                {'id': 6, 'size': 4, 'opcode': 'LOAD', 'inputs': [5, 4]},
+                {'id': 7, 'size': 4, 'opcode': 'INT_ZEXT', 'inputs': [6]},
+            ],
+        }
+        res_hi = evaluate(g_hi, memory=mem_hi)
+        self.assertEqual(res_hi['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_hi['targets'], ['0x80001060', '0x80001080'])
+
+        # Guarded MULTIEQUAL of two LOADs exceeding k_table=3 -> SET_LIMIT
+        ro_t1 = struct.pack('<2I', 0x10060, 0x10080)
+        ro_t2 = struct.pack('<2I', 0x100a0, 0x100c0)
+        mem_split = BlockMemory(rodata_blocks=[(0x11000, ro_t1), (0x11100, ro_t2)])
+        g_over_ktable = {
+            'alignment': 4,
+            'root': 10,
+            'local_guard': {'upper_bound': 2, 'cond_addr': '0x10030', 'op': 'BLTU'},
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': '0'},
+                {'id': 1, 'size': 4, 'constant': str(0x11000)},
+                {'id': 2, 'size': 4, 'opcode': 'INPUT'},
+                {'id': 3, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [1, 2]},
+                {'id': 4, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 3]},
+                {'id': 5, 'size': 4, 'constant': str(0x11100)},
+                {'id': 6, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [5, 2]},
+                {'id': 7, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 6]},
+                {'id': 10, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [4, 7]},
+            ],
+        }
+        self.assertEqual(evaluate(g_over_ktable, memory=mem_split, k_table=3)['reason'], 'SET_LIMIT')
+
 
 if __name__ == '__main__':
     unittest.main()
