@@ -3,7 +3,7 @@
 Status: IN_PROGRESS
 Owner scope: /
 Started: 2026-11-28
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 ## Goal
 
@@ -38,17 +38,17 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã hoàn thành **Ticket `#2` (`[T01]`)**, **Ticket `#8` (`[T06]`)**, **Ticket `#9` (`[T07]`)**, **Ticket `#4` (`[T02]`)** và **Ticket `#5` (`[T03]`)**: bản mẫu Python (`finite_set.py`) và lõi Java (`riscv.recovery` + `GhidraRodataMemory`) đã có chiến lược **Exact-First Block-Fallback** cho bảng địa chỉ tuyệt đối Lớp `1` có **Local Guard** (`TablePointerExtractor` trích **PAB Base** / **Effective Table Base** / `stride` trong `.rodata`, chặn `6b`/vùng ghi `UNSAFE_MEMORY_LOAD`, chặn đích sai/vượt hàm `INVALID_TABLE_TARGET`/`CROSS_FUNCTION_TARGET`). Chưa triển khai `T04..T05`, `T08..T09`, chưa sửa `DoAn_Report/`.
+Đã hoàn thành **Ticket `#2` (`[T01]`)**, **Ticket `#8` (`[T06]`)**, **Ticket `#9` (`[T07]`)**, **Ticket `#4` (`[T02]`)**, **Ticket `#5` (`[T03]`)** và **Ticket `#6` (`[T04]`)**: bản mẫu Python (`finite_set.py`) và lõi Java (`riscv.recovery`) đã hỗ trợ **Stage-3 Projection** một biến cho bảng nhảy độ lệch tương đối Lớp `0` (`1/2/4` byte, kể cả mẫu dùng chính `pab_base` làm `Stage-3 Anchor` + offset âm `INT_SEXT`), gộp đa bảng `MULTIEQUAL`, kiểm định đích chiếu ngay trong vòng quét, và từ chối ngay `STAGE3_MULTI_DYNAMIC` (0 lần đọc bảng) khi có từ 2 nhánh con động trở lên ở Chặng 3. Chưa triển khai `T05`, `T08..T09`, chưa sửa `DoAn_Report/`.
 
 ## Current working point
 
-Sau khi đóng `#5` (`[T03]`), biên không bị chặn duy nhất sẵn sàng cho bước tiếp theo là:
-- **`[T04]` (`#6`):** Hàm chiếu một biến **Stage-3 Projection** cho bảng nhảy độ lệch tương đối (Lớp `0`) và gộp đa bảng `MULTIEQUAL` (từ chối phương trình hai ẩn động ở Chặng 3).
+Sau khi đóng `#6` (`[T04]`), biên không bị chặn duy nhất sẵn sàng cho bước tiếp theo là:
+- **`[T05]` (`#7`):** Bộ dò biên bảng không guard (**Table Boundary Oracle** 3 tầng: chống tràn lùi `disp_offset < 0` khi mất guard, dừng tại cọc `.rodata` + padding `0x00`, phân biệt **Unreachable Hole** `SKIP` tại `next_func_entry` với tràn hàm `STOP`, `EMPTY_OR_DEGENERATE_TABLE`) và cổng kiểm định **Cross-Function False Edge** (`--audit-clean-tables`).
 
 ## Exact next actions
 
-1. Triển khai **`#6` (`[T04]`)** theo chu trình Red-Green TDD tại cả mặt cắt Python (`finite_set.py`) lẫn mặt cắt Java (`FiniteSetEvaluator`).
-2. Tiếp tục `#7` (`T05`) -> `#10` (`T08`) -> `#11` (`T09`, M4).
+1. Triển khai **`#7` (`[T05]`)** theo chu trình Red-Green TDD tại cả mặt cắt Python (`finite_set.py`) lẫn mặt cắt Java (`FiniteSetEvaluator` / `TableBoundaryOracle`), qua đó hoàn tất trọn vẹn **M2**.
+2. Ghép hoàn chỉnh trên Ghidra Extension ở **`#10` (`[T08]`)** và đo kiểm corpus ở **`#11` (`[T09]`, M4)**.
 
 ## Files currently involved
 
@@ -61,7 +61,7 @@ Sau khi đóng `#5` (`[T03]`), biên không bị chặn duy nhất sẵn sàng c
 
 ## Open questions / Blockers
 
-- Không còn blocker nào; `#6` (`T04`) đã thông đường chạy ngay.
+- Không còn blocker nào; `#7` (`T05`) đã thông đường chạy ngay.
 
 ## Do not redo
 

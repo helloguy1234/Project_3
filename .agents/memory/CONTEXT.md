@@ -1,6 +1,6 @@
 # Project Context — RV32I / Ghidra Thesis Workspace
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 ## Project objective
 
@@ -52,13 +52,13 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 | Scope | Task ID | Status | Task context | Short summary |
 |---|---|---|---|---|
-| `/` | T-20261128-01 | IN_PROGRESS | [TASK.md](TASK.md) | Đang thực hiện **Hướng A (Mức A2)**: đã xong **M1**, **`#2` (`T01`)**, **`#8` (`T06`)**, **`#9` (`T07`)**, **`#4` (`T02`)** và **`#5` (`T03`)** (cắt Chặng 1 Exact-First Block-Fallback cho Lớp 1 có `LocalGuard`); sẵn sàng sang `#6` (`T04`). |
+| `/` | T-20261128-01 | IN_PROGRESS | [TASK.md](TASK.md) | Đang thực hiện **Hướng A (Mức A2)**: đã xong **M1**, **`#2` (`T01`)**, **`#8` (`T06`)**, **`#9` (`T07`)**, **`#4` (`T02`)**, **`#5` (`T03`)** và **`#6` (`T04`)** (**Stage-3 Projection** 1 biến cho Lớp 0 và gộp đa bảng `MULTIEQUAL`); sẵn sàng sang `#7` (`T05`). |
 
 ## Directory context map
 
 | Path | Responsibility | Context file | Current durable state |
 |---|---|---|---|
-| `project/` | Thesis implementation | [domains/project/CONTEXT.md](domains/project/CONTEXT.md) | `T01` (`#2`), `T06` (`#8`), `T07` (`#9`), `T02` (`#4`) & `T03` (`#5`) hoàn tất: Python (`finite_set.py`, 27/27 tests) + Java Extension (`riscv.recovery`, 42/42 JUnit 5 tests; Exact-First Block-Fallback cho Lớp 1 có `LocalGuard`, `TablePointerExtractor`, Dual Staking, High/Raw P-code). |
+| `project/` | Thesis implementation | [domains/project/CONTEXT.md](domains/project/CONTEXT.md) | `T01` (`#2`), `T06` (`#8`), `T07` (`#9`), `T02` (`#4`), `T03` (`#5`) & `T04` (`#6`) hoàn tất: Python (`finite_set.py`, 32/32 tests) + Java Extension (`riscv.recovery`, 48/48 JUnit 5 tests; Exact-First Block-Fallback + Stage-3 Projection Lớp 0/1 & đa bảng, Dual Staking, High/Raw P-code). |
 | `benchmark/` | Evaluation infrastructure | [domains/benchmark/CONTEXT.md](domains/benchmark/CONTEXT.md) | Manager v1.1 + đường ống `corpus_survey` (`35` legacy + `38` corpus_survey tests = `73/73`), 12 valid manifests, hoàn tất `pilot-b1` & `full-v1`. |
 | `research/` | Evidence, thesis and validation | [domains/research/CONTEXT.md](domains/research/CONTEXT.md) | Đồ án 6 chương (`DoAn.pdf` 106 trang), 3 báo cáo phản biện Viva Voce, bằng chứng khảo sát corpus `pilot-b1` & `full-v1`. |
 | `research/reports/` | Thesis LaTeX projects | [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md) | Hoàn thiện 6 chương (`DoAn.pdf` 106 trang), 2 project cô lập hoàn toàn. |
@@ -88,6 +88,6 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 ## Navigation / handoff
 
-- Highest-priority active task: `T-20261128-01` (`IN_PROGRESS` — đã đóng `#2` `T01`, `#8` `T06`, `#9` `T07`, `#4` `T02` và `#5` `T03`, sẵn sàng triển khai `#6` `T04`).
+- Highest-priority active task: `T-20261128-01` (`IN_PROGRESS` — đã đóng `#2` `T01`, `#8` `T06`, `#9` `T07`, `#4` `T02`, `#5` `T03` và `#6` `T04`, sẵn sàng triển khai `#7` `T05`).
 - Authoritative TASK.md: [TASK.md](TASK.md)
 - Context scopes to read next: [DEAD_ENDS.md](DEAD_ENDS.md), [domains/project/CONTEXT.md](domains/project/CONTEXT.md), [research/notes/architecture/project-synthesis.md](../../research/notes/architecture/project-synthesis.md), [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)

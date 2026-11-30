@@ -1232,3 +1232,28 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Triển khai **`#6` (`[T04]`)**: hàm chiếu một biến **Stage-3 Projection** cho bảng nhảy độ lệch tương đối (Lớp `0`) và gộp đa bảng `MULTIEQUAL`.
+
+
+
+## 2026-12-01 — T-20261128-01 — Hoàn tất Ticket #6 (`[T04]`): Hàm chiếu một biến Stage-3 Projection cho Lớp 0 và đa bảng
+
+Status at end: IN_PROGRESS (`#6` `[T04]` DONE & closed; unblocked frontier `#7` `[T05]`)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Thực thi song song qua `/swarm` (`t04-python`, `t04-java`, `t04-verifier`, `monitor`) theo Red-Green TDD (`/mp-implement`) và bình duyệt hai trục + đối chiếu tương đồng Python–Java, cherry-pick về `main` (`ce7f1b6` Python, `95df786` Java):
+  - **Hàm chiếu đệ quy một biến (`finite_set.py`, `FiniteSetEvaluator.java`):** Thay thế bộ bọc Lớp 1 ở `T03` bằng cơ chế phân giải đệ quy **Stage-3 Projection** từ `root` xuống `LOAD(.rodata)` (chỉ kích hoạt sau khi Exact-First thất bại với lý do trong `FALLBACK_REASONS` và khi có `LocalGuard`), hỗ trợ các phép toán 1 ngôi (`COPY`, `CAST`, `INT_ZEXT`, `INT_SEXT` giữ đúng bề rộng bit vào khi mở rộng dấu) và phép toán 2/3 ngôi (`INT_ADD`, `PTRSUB`, `INT_SUB` cả hai thứ tự toán hạng, `INT_LEFT`, `INT_MULT`, `SUBPIECE`, `PTRADD`) với đúng 1 nhánh con động dẫn tới `LOAD` và các nhánh còn lại là tập hằng hữu hạn `<= k_phi`.
+  - **Kiểm định tại chỗ & gộp đa bảng `MULTIEQUAL`:** Truyền hàm chiếu `stage3_project` xuống thẳng vòng quét bảng để kiểm tra căn chỉnh Tầng 2, `valid_text_ranges` (`INVALID_TABLE_TARGET`) và `[prev_func_entry, next_func_entry)` (`CROSS_FUNCTION_TARGET`) cho từng phần tử đã chiếu của bảng Lớp `0` (`1/2/4` byte, gồm mẫu dùng `pab_base` làm `Stage-3 Anchor` + offset âm `INT_SEXT`), đồng thời đánh giá từng nhánh `MULTIEQUAL` độc lập trong giới hạn tổng `k_table` (bảo toàn `T9_set_limit`).
+  - **Từ chối hai ẩn động (`STAGE3_MULTI_DYNAMIC`):** Khi gặp `>= 2` nhánh con động tại toán tử Chặng 3 (ví dụ `INT_ADD(unknown_reg, LOAD(ptr))` hoặc `INT_ADD(LOAD(p1), LOAD(p2))`), từ chối ngay với `STAGE3_MULTI_DYNAMIC` và `0` lần đọc `.rodata`.
+
+### Validation
+
+- `project\gradlew.bat -p project test buildExtension --rerun-tasks --console=plain`: `48/48` JUnit 5 tests pass qua 15 suite (`BUILD SUCCESSFUL`), `.zip` (`ghidra_12.1.4_PUBLIC_20261201_rv32i_hybrid_recovery.zip`) chứa `0` file `.py` và có `ghidra_scripts/RV32IBPARecoveryPlugin.java`.
+- `python -m unittest discover -s project/tests -v` (`32/32 OK`), `python -m unittest discover -s benchmark/tests` (`73/73 OK`).
+- Ghidra 12.1.4 Headless trên `main` (`T3_nested.elf --mode=full`): `solver_recovered=1`, `3/3` đích (`0x10060`, `0x10080`, `0x100a0`), pass 2 sạch cảnh báo (`t04-verifier` cũng đã xác minh `T0_table` `SKIPPED_BASELINE_CLEAN`).
+- `python scripts/check_research_layout.py` và `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` (`Exit Code 0`, `0` broken links).
+
+### Exact next step
+
+Triển khai **`#7` (`[T05]`)**: bộ dò biên bảng không guard (**Table Boundary Oracle** 3 tầng: chống tràn lùi `disp_offset < 0`, cọc `.rodata`, `SKIP` cho **Unreachable Hole** tại `next_func_entry` vs `STOP` khi tràn hàm, `EMPTY_OR_DEGENERATE_TABLE`) và cổng kiểm định **Cross-Function False Edge** (`--audit-clean-tables`), hoàn tất **M2**.
