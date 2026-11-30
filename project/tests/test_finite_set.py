@@ -1,11 +1,55 @@
 """Standalone artifact tests: no benchmark package or Ghidra required."""
 from pathlib import Path
+import struct
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 import riscv_recovery.finite_set as finite_set
-from riscv_recovery.finite_set import evaluate, BlockMemory
+from riscv_recovery.finite_set import Refuse, evaluate, BlockMemory
+
+
+def _build_elf32(phdrs, shdrs=(), payload=b'', payload_offset=0x1000):
+    """Build a minimal valid little-endian ELF32 binary for testing."""
+    ehdr_size = 52
+    phent_size = 32
+    shent_size = 40
+    phoff = ehdr_size if phdrs else 0
+    shoff = payload_offset + len(payload) if shdrs else 0
+    # Align shoff to 4 bytes
+    if shoff % 4 != 0:
+        pad = 4 - (shoff % 4)
+        payload = payload + (b'\x00' * pad)
+        shoff += pad
+
+    e_ident = b'\x7fELF\x01\x01\x01' + b'\x00' * 9
+    ehdr = struct.pack(
+        '<16sHHIIIIIHHHHHH',
+        e_ident,
+        3,          # ET_DYN (-fPIC)
+        243,        # EM_RISCV
+        1,          # EV_CURRENT
+        0x10000,    # e_entry
+        phoff,
+        shoff,
+        0,          # e_flags
+        ehdr_size,
+        phent_size,
+        len(phdrs),
+        shent_size,
+        len(shdrs),
+        0,          # e_shstrndx
+    )
+    ph_bytes = b''.join(
+        struct.pack('<IIIIIIII', p_type, p_off, p_vaddr, p_vaddr, p_filesz, p_memsz, p_flags, 0x1000)
+        for (p_type, p_off, p_vaddr, p_filesz, p_memsz, p_flags) in phdrs
+    )
+    pre_payload_pad = b'\x00' * (payload_offset - len(ehdr) - len(ph_bytes))
+    sh_bytes = b''.join(
+        struct.pack('<IIIIIIIIII', 0, sh_type, sh_flags, sh_addr, sh_off, sh_size, 0, 0, 4, 0)
+        for (sh_type, sh_flags, sh_addr, sh_off, sh_size) in shdrs
+    )
+    return ehdr + ph_bytes + pre_payload_pad + payload + sh_bytes
 
 
 class FiniteSetArtifact(unittest.TestCase):
@@ -275,6 +319,348 @@ class FiniteSetArtifact(unittest.TestCase):
         res = evaluate(graph)
         self.assertEqual(res['status'], 'FINITE_UNDER_MODEL')
         self.assertEqual(res['targets'], ['0x1234'])
+
+    def test_read_entry_sizes_alignment_and_writable_overlap(self):
+        # 1B/2B/4B LE reads from rodata_blocks and legacy words fallback
+        ro_bytes = bytes([0x10, 0xFE, 0xFC, 0xFF])  # +0: 0x10, +1: 0xFE (-2), +2: 0xFFFC (-4 as i16)
+        mem = BlockMemory(
+            rodata_blocks=[(0x11000, ro_bytes)],
+            words={0x11100: 0x12345678},
+            writable_blocks=[(0x11002, 0x11004)],
+        )
+        # 1B odd-addr read before writable range
+        self.assertEqual(mem.read_entry(0x11000, 1), 0x10)
+        self.assertEqual(mem.read_entry(0x11001, 1), 0xFE)
+        # Overlap check: 2B read at 0x11000 does NOT overlap [0x11002, 0x11004), 4B read DOES overlap
+        self.assertFalse(mem.is_writable(0x11000, 2))
+        self.assertTrue(mem.is_writable(0x11000, 4))
+        self.assertEqual(mem.read_entry(0x11000, 2), 0xFE10)
+        with self.assertRaises(Refuse) as ctx_overlap:
+            mem.read_entry(0x11000, 4)
+        self.assertEqual(str(ctx_overlap.exception), 'UNSAFE_MEMORY_LOAD')
+
+        # Legacy words 4B and aligned-word 1/2B sub-entries
+        self.assertEqual(mem.read_entry(0x11100, 4), 0x12345678)
+        self.assertEqual(mem.read_entry(0x11102, 2), 0x1234)
+        self.assertEqual(mem.read_entry(0x11101, 1), 0x56)
+
+        # Unsupported sizes (3, 8) -> UNSUPPORTED_LOAD_SIZE
+        for bad_size in (3, 8):
+            with self.assertRaises(Refuse) as ctx_sz:
+                mem.read_entry(0x11000, bad_size)
+            self.assertEqual(str(ctx_sz.exception), 'UNSUPPORTED_LOAD_SIZE')
+
+        # Unaligned 2B and 4B -> RV32_ALIGNMENT
+        for addr, sz in ((0x11001, 2), (0x11002, 4), (0x11003, 4)):
+            with self.assertRaises(Refuse) as ctx_align:
+                mem.read_entry(addr, sz)
+            self.assertEqual(str(ctx_align.exception), 'RV32_ALIGNMENT')
+
+        # Boundary-straddling across end of rodata block -> UNSAFE_MEMORY_LOAD
+        with self.assertRaises(Refuse) as ctx_straddle:
+            mem.read_entry(0x11002, 4)
+        # 0x11002 is unaligned for 4B -> RV32_ALIGNMENT; aligned straddle at 0x11004-2:
+        mem_small = BlockMemory(rodata_blocks=[(0x11000, b'\x01\x02\x03\x04\x05\x06')])
+        with self.assertRaises(Refuse) as ctx_straddle2:
+            mem_small.read_entry(0x11004, 4)
+        self.assertEqual(str(ctx_straddle2.exception), 'UNSAFE_MEMORY_LOAD')
+
+    def test_evaluate_subword_rodata_loads_with_sext_zext_and_tier2_alignment(self):
+        # 1B odd-addr load with INT_SEXT (negative) and 2B 2-aligned load with INT_ZEXT under alignment=4
+        ro_bytes = struct.pack('<BbH', 0x04, -4, 0x0010)  # +0: 4, +1: -4 (0xfc), +2: 0x0010
+        mem = BlockMemory(rodata_blocks=[(0x11000, ro_bytes)])
+
+        # 1B odd-addr LOAD (0x11001 -> 0xfc) -> INT_SEXT -> + 0x10080 = 0x1007c (4-aligned!)
+        g_1b_sext = {'root': 5, 'alignment': 4, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': '0'},
+            {'id': 1, 'size': 4, 'constant': str(0x11001)},
+            {'id': 2, 'size': 1, 'opcode': 'LOAD', 'inputs': [0, 1]},
+            {'id': 3, 'size': 4, 'opcode': 'INT_SEXT', 'inputs': [2]},
+            {'id': 4, 'size': 4, 'constant': str(0x10080)},
+            {'id': 5, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [4, 3]},
+        ]}
+        res_1b = evaluate(g_1b_sext, memory=mem, alignment=4)
+        self.assertEqual(res_1b['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_1b['targets'], ['0x1007c'])
+
+        # 2B 2-aligned LOAD (0x11002 -> 0x0010) -> INT_ZEXT -> + 0x10080 = 0x10090 (4-aligned!)
+        g_2b_zext = {'root': 5, 'alignment': 4, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': '0'},
+            {'id': 1, 'size': 4, 'constant': str(0x11002)},
+            {'id': 2, 'size': 2, 'opcode': 'LOAD', 'inputs': [0, 1]},
+            {'id': 3, 'size': 4, 'opcode': 'INT_ZEXT', 'inputs': [2]},
+            {'id': 4, 'size': 4, 'constant': str(0x10080)},
+            {'id': 5, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [4, 3]},
+        ]}
+        res_2b = evaluate(g_2b_zext, memory=mem, alignment=4)
+        self.assertEqual(res_2b['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_2b['targets'], ['0x10090'])
+
+        # Unaligned 2B LOAD at 0x11001 -> RV32_ALIGNMENT (Tier-1)
+        g_unaligned_2b = {'root': 2, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': '0'},
+            {'id': 1, 'size': 4, 'constant': str(0x11001)},
+            {'id': 2, 'size': 2, 'opcode': 'LOAD', 'inputs': [0, 1]},
+        ]}
+        self.assertEqual(evaluate(g_unaligned_2b, memory=mem)['reason'], 'RV32_ALIGNMENT')
+
+        # Tier-2 target alignment refusal: 1B load of 0x02 + 0x10080 = 0x10082 under alignment=4
+        mem_tier2 = BlockMemory(rodata_blocks=[(0x11000, b'\x02\x00')])
+        g_tier2 = {'root': 5, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': '0'},
+            {'id': 1, 'size': 4, 'constant': str(0x11000)},
+            {'id': 2, 'size': 1, 'opcode': 'LOAD', 'inputs': [0, 1]},
+            {'id': 3, 'size': 4, 'opcode': 'INT_ZEXT', 'inputs': [2]},
+            {'id': 4, 'size': 4, 'constant': str(0x10080)},
+            {'id': 5, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [4, 3]},
+        ]}
+        self.assertEqual(evaluate(g_tier2, memory=mem_tier2, alignment=4)['reason'], 'RV32_ALIGNMENT')
+        self.assertEqual(evaluate(g_tier2, memory=mem_tier2, alignment=2)['targets'], ['0x10082'])
+
+        # UNSUPPORTED_LOAD_SIZE (size=3 on LOAD and INPUT)
+        g_bad_load = {'root': 2, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': '0'},
+            {'id': 1, 'size': 4, 'constant': str(0x11000)},
+            {'id': 2, 'size': 3, 'opcode': 'LOAD', 'inputs': [0, 1]},
+        ]}
+        self.assertEqual(evaluate(g_bad_load, memory=mem)['reason'], 'UNSUPPORTED_LOAD_SIZE')
+        g_bad_input = {'root': 0, 'nodes': [
+            {'id': 0, 'size': 4, 'storage': '(ram, 0x11000, 8)', 'opcode': 'INPUT'},
+        ]}
+        self.assertEqual(evaluate(g_bad_input, memory=mem)['reason'], 'UNSUPPORTED_LOAD_SIZE')
+
+    def test_from_elf_bytes_fpic_merged_rx_rodata_and_rw_data_bss(self):
+        # Segment 1 (PF_R | PF_X = 5): .text at 0x10000 (0x40 bytes) + .rodata at 0x10040 (6 bytes)
+        # Segment 2 (PF_R | PF_W = 6): .data at 0x12000 (4 bytes file) + .bss at 0x12004 (12 bytes mem-only)
+        text_bytes = b'\x13\x00\x00\x00' * 16  # 0x40 bytes of nop
+        rodata_bytes = struct.pack('<IH', 0x00010080, 0xFE04)  # 6 bytes: 4B word + 2B halfword
+        data_bytes = struct.pack('<I', 0x00010090)
+        payload = text_bytes + rodata_bytes + data_bytes
+
+        text_off = 0x1000
+        ro_off = text_off + len(text_bytes)
+        data_off = ro_off + len(rodata_bytes)
+
+        phdrs = [
+            (1, text_off, 0x10000, len(text_bytes) + len(rodata_bytes), len(text_bytes) + len(rodata_bytes), 5),  # PF_R|PF_X
+            (1, data_off, 0x12000, len(data_bytes), len(data_bytes) + 12, 6),  # PF_R|PF_W (.data + .bss)
+        ]
+        # SHF_WRITE=1, SHF_ALLOC=2, SHF_EXECINSTR=4; SHT_PROGBITS=1, SHT_NOBITS=8
+        shdrs = [
+            (0, 0, 0, 0, 0),                                   # SHT_NULL
+            (1, 2 | 4, 0x10000, text_off, len(text_bytes)),    # .text
+            (1, 2, 0x10040, ro_off, len(rodata_bytes)),        # .rodata inside RX segment
+            (1, 2 | 1, 0x12000, data_off, len(data_bytes)),    # .data
+            (8, 2 | 1, 0x12004, data_off + 4, 12),             # .bss (SHT_NOBITS)
+        ]
+        elf_bytes = _build_elf32(phdrs, shdrs, payload=payload, payload_offset=0x1000)
+        mem = BlockMemory.from_elf_bytes(elf_bytes)
+
+        # .rodata succeeds (4B, 2B, 1B)
+        self.assertEqual(mem.read_entry(0x10040, 4), 0x00010080)
+        self.assertEqual(mem.read_entry(0x10044, 2), 0xFE04)
+        self.assertEqual(mem.read_entry(0x10045, 1), 0xFE)
+
+        # .text, .data, .bss, and boundary-straddling across .rodata end refuse UNSAFE_MEMORY_LOAD
+        self.assertTrue(mem.is_writable(0x12008, 4))
+        for unsafe_addr, sz in ((0x10000, 4), (0x12000, 4), (0x12004, 4), (0x12008, 1), (0x10044, 4)):
+            with self.assertRaises(Refuse) as ctx:
+                mem.read_entry(unsafe_addr, sz)
+            self.assertEqual(str(ctx.exception), 'UNSAFE_MEMORY_LOAD')
+
+        # Graph evaluate on .rodata vs .bss
+        g_ok = {'root': 2, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': '0'},
+            {'id': 1, 'size': 4, 'constant': str(0x10040)},
+            {'id': 2, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 1]},
+        ]}
+        self.assertEqual(evaluate(g_ok, memory=mem)['targets'], ['0x10080'])
+        g_bss = {'root': 2, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': '0'},
+            {'id': 1, 'size': 4, 'constant': str(0x12008)},
+            {'id': 2, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 1]},
+        ]}
+        self.assertEqual(evaluate(g_bss, memory=mem)['reason'], 'UNSAFE_MEMORY_LOAD')
+
+    def test_from_elf_bytes_sectionless_fallback_and_bss(self):
+        ro_bytes = struct.pack('<I', 0x00010080)
+        data_bytes = struct.pack('<I', 0x00010090)
+        phdrs = [
+            (1, 0x1000, 0x11000, len(ro_bytes), len(ro_bytes), 4),            # PF_R only
+            (1, 0x1004, 0x12000, len(data_bytes), len(data_bytes) + 16, 6),   # PF_R|PF_W (.data+.bss)
+        ]
+        elf_bytes = _build_elf32(phdrs, shdrs=(), payload=ro_bytes + data_bytes, payload_offset=0x1000)
+        mem = BlockMemory.from_elf_bytes(elf_bytes)
+        self.assertEqual(mem.read_entry(0x11000, 4), 0x00010080)
+        self.assertTrue(mem.is_writable(0x12008, 4))
+        for unsafe_addr in (0x12000, 0x12008):
+            with self.assertRaises(Refuse) as ctx:
+                mem.read_entry(unsafe_addr, 4)
+            self.assertEqual(str(ctx.exception), 'UNSAFE_MEMORY_LOAD')
+
+    def test_t9_set_limit_and_configurable_k_phi(self):
+        # T9_set_limit: 9-way non-table MULTIEQUAL -> SET_LIMIT at default k_phi=8, passes at k_phi=16
+        nodes_t9 = [{'id': i, 'size': 4, 'constant': str(0x10000 + i * 4)} for i in range(9)]
+        nodes_t9.append({'id': 9, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': list(range(9))})
+        g_t9 = {'root': 9, 'nodes': nodes_t9}
+        self.assertEqual(evaluate(g_t9)['reason'], 'SET_LIMIT')
+        res_16 = evaluate(g_t9, k_phi=16)
+        self.assertEqual(res_16['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(len(res_16['targets']), 9)
+
+        # 3 x 4 = 12 non-table Cartesian product: refused at k_phi=8, passes at k_phi=16
+        g_3x4 = {'root': 9, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': str(0x10000)},
+            {'id': 1, 'size': 4, 'constant': str(0x10020)},
+            {'id': 2, 'size': 4, 'constant': str(0x10040)},
+            {'id': 3, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [0, 1, 2]},
+            {'id': 4, 'size': 4, 'constant': '0'},
+            {'id': 5, 'size': 4, 'constant': '4'},
+            {'id': 6, 'size': 4, 'constant': '8'},
+            {'id': 7, 'size': 4, 'constant': '12'},
+            {'id': 8, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [4, 5, 6, 7]},
+            {'id': 9, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [3, 8]},
+        ]}
+        self.assertEqual(evaluate(g_3x4)['reason'], 'SET_LIMIT')
+        self.assertEqual(evaluate(g_3x4, k_phi=8)['reason'], 'SET_LIMIT')
+        res_3x4 = evaluate(g_3x4, k_phi=16)
+        self.assertEqual(res_3x4['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(len(res_3x4['targets']), 12)
+
+    def _build_nested_table_graph(self, num_entries):
+        """Build a graph that addresses `num_entries` (<= 256) .rodata entries with k_phi=8.
+
+        Uses chained 8-way/4-way table LOADs so intermediate sets stay <= 8 before
+        from_table=True activates k_table=256.
+        """
+        # Layer 1: 4 constants -> 4-entry table of step-64 offsets -> 4 values (from_table=True)
+        # Layer 2: + 8 constants (0..7) * 8 -> 32 values (from_table=True)
+        # Layer 3: + 8 constants (0..7) * 1 -> 256 indices (from_table=True), sliced to num_entries
+        ro_l1 = struct.pack('<4I', 0x11020, 0x11020 + 64 * 4, 0x11020 + 128 * 4, 0x11020 + 192 * 4)
+        # Target table at 0x11020: `num_entries` 4-byte targets (0x10060 + i*4)
+        # Unused slots wrap to 0x10060
+        entries = [0x10060 + (i % num_entries) * 4 for i in range(256)]
+        ro_targets = struct.pack('<256I', *entries)
+        mem = BlockMemory(rodata_blocks=[(0x11000, ro_l1), (0x11020, ro_targets)])
+
+        nodes = [
+            {'id': 0, 'size': 4, 'constant': '0'},
+            {'id': 1, 'size': 4, 'constant': str(0x11000)},
+            {'id': 2, 'size': 4, 'constant': str(0x11004)},
+            {'id': 3, 'size': 4, 'constant': str(0x11008)},
+            {'id': 4, 'size': 4, 'constant': str(0x1100c)},
+            {'id': 5, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [1, 2, 3, 4]},
+            {'id': 6, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 5]},  # 4 base ptrs, from_table=True
+        ]
+        nid = 7
+        c8_ids = []
+        for i in range(8):
+            nodes.append({'id': nid, 'size': 4, 'constant': str(i * 32)})
+            c8_ids.append(nid)
+            nid += 1
+        phi_mid = nid
+        nodes.append({'id': phi_mid, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': c8_ids})
+        nid += 1
+        add_mid = nid
+        nodes.append({'id': add_mid, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [6, phi_mid]})  # 32 ptrs
+        nid += 1
+
+        c8_lo_ids = []
+        for i in range(8):
+            nodes.append({'id': nid, 'size': 4, 'constant': str(i * 4)})
+            c8_lo_ids.append(nid)
+            nid += 1
+        phi_lo = nid
+        nodes.append({'id': phi_lo, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': c8_lo_ids})
+        nid += 1
+        add_all = nid
+        nodes.append({'id': add_all, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [add_mid, phi_lo]})  # 256 ptrs
+        nid += 1
+        load_final = nid
+        nodes.append({'id': load_final, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, add_all]})
+        return {'root': load_final, 'nodes': nodes}, mem
+
+    def test_k_table_85_and_256_pass_257_refuses(self):
+        # 85-entry and 256-entry .rodata tables pass under default k_phi=8, k_table=256
+        g85, mem85 = self._build_nested_table_graph(85)
+        res85 = evaluate(g85, memory=mem85)
+        self.assertEqual(res85['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(len(res85['targets']), 85)
+
+        g256, mem256 = self._build_nested_table_graph(256)
+        res256 = evaluate(g256, memory=mem256)
+        self.assertEqual(res256['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(len(res256['targets']), 256)
+
+        # 257-entry .rodata table refuses SET_LIMIT at k_table=256
+        extra_ro = struct.pack('<I', 0x10060 + 256 * 4)
+        mem257 = BlockMemory(rodata_blocks=mem256.rodata_blocks + [(0x11500, extra_ro)])
+        nodes257 = list(g256['nodes'])
+        base_id = len(nodes257) + 10
+        nodes257.extend([
+            {'id': base_id, 'size': 4, 'constant': str(0x11500)},
+            {'id': base_id + 1, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, base_id]},
+            {'id': base_id + 2, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [g256['root'], base_id + 1]},
+        ])
+        g257 = {'root': base_id + 2, 'nodes': nodes257}
+        res257 = evaluate(g257, memory=mem257)
+        self.assertEqual(res257['status'], 'REFUSED')
+        self.assertEqual(res257['reason'], 'SET_LIMIT')
+
+    def test_o1_cartesian_guard_50x50_and_256x256_and_colliding_128x128(self):
+        # Verify O(1) guard triggers BEFORE itertools.product on 50x50, 256x256, and colliding 128x128
+        for n in (50, 256):
+            ro = struct.pack(f'<{n}I', *[i * 4 for i in range(n)])
+            mem = BlockMemory(rodata_blocks=[(0x11000, ro)])
+            nodes = [{'id': i, 'size': 4, 'constant': str(0x11000 + i * 4)} for i in range(n)]
+            nodes.append({'id': n, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': list(range(n))})
+            nodes.append({'id': n + 1, 'size': 4, 'constant': '0'})
+            nodes.append({'id': n + 2, 'size': 4, 'opcode': 'LOAD', 'inputs': [n + 1, n]})
+            nodes.append({'id': n + 3, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [n + 2, n + 2]})
+            graph = {'root': n + 3, 'nodes': nodes}
+            res = evaluate(graph, memory=mem, k_phi=n, budget=1000, max_depth=100)
+            self.assertEqual(res['status'], 'REFUSED')
+            self.assertEqual(res['reason'], 'SET_LIMIT')
+
+        # 128 x 128 where distinct sums = 255 <= 256, MUST still refuse SET_LIMIT by O(1) product guard
+        n = 128
+        ro = struct.pack(f'<{n}I', *[i * 4 for i in range(n)])
+        mem = BlockMemory(rodata_blocks=[(0x11000, ro)])
+        nodes = [{'id': i, 'size': 4, 'constant': str(0x11000 + i * 4)} for i in range(n)]
+        nodes.append({'id': n, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': list(range(n))})
+        nodes.append({'id': n + 1, 'size': 4, 'constant': '0'})
+        nodes.append({'id': n + 2, 'size': 4, 'opcode': 'LOAD', 'inputs': [n + 1, n]})
+        nodes.append({'id': n + 3, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [n + 2, n + 2]})
+        res_128 = evaluate({'root': n + 3, 'nodes': nodes}, memory=mem, k_phi=n, budget=1000)
+        self.assertEqual(res_128['reason'], 'SET_LIMIT')
+
+    def test_dual_table_multiequal_merge_above_k_phi(self):
+        # Two 6-entry .rodata tables merged via MULTIEQUAL -> 12 targets (> k_phi=8) -> passes under k_table=256
+        t1 = struct.pack('<6I', *[0x10060 + i * 4 for i in range(6)])
+        t2 = struct.pack('<6I', *[0x10100 + i * 4 for i in range(6)])
+        mem = BlockMemory(rodata_blocks=[(0x11000, t1), (0x11100, t2)])
+
+        nodes = [{'id': 0, 'size': 4, 'constant': '0'}]
+        t1_ptrs = []
+        for i in range(6):
+            nid = 1 + i
+            nodes.append({'id': nid, 'size': 4, 'constant': str(0x11000 + i * 4)})
+            t1_ptrs.append(nid)
+        nodes.append({'id': 7, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': t1_ptrs})
+        nodes.append({'id': 8, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 7]})
+
+        t2_ptrs = []
+        for i in range(6):
+            nid = 9 + i
+            nodes.append({'id': nid, 'size': 4, 'constant': str(0x11100 + i * 4)})
+            t2_ptrs.append(nid)
+        nodes.append({'id': 15, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': t2_ptrs})
+        nodes.append({'id': 16, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 15]})
+
+        nodes.append({'id': 17, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [8, 16]})
+        res = evaluate({'root': 17, 'nodes': nodes}, memory=mem)
+        self.assertEqual(res['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(len(res['targets']), 12)
 
 
 if __name__ == '__main__':
