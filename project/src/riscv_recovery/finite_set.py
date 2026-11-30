@@ -52,14 +52,21 @@ class TablePointerInfo:
     stride: int
 
 
-def _parse_u32(val):
+U32_MASK = 0xFFFFFFFF
+
+
+def _parse_int(val, what="integer/address"):
     if isinstance(val, bool):
-        raise ValueError("Address cannot be a boolean")
+        raise ValueError(f"{what} cannot be a boolean")
     if isinstance(val, int):
-        return val & 0xFFFFFFFF
+        return val
     if isinstance(val, str):
-        return int(val.strip(), 0) & 0xFFFFFFFF
-    raise ValueError(f"Unsupported integer/address value: {val!r}")
+        return int(val.strip(), 0)
+    raise ValueError(f"Unsupported {what} value: {val!r}")
+
+
+def _parse_u32(val):
+    return _parse_int(val, "address") & U32_MASK
 
 
 def _parse_local_guard(raw):
@@ -67,10 +74,7 @@ def _parse_local_guard(raw):
         return None
     if isinstance(raw, LocalGuard):
         return raw
-    upper_raw = raw["upper_bound"]
-    if isinstance(upper_raw, bool):
-        raise ValueError("upper_bound cannot be a boolean")
-    upper_bound = int(upper_raw.strip(), 0) if isinstance(upper_raw, str) else int(upper_raw)
+    upper_bound = _parse_int(raw["upper_bound"], "upper_bound")
     if upper_bound < 0:
         raise ValueError(f"upper_bound must be non-negative: {upper_bound}")
     cond_addr = _parse_u32(raw.get("cond_addr", 0))
@@ -238,15 +242,12 @@ RAM_STORAGE_RE = re.compile(r'\(ram,\s*(0x[0-9a-fA-F]+|\d+),\s*(\d+)\)')
 
 
 def _to_s32(val):
-    val &= 0xFFFFFFFF
+    val &= U32_MASK
     return val - 0x100000000 if (val & 0x80000000) else val
 
 
 def _parse_node_constant(node):
-    raw = node["constant"]
-    if isinstance(raw, bool):
-        raise ValueError("Node constant cannot be a boolean")
-    return int(raw.strip(), 0) if isinstance(raw, str) else int(raw)
+    return _parse_int(node["constant"], "node constant")
 
 
 def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None, k_phi=None, k_table=256):
@@ -446,8 +447,12 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                 return cur
         return cur
 
-    def _detect_stride(node_id):
+    def _detect_stride(node_id, seen_ids=None):
+        seen_ids = set() if seen_ids is None else set(seen_ids)
         cur = _unwrap_transparent(node_id)
+        if cur in seen_ids:
+            return None
+        seen_ids.add(cur)
         n = nodes[cur]
         if "constant" in n:
             return None
@@ -466,7 +471,10 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                 return m0
         elif op == "PTRADD" and len(inputs) >= 3:
             elem = _eval_single_const(inputs[2])
-            if elem in {1, 2, 4}:
+            if elem == 1:
+                inner = _detect_stride(inputs[1], seen_ids)
+                return inner if inner is not None else 1
+            if elem in {2, 4}:
                 return elem
         return None
 
@@ -535,9 +543,15 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
             idx_c = _eval_single_const(inputs[1])
             elem_c = _eval_single_const(inputs[2]) if len(inputs) > 2 else 1
             if idx_c is not None and elem_c is not None:
-                off = (_to_s32(idx_c) * _to_s32(elem_c)) & 0xFFFFFFFF
+                off = (_to_s32(idx_c) * _to_s32(elem_c)) & U32_MASK
                 return [(consts + [(sign, off)], strides) for consts, strides in base_paths]
-            extra_strides = [elem_c] if elem_c in {1, 2, 4} else []
+            if elem_c == 1:
+                inner = _detect_stride(inputs[1])
+                extra_strides = [inner if inner is not None else 1]
+            elif elem_c in {2, 4}:
+                extra_strides = [elem_c]
+            else:
+                extra_strides = []
             return [(consts, strides + extra_strides) for consts, strides in base_paths]
 
         if op == "MULTIEQUAL" and inputs:
@@ -577,17 +591,17 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                 disp_offset = 0
                 for idx, (sign, val) in enumerate(const_terms):
                     if idx != pab_idx:
-                        signed_val = _to_s32(val) if sign > 0 else _to_s32((-val) & 0xFFFFFFFF)
+                        signed_val = _to_s32(val) if sign > 0 else _to_s32((-val) & U32_MASK)
                         disp_offset = _to_s32(disp_offset + signed_val)
             else:
-                const_sum_u32 = sum((val if s > 0 else -val) for s, val in const_terms) & 0xFFFFFFFF
+                const_sum_u32 = sum((val if s > 0 else -val) for s, val in const_terms) & U32_MASK
                 if const_terms and block_model.is_rodata(const_sum_u32):
                     pab_base = const_sum_u32
                     disp_offset = 0
                 else:
                     raise Refuse("UNSAFE_MEMORY_LOAD")
 
-            effective_base = (pab_base + disp_offset) & 0xFFFFFFFF
+            effective_base = (pab_base + disp_offset) & U32_MASK
             stride = strides[0] if strides else default_stride
             info = TablePointerInfo(
                 pab_base=pab_base,
@@ -612,7 +626,7 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
 
         valid_targets = set()
         for i in range(max_entries):
-            entry_addr = (start_addr + i * ptr_info.stride) & 0xFFFFFFFF
+            entry_addr = (start_addr + i * ptr_info.stride) & U32_MASK
             if rodata_stop is not None and entry_addr + entry_size > rodata_stop:
                 break
             raw_val = block_model.read_entry(entry_addr, entry_size)
@@ -653,8 +667,15 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                 return False
         return False
 
-    def _resolve_fallback(node_id, original_exc, seen_ids=None):
+    def _apply_wrapper_masks(values, wrapper_masks):
+        res = values
+        for mask in reversed(wrapper_masks):
+            res = {v & mask for v in res}
+        return res
+
+    def _resolve_fallback(node_id, seen_ids=None):
         seen_ids = set() if seen_ids is None else seen_ids
+        wrapper_masks = []
         cur = node_id
         while cur not in seen_ids:
             seen_ids.add(cur)
@@ -664,6 +685,7 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
             op = n.get("opcode", "INPUT")
             inputs = n.get("inputs", [])
             if op in {"COPY", "CAST", "INT_ZEXT"} and inputs:
+                wrapper_masks.append((1 << (n["size"] * 8)) - 1)
                 cur = inputs[0]
                 continue
             if op == "LOAD":
@@ -671,14 +693,12 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                 if ptr_idx >= len(inputs):
                     raise Refuse("UNSAFE_MEMORY_LOAD")
                 ptr_infos = _extract_table_pointers(inputs[ptr_idx], n["size"])
-                if local_guard is None:
-                    raise original_exc
                 targets = set()
                 for info in ptr_infos:
                     targets.update(_scan_guarded_table(info, n["size"]))
                     if len(targets) > k_table:
                         raise Refuse("SET_LIMIT")
-                return targets
+                return _apply_wrapper_masks(targets, wrapper_masks)
             if op == "MULTIEQUAL" and inputs and not _is_cyclic(cur):
                 if not any(_leads_to_load(b) for b in inputs):
                     return None
@@ -692,13 +712,13 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                     except Refuse as branch_exc:
                         if str(branch_exc) not in FALLBACK_REASONS:
                             raise branch_exc
-                        fb_vals = _resolve_fallback(branch_id, branch_exc, seen_ids.copy())
+                        fb_vals = _resolve_fallback(branch_id, seen_ids.copy())
                         if fb_vals is None:
-                            return None
+                            raise branch_exc
                         merged.update(fb_vals)
                     if len(merged) > k_table:
                         raise Refuse("SET_LIMIT")
-                return merged
+                return _apply_wrapper_masks(merged, wrapper_masks)
             return None
         return None
 
@@ -710,9 +730,9 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                 raise Refuse("RV32_ALIGNMENT")
             return {"status": "FINITE_UNDER_MODEL", "targets": [hex(v) for v in sorted(result)], "visited": primary_state.visits}
         except Refuse as exc:
-            if str(exc) not in FALLBACK_REASONS:
+            if local_guard is None or str(exc) not in FALLBACK_REASONS:
                 raise
-            fb_result = _resolve_fallback(graph["root"], exc)
+            fb_result = _resolve_fallback(graph["root"])
             if fb_result is None:
                 raise
             return {"status": "FINITE_UNDER_MODEL", "targets": [hex(v) for v in sorted(fb_result)], "visited": primary_state.visits}

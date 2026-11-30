@@ -1024,6 +1024,68 @@ class FiniteSetArtifact(unittest.TestCase):
         }
         self.assertEqual(evaluate(g_over_ktable, memory=mem_split, k_table=3)['reason'], 'SET_LIMIT')
 
+    def test_unguarded_load_reraises_original_and_ptradd_elem1_inner_stride(self):
+        ro = struct.pack('<4I', 0x10060, 0x10080, 0x100a0, 0x100c0)
+        mem = BlockMemory(rodata_blocks=[(0x11000, ro)], writable_blocks=[(0x12000, 0x12100)])
+
+        # 1. Unguarded (local_guard is None) LOAD(0, INPUT) and LOAD(0, 0x12000 + INPUT)
+        #    must re-raise original refusal (UNSUPPORTED_INPUT), NOT UNSAFE_MEMORY_LOAD
+        g_param_unguarded = {
+            'alignment': 4,
+            'root': 2,
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': '0'},
+                {'id': 1, 'size': 4, 'opcode': 'INPUT'},
+                {'id': 2, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 1]},
+            ],
+        }
+        self.assertEqual(evaluate(g_param_unguarded, memory=mem)['reason'], 'UNSUPPORTED_INPUT')
+
+        g_data_unguarded = {
+            'alignment': 4,
+            'root': 4,
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': '0'},
+                {'id': 1, 'size': 4, 'constant': str(0x12000)},
+                {'id': 2, 'size': 4, 'opcode': 'INPUT'},
+                {'id': 3, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [1, 2]},
+                {'id': 4, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 3]},
+            ],
+        }
+        self.assertEqual(evaluate(g_data_unguarded, memory=mem)['reason'], 'UNSUPPORTED_INPUT')
+
+        # With local_guard present, both refuse UNSAFE_MEMORY_LOAD
+        guard = {'upper_bound': 4, 'cond_addr': '0x10030', 'op': 'BLTU'}
+        self.assertEqual(evaluate(dict(g_param_unguarded, local_guard=guard), memory=mem)['reason'], 'UNSAFE_MEMORY_LOAD')
+        self.assertEqual(evaluate(dict(g_data_unguarded, local_guard=guard), memory=mem)['reason'], 'UNSAFE_MEMORY_LOAD')
+
+        # 2. PTRADD(base, INT_LEFT(idx, 2), 1) must detect inner stride=4 (not elem=1)
+        g_ptradd_elem1 = {
+            'alignment': 4,
+            'root': 7,
+            'local_guard': guard,
+            'oracle_ctx': {
+                'site_addr': '0x10040',
+                'prev_func_entry': '0x10000',
+                'next_func_entry': '0x10200',
+                'rodata_stakes': ['0x11000', '0x11010'],
+                'valid_text_ranges': [['0x10000', '0x10200']],
+            },
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': str(0x11000)},
+                {'id': 1, 'size': 4, 'opcode': 'INPUT'},
+                {'id': 2, 'size': 4, 'constant': '2'},
+                {'id': 3, 'size': 4, 'opcode': 'INT_LEFT', 'inputs': [1, 2]},
+                {'id': 4, 'size': 4, 'constant': '1'},
+                {'id': 5, 'size': 4, 'opcode': 'PTRADD', 'inputs': [0, 3, 4]},
+                {'id': 6, 'size': 4, 'constant': '0'},
+                {'id': 7, 'size': 4, 'opcode': 'LOAD', 'inputs': [6, 5]},
+            ],
+        }
+        res = evaluate(g_ptradd_elem1, memory=mem)
+        self.assertEqual(res['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res['targets'], ['0x10060', '0x10080', '0x100a0', '0x100c0'])
+
 
 if __name__ == '__main__':
     unittest.main()
