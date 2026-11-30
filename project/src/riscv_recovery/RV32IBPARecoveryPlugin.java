@@ -31,10 +31,17 @@ import ghidra.program.model.symbol.RefType;
 import ghidra.program.model.symbol.Reference;
 import ghidra.program.model.symbol.SourceType;
 import ghidra.util.exception.CancelledException;
+import riscv.recovery.DualStakingIndex;
 import riscv.recovery.EvaluationResult;
 import riscv.recovery.EvaluationStatus;
 import riscv.recovery.FiniteSetEvaluator;
+import riscv.recovery.GhidraDualStakingCollector;
+import riscv.recovery.HighPcodeGraphBuilder;
 import riscv.recovery.JumpTableDeferral;
+import riscv.recovery.LocalGuard;
+import riscv.recovery.LocalGuardDetector;
+import riscv.recovery.OracleContext;
+import riscv.recovery.RawPcodeGraphBuilder;
 import riscv.recovery.RecoveryOptions;
 import riscv.recovery.RecoveryOptions.Mode;
 import riscv.recovery.RecoveryReport;
@@ -43,7 +50,6 @@ import riscv.recovery.RefuseException;
 import riscv.recovery.RiscvInstructionFilter;
 import riscv.recovery.RodataMemory;
 import riscv.recovery.UnifiedGraph;
-import riscv.recovery.UnifiedGraph.Node;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -58,6 +64,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -146,45 +153,6 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                 throw new RefuseException("UNSAFE_MEMORY_LOAD");
             }
         }
-    }
-
-    private UnifiedGraph buildUnifiedGraph(Varnode root, int requiredAlignment) {
-        Map<Varnode, Integer> ids = new HashMap<>();
-        List<Node> nodes = new ArrayList<>();
-        int rootId = convertVarnode(root, ids, nodes);
-        return new UnifiedGraph(requiredAlignment, rootId, nodes);
-    }
-
-    private int convertVarnode(Varnode vn, Map<Varnode, Integer> ids, List<Node> nodes) {
-        Integer existing = ids.get(vn);
-        if (existing != null) {
-            return existing;
-        }
-        int id = ids.size();
-        ids.put(vn, id);
-
-        int size = vn.getSize();
-        if (vn.isConstant()) {
-            nodes.add(Node.constant(id, size, vn.getOffset()));
-            return id;
-        }
-
-        PcodeOp def = vn.getDef();
-        if (def == null) {
-            Address addr = vn.getAddress();
-            String storage = (addr != null && addr.isMemoryAddress())
-                    ? String.format("(ram, 0x%x, %d)", addr.getOffset(), size)
-                    : (addr != null ? vn.toString() : "(unknown)");
-            nodes.add(Node.input(id, size, storage));
-            return id;
-        }
-
-        List<Integer> inputIds = new ArrayList<>(def.getNumInputs());
-        for (Varnode input : def.getInputs()) {
-            inputIds.add(convertVarnode(input, ids, nodes));
-        }
-        nodes.add(Node.op(id, size, def.getMnemonic(), inputIds));
-        return id;
     }
 
     private static String formatHexAddr(long offset) {
@@ -575,6 +543,46 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         }
     }
 
+    private void addComputedJumpReferences(SiteState site, List<Address> destList) {
+        if (site.instr == null) {
+            return;
+        }
+        int opIdx = site.instr.getNumOperands() > 0 ? 0 : CodeUnit.MNEMONIC;
+        for (Address destAddr : destList) {
+            if (opIdx >= 0) {
+                site.instr.addOperandReference(
+                        opIdx, destAddr, RefType.COMPUTED_JUMP, SourceType.USER_DEFINED);
+            } else {
+                site.instr.addMnemonicReference(
+                        destAddr, RefType.COMPUTED_JUMP, SourceType.USER_DEFINED);
+            }
+            println("[RV32I-BPA] -> Added COMPUTED_JUMP reference: "
+                    + site.addr + " -> " + destAddr);
+        }
+    }
+
+    private boolean applyComputedJumpRefsOnly(SiteState site, List<Long> targets) {
+        ArrayList<Address> destList = new ArrayList<>(targets.size());
+        for (Long t : targets) {
+            destList.add(toAddr(t));
+        }
+        int txId = currentProgram.startTransaction("RV32I BPA Computed Jump Refs");
+        boolean commit = false;
+        try {
+            addComputedJumpReferences(site, destList);
+            commit = true;
+            return true;
+        } catch (Exception e) {
+            printerr("[RV32I-BPA] -> Error adding references at " + site.addr + ": " + e.getMessage());
+            site.ghidraCleanAfter = false;
+            site.action = "OVERRIDE_FAILED";
+            site.reason = e.getMessage();
+            return false;
+        } finally {
+            currentProgram.endTransaction(txId, commit);
+        }
+    }
+
     private boolean applyJumpTableOverride(Function func, SiteState site, List<Long> targets) {
         ArrayList<Address> destList = new ArrayList<>(targets.size());
         for (Long t : targets) {
@@ -584,20 +592,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         int txId = currentProgram.startTransaction("RV32I BPA JumpTable Override");
         boolean commit = false;
         try {
-            if (site.instr != null) {
-                int opIdx = site.instr.getNumOperands() > 0 ? 0 : CodeUnit.MNEMONIC;
-                for (Address destAddr : destList) {
-                    if (opIdx >= 0) {
-                        site.instr.addOperandReference(
-                                opIdx, destAddr, RefType.COMPUTED_JUMP, SourceType.USER_DEFINED);
-                    } else {
-                        site.instr.addMnemonicReference(
-                                destAddr, RefType.COMPUTED_JUMP, SourceType.USER_DEFINED);
-                    }
-                    println("[RV32I-BPA] -> Added COMPUTED_JUMP reference: "
-                            + site.addr + " -> " + destAddr);
-                }
-            }
+            addComputedJumpReferences(site, destList);
 
             JumpTable jumpTab = new JumpTable(site.addr, destList, true, 0);
             jumpTab.writeOverride(func);
@@ -617,6 +612,87 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         } finally {
             currentProgram.endTransaction(txId, commit);
         }
+    }
+
+    private boolean evaluateAndRecoverSite(
+            Function func,
+            SiteState site,
+            DecompiledFunctionView view,
+            DualStakingIndex dualStakingIndex,
+            int requiredAlignment,
+            FiniteSetEvaluator evaluator,
+            RodataMemory rodataMemory) throws CancelledException {
+        OracleContext oracleCtx = dualStakingIndex.buildContextForSite(site.offset);
+        LocalGuard localGuard = LocalGuardDetector
+                .detectFromGhidra(site.instr, oracleCtx.prevFuncEntry())
+                .orElse(null);
+
+        PcodeOpAST highOp = (view != null && view.hf != null)
+                ? view.branchOpsBySite.get(site.offset)
+                : null;
+        String graphSource;
+        UnifiedGraph graph;
+
+        if (view != null && view.hf != null && highOp != null && highOp.getInput(0) != null) {
+            graphSource = "high_pcode";
+            graph = HighPcodeGraphBuilder.build(
+                    highOp.getInput(0), requiredAlignment, localGuard, oracleCtx);
+        } else {
+            graphSource = "raw_pcode";
+            Optional<UnifiedGraph> rawGraph = RawPcodeGraphBuilder.build(
+                    currentProgram, site.instr, func, requiredAlignment, localGuard, oracleCtx, monitor);
+            if (rawGraph.isEmpty()) {
+                site.ghidraCleanAfter = false;
+                if (func == null) {
+                    site.action = "NO_FUNCTION";
+                    site.reason = "NO_FUNCTION";
+                } else {
+                    site.action = "NO_HIGH_PCODE";
+                    site.reason = (view == null || view.hf == null)
+                            ? "DECOMPILE_FAILED"
+                            : "NO_BRANCHIND_OP";
+                }
+                return false;
+            }
+            graph = rawGraph.get();
+        }
+
+        String guardSummary = (localGuard != null)
+                ? (localGuard.op() + "(" + localGuard.upperBound() + "@" + formatHexAddr(localGuard.condAddr()) + ")")
+                : "none";
+        println("[RV32I-BPA] Inspecting site " + site.addr
+                + " (graph=" + graphSource
+                + ", guard=" + guardSummary
+                + ", funcBounds=[" + formatHexAddr(oracleCtx.prevFuncEntry())
+                + ", " + formatHexAddr(oracleCtx.nextFuncEntry()) + "))");
+
+        EvaluationResult eval = evaluator.evaluate(graph, rodataMemory);
+        if (eval.status == EvaluationStatus.FINITE_UNDER_MODEL) {
+            println("[RV32I-BPA] [RECOVERED] BPA-Lite recovered " + eval.targets.size()
+                    + " target(s) for site " + site.addr + " via " + graphSource
+                    + ": " + eval.formatTargets() + " (visited=" + eval.visited + " nodes)");
+            boolean applied = (func != null)
+                    ? applyJumpTableOverride(func, site, eval.targets)
+                    : applyComputedJumpRefsOnly(site, eval.targets);
+            if (applied) {
+                site.action = "RECOVERED_BY_SOLVER";
+                site.targets = formatHexTargets(eval.targets);
+                site.reason = null;
+                if (func == null) {
+                    site.ghidraCleanAfter = false;
+                }
+                return true;
+            }
+            return false;
+        }
+
+        println("[RV32I-BPA] [REFUSED] BPA-Lite refused site " + site.addr
+                + " (" + graphSource + "): reason=" + eval.reason
+                + " (visited=" + eval.visited + " nodes)");
+        site.ghidraCleanAfter = false;
+        site.action = "REFUSED_BY_SOLVER";
+        site.reason = eval.reason;
+        return false;
     }
 
     private void writeReportIfRequested(RecoveryOptions options, RecoveryReport report) throws IOException {
@@ -651,10 +727,14 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         Set<Long> baselineInstructionAddrs = new HashSet<>();
         Map<Address, SiteState> sitesByAddr = new LinkedHashMap<>();
         Map<Function, List<SiteState>> baselineFuncSites = new LinkedHashMap<>();
+        boolean hasTwoByteInsn = false;
 
         for (Instruction ins : listing.getInstructions(true)) {
             if (monitor.isCancelled()) {
                 break;
+            }
+            if (ins.getLength() == 2) {
+                hasTwoByteInsn = true;
             }
             Address addr = ins.getAddress();
             baselineInstructionAddrs.add(addr.getOffset());
@@ -669,6 +749,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                 baselineFuncSites.computeIfAbsent(func, k -> new ArrayList<>()).add(site);
             }
         }
+        requiredAlignment = LocalGuardDetector.resolveInstructionAlignment(minAlignment, hasTwoByteInsn);
 
         int baselineCleanSitesSkipped = 0;
         DecompInterface decomp = new DecompInterface();
@@ -711,6 +792,9 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                 if (monitor.isCancelled()) {
                     break;
                 }
+                if (ins.getLength() == 2) {
+                    hasTwoByteInsn = true;
+                }
                 Address addr = ins.getAddress();
                 if (baselineInstructionAddrs.contains(addr.getOffset())) {
                     continue;
@@ -722,6 +806,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                             addr, k -> new SiteState(addr, ins, "orphan_disassembled"));
                 }
             }
+            requiredAlignment = LocalGuardDetector.resolveInstructionAlignment(minAlignment, hasTwoByteInsn);
 
             List<SiteState> allSites = new ArrayList<>(sitesByAddr.values());
             allSites.sort(Comparator.comparing(s -> s.addr));
@@ -729,11 +814,18 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
             // Pass C (Orphan Function Framing)
             int orphanFunctionsCreated = frameOrphanSites(allSites, memory, fm);
 
+            // Build Dual-Staking Index once per program after Pass C (no func.getBody() truncation)
+            DualStakingIndex dualStakingIndex = GhidraDualStakingCollector.collect(currentProgram, monitor);
+            println("[RV32I-BPA] Built DualStakingIndex: F_stakes=" + dualStakingIndex.fStakes().length
+                    + ", R_stakes=" + dualStakingIndex.rStakes().length
+                    + ", text_ranges=" + dualStakingIndex.validTextRanges().size());
+
             // Pass D (Default Ghidra Re-decompile & Mode Switch)
             decomp.flushCache();
 
             Map<Function, List<SiteState>> allSitesByFunc = new LinkedHashMap<>();
             Map<Function, List<SiteState>> nonBaselineCleanByFunc = new LinkedHashMap<>();
+            List<SiteState> residualNoFuncSites = new ArrayList<>();
             int sitesCleanedByInfraOnly = 0;
             int residualNonCleanSites = 0;
             int sitesRecoveredBySolver = 0;
@@ -751,6 +843,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                                 ? "INFRA_ONLY_RESIDUAL"
                                 : "NO_FUNCTION";
                         site.reason = "NO_FUNCTION";
+                        residualNoFuncSites.add(site);
                     } else {
                         nonBaselineCleanByFunc.computeIfAbsent(func, k -> new ArrayList<>()).add(site);
                     }
@@ -824,40 +917,17 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                     List<SiteState> recoveredInFunc = new ArrayList<>();
 
                     for (SiteState site : residualSites) {
-                        PcodeOpAST op = (view != null) ? view.branchOpsBySite.get(site.offset) : null;
-                        if (view == null || view.hf == null || op == null) {
-                            site.ghidraCleanAfter = false;
-                            site.action = "NO_HIGH_PCODE";
-                            site.reason = (view == null || view.hf == null)
-                                    ? "DECOMPILE_FAILED"
-                                    : "NO_BRANCHIND_OP";
-                            continue;
-                        }
-
-                        Varnode targetVn = op.getInput(0);
-                        println("[RV32I-BPA] Inspecting site " + site.addr
-                                + " (target varnode: " + targetVn + ")");
-                        UnifiedGraph graph = buildUnifiedGraph(targetVn, requiredAlignment);
-                        EvaluationResult eval = evaluator.evaluate(graph, rodataMemory);
-
-                        if (eval.status == EvaluationStatus.FINITE_UNDER_MODEL) {
-                            println("[RV32I-BPA] [RECOVERED] BPA-Lite recovered " + eval.targets.size()
-                                    + " target(s) for site " + site.addr + ": " + eval.formatTargets()
-                                    + " (visited=" + eval.visited + " nodes)");
-                            if (applyJumpTableOverride(func, site, eval.targets)) {
-                                functionModified = true;
-                                sitesRecoveredBySolver++;
-                                site.action = "RECOVERED_BY_SOLVER";
-                                site.targets = formatHexTargets(eval.targets);
-                                site.reason = null;
-                                recoveredInFunc.add(site);
-                            }
-                        } else {
-                            println("[RV32I-BPA] [REFUSED] BPA-Lite refused site " + site.addr
-                                    + ": reason=" + eval.reason + " (visited=" + eval.visited + " nodes)");
-                            site.ghidraCleanAfter = false;
-                            site.action = "REFUSED_BY_SOLVER";
-                            site.reason = eval.reason;
+                        if (evaluateAndRecoverSite(
+                                func,
+                                site,
+                                view,
+                                dualStakingIndex,
+                                requiredAlignment,
+                                evaluator,
+                                rodataMemory)) {
+                            functionModified = true;
+                            sitesRecoveredBySolver++;
+                            recoveredInFunc.add(site);
                         }
                     }
 
@@ -886,6 +956,22 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                                         + site.addr + "!");
                             }
                         }
+                    }
+                }
+
+                for (SiteState site : residualNoFuncSites) {
+                    if (monitor.isCancelled()) {
+                        break;
+                    }
+                    if (evaluateAndRecoverSite(
+                            null,
+                            site,
+                            null,
+                            dualStakingIndex,
+                            requiredAlignment,
+                            evaluator,
+                            rodataMemory)) {
+                        sitesRecoveredBySolver++;
                     }
                 }
             }
