@@ -16,6 +16,18 @@ public interface RodataMemory {
     long readEntry(long addr, int size);
 
     /**
+     * Returns {@code true} if {@code addr} lies in readable non-writable {@code .rodata} memory.
+     */
+    default boolean isRodataAddr(long addr) {
+        try {
+            readEntry(addr, 1);
+            return true;
+        } catch (RefuseException e) {
+            return false;
+        }
+    }
+
+    /**
      * Reads a 32-bit unsigned little-endian word from read-only memory.
      *
      * @param addr target address to read

@@ -136,6 +136,16 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         private final Memory mem = currentProgram.getMemory();
 
         @Override
+        public boolean isRodataAddr(long addr) {
+            Address ghidraAddr = toAddr(addr & 0xFFFFFFFFL);
+            if (ghidraAddr == null) {
+                return false;
+            }
+            MemoryBlock block = mem.getBlock(ghidraAddr);
+            return block != null && block.isRead() && !block.isWrite() && block.isInitialized();
+        }
+
+        @Override
         public long readEntry(long addr, int size) {
             if (size != 1 && size != 2 && size != 4) {
                 throw new RefuseException("UNSUPPORTED_LOAD_SIZE");
@@ -145,11 +155,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
             }
             for (int i = 0; i < size; i++) {
                 long byteAddr = addr + i;
-                if (Long.compareUnsigned(byteAddr, addr) < 0) {
-                    throw new RefuseException("UNSAFE_MEMORY_LOAD");
-                }
-                MemoryBlock block = mem.getBlock(toAddr(byteAddr));
-                if (block == null || !block.isRead() || block.isWrite() || !block.isInitialized()) {
+                if (Long.compareUnsigned(byteAddr, addr) < 0 || !isRodataAddr(byteAddr)) {
                     throw new RefuseException("UNSAFE_MEMORY_LOAD");
                 }
             }

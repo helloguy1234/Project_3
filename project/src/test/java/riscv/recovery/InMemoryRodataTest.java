@@ -153,6 +153,36 @@ class InMemoryRodataTest {
                         .getReason());
     }
 
+    @Test
+    void checksIsRodataAddrWithoutThrowingAcrossBlocksWordsWritableAndDefaultImpl() {
+        InMemoryRodata mem = InMemoryRodata.builder()
+                .rodataBlock(0x11000L, new byte[] {0x10, 0x20, 0x30, 0x40})
+                .word(0x11020L, 0xAABBCCDDL)
+                .rodataBlock(0x14000L, new byte[] {1, 2, 3, 4})
+                .writableRange(0x12000L, 0x12010L)
+                .writableRange(0x14002L, 0x14010L)
+                .build();
+
+        assertEquals(true, mem.isRodataAddr(0x11000L));
+        assertEquals(true, mem.isRodataAddr(0x11003L));
+        assertEquals(false, mem.isRodataAddr(0x11004L));
+        assertEquals(true, mem.isRodataAddr(0x11020L));
+        assertEquals(true, mem.isRodataAddr(0x11022L));
+        assertEquals(false, mem.isRodataAddr(0x12000L));
+        assertEquals(true, mem.isRodataAddr(0x14001L));
+        assertEquals(false, mem.isRodataAddr(0x14002L));
+        assertEquals(false, mem.isRodataAddr(0x15000L));
+
+        RodataMemory stub = (addr, size) -> {
+            if (addr == 0x20000L && size == 1) {
+                return 0x42L;
+            }
+            throw new RefuseException("UNSAFE_MEMORY_LOAD");
+        };
+        assertEquals(true, stub.isRodataAddr(0x20000L));
+        assertEquals(false, stub.isRodataAddr(0x20004L));
+    }
+
     private record Phdr(int type, int offset, int vaddr, int filesz, int memsz, int flags) {}
 
     private record Shdr(int type, int flags, int addr, int offset, int size) {}

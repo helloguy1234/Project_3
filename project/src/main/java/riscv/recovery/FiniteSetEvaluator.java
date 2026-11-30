@@ -5,9 +5,11 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import riscv.recovery.TablePointerExtractor.TablePointerInfo;
 import riscv.recovery.UnifiedGraph.Node;
 
 /**
@@ -26,6 +28,14 @@ public final class FiniteSetEvaluator {
             "INT_NOTEQUAL", "INT_EQUAL",
             "PTRADD", "PTRSUB",
             "SUBPIECE", "LOAD");
+
+    private static final Set<String> FALLBACK_REASONS = Set.of(
+            "UNSUPPORTED_INPUT",
+            "UNSUPPORTED_CALL",
+            "UNSUPPORTED_INDIRECT",
+            "CYCLE",
+            "SET_LIMIT",
+            "BUDGET");
 
     public static final int DEFAULT_K = 8;
     public static final int DEFAULT_K_PHI = DEFAULT_K;
@@ -61,8 +71,23 @@ public final class FiniteSetEvaluator {
     public EvaluationResult evaluate(UnifiedGraph graph, RodataMemory memory) {
         RodataMemory mem = memory != null ? memory : InMemoryRodata.empty();
         Session session = new Session(graph, mem);
+        int totalVisits = 0;
         try {
-            EvalSet rootSet = session.visit(graph.root, 0);
+            EvalSet rootSet;
+            try {
+                rootSet = session.visit(graph.root, 0);
+                totalVisits = session.visits;
+            } catch (RefuseException exactErr) {
+                totalVisits = session.visits;
+                if (!FALLBACK_REASONS.contains(exactErr.getReason()) || graph.localGuard == null) {
+                    throw exactErr;
+                }
+                FallbackOutcome outcome = evalWithBlockFallback(
+                        graph, mem, graph.root, exactErr, new HashSet<>(), totalVisits);
+                rootSet = outcome.evalSet();
+                totalVisits = outcome.totalVisits();
+            }
+
             for (long val : rootSet.values()) {
                 if (Long.remainderUnsigned(val, graph.alignment) != 0) {
                     throw new RefuseException("RV32_ALIGNMENT");
@@ -70,9 +95,177 @@ public final class FiniteSetEvaluator {
             }
             List<Long> sorted = new ArrayList<>(rootSet.values());
             sorted.sort(Long::compareUnsigned);
-            return new EvaluationResult(EvaluationStatus.FINITE_UNDER_MODEL, sorted, null, session.visits);
+            return new EvaluationResult(EvaluationStatus.FINITE_UNDER_MODEL, sorted, null, totalVisits);
         } catch (RefuseException e) {
-            return new EvaluationResult(EvaluationStatus.REFUSED, List.of(), e.getReason(), session.visits);
+            return new EvaluationResult(EvaluationStatus.REFUSED, List.of(), e.getReason(), totalVisits);
+        }
+    }
+
+    private record FallbackOutcome(EvalSet evalSet, int totalVisits) {}
+
+    private FallbackOutcome evalWithBlockFallback(
+            UnifiedGraph graph,
+            RodataMemory mem,
+            int nodeId,
+            RefuseException origErr,
+            Set<Integer> active,
+            int totalVisits) {
+        if (!active.add(nodeId)) {
+            throw origErr;
+        }
+        try {
+            Node node = graph.node(nodeId);
+            String op = node.opcode;
+            if (node.constant != null || op == null) {
+                throw origErr;
+            }
+            return switch (op) {
+                case "COPY", "CAST", "INT_ZEXT" -> {
+                    if (node.inputs.isEmpty()) {
+                        throw origErr;
+                    }
+                    FallbackOutcome inner = evalWithBlockFallback(
+                            graph, mem, node.inputs.get(0), origErr, active, totalVisits);
+                    long mask = widthMask(node.size * 8);
+                    Set<Long> masked = new HashSet<>();
+                    for (long v : inner.evalSet().values()) {
+                        masked.add(v & mask);
+                    }
+                    yield new FallbackOutcome(new EvalSet(Set.copyOf(masked), inner.evalSet().fromTable()), inner.totalVisits());
+                }
+                case "MULTIEQUAL" -> {
+                    if (node.inputs.isEmpty()) {
+                        throw new RefuseException("EMPTY_NO_REACHABILITY_PROOF");
+                    }
+                    Set<Long> combined = new HashSet<>();
+                    boolean anyFromTable = false;
+                    int visitsAcc = totalVisits;
+                    for (int branchId : node.inputs) {
+                        Session branchSession = new Session(graph, mem);
+                        try {
+                            EvalSet exactBranch = branchSession.visit(branchId, 0);
+                            visitsAcc += branchSession.visits;
+                            anyFromTable = anyFromTable || exactBranch.fromTable();
+                            int limit = anyFromTable ? kTable : kPhi;
+                            for (long v : exactBranch.values()) {
+                                Session.addBounded(combined, v, limit);
+                            }
+                        } catch (RefuseException branchErr) {
+                            visitsAcc += branchSession.visits;
+                            if (!FALLBACK_REASONS.contains(branchErr.getReason())) {
+                                throw branchErr;
+                            }
+                            FallbackOutcome fbBranch = evalWithBlockFallback(
+                                    graph, mem, branchId, branchErr, active, visitsAcc);
+                            visitsAcc = fbBranch.totalVisits();
+                            anyFromTable = anyFromTable || fbBranch.evalSet().fromTable();
+                            int limit = anyFromTable ? kTable : kPhi;
+                            for (long v : fbBranch.evalSet().values()) {
+                                Session.addBounded(combined, v, limit);
+                            }
+                        }
+                    }
+                    int finalLimit = anyFromTable ? kTable : kPhi;
+                    if (combined.size() > finalLimit) {
+                        throw new RefuseException("SET_LIMIT");
+                    }
+                    yield new FallbackOutcome(new EvalSet(Set.copyOf(combined), anyFromTable), visitsAcc);
+                }
+                case "LOAD" -> {
+                    Set<Long> scanned = scanGuardedTable(graph, mem, node);
+                    yield new FallbackOutcome(new EvalSet(Set.copyOf(scanned), true), totalVisits);
+                }
+                default -> throw origErr;
+            };
+        } finally {
+            active.remove(nodeId);
+        }
+    }
+
+    private Set<Long> scanGuardedTable(UnifiedGraph graph, RodataMemory mem, Node loadNode) {
+        if (loadNode.size != 1 && loadNode.size != 2 && loadNode.size != 4) {
+            throw new RefuseException("UNSUPPORTED_LOAD_SIZE");
+        }
+        if (loadNode.inputs.isEmpty()) {
+            throw new RefuseException("UNSAFE_MEMORY_LOAD");
+        }
+        int ptrNodeId = loadNode.inputs.size() > 1 ? loadNode.inputs.get(1) : loadNode.inputs.get(0);
+        List<TablePointerInfo> pointerInfos = TablePointerExtractor.extract(
+                graph,
+                ptrNodeId,
+                loadNode.size,
+                mem,
+                kPhi,
+                id -> evalSingleConst(graph, mem, id));
+
+        int maxEntries = Math.min(graph.localGuard.upperBound(), kTable);
+        long mask = widthMask(loadNode.size * 8);
+        OracleContext oracle = graph.oracleContext;
+        Set<Long> validTargets = new HashSet<>();
+
+        for (TablePointerInfo info : pointerInfos) {
+            long startAddr = info.effectiveBase();
+            Long rodataStop = findNextRodataStop(oracle, startAddr);
+            for (int i = 0; i < maxEntries; i++) {
+                long entryAddr = (startAddr + (long) i * info.stride()) & 0xFFFFFFFFL;
+                long entryEnd = entryAddr + loadNode.size;
+                if (rodataStop != null && Long.compareUnsigned(entryEnd, rodataStop) > 0) {
+                    break;
+                }
+                long rawVal = mem.readEntry(entryAddr, loadNode.size);
+                long target = rawVal & mask;
+                validateTableTarget(graph, oracle, target);
+                Session.addBounded(validTargets, target, kTable);
+            }
+        }
+        if (validTargets.isEmpty()) {
+            throw new RefuseException("EMPTY_OR_DEGENERATE_TABLE");
+        }
+        return validTargets;
+    }
+
+    private static Long findNextRodataStop(OracleContext oracle, long startAddr) {
+        if (oracle == null || oracle.rodataStakes().isEmpty()) {
+            return null;
+        }
+        Long minStop = null;
+        for (long stake : oracle.rodataStakes()) {
+            if (Long.compareUnsigned(stake, startAddr) > 0
+                    && (minStop == null || Long.compareUnsigned(stake, minStop) < 0)) {
+                minStop = stake;
+            }
+        }
+        return minStop;
+    }
+
+    private static void validateTableTarget(UnifiedGraph graph, OracleContext oracle, long target) {
+        if (Long.remainderUnsigned(target, graph.alignment) != 0) {
+            throw new RefuseException("INVALID_TABLE_TARGET");
+        }
+        if (oracle != null && !oracle.validTextRanges().isEmpty()
+                && !DualStakingIndex.isInRanges(target, oracle.validTextRanges())) {
+            throw new RefuseException("INVALID_TABLE_TARGET");
+        }
+        if (oracle != null) {
+            long prev = oracle.prevFuncEntry();
+            long next = oracle.nextFuncEntry();
+            if (Long.compareUnsigned(prev, next) < 0
+                    && (Long.compareUnsigned(target, prev) < 0 || Long.compareUnsigned(target, next) >= 0)) {
+                throw new RefuseException("CROSS_FUNCTION_TARGET");
+            }
+        }
+    }
+
+    private OptionalLong evalSingleConst(UnifiedGraph graph, RodataMemory mem, int nodeId) {
+        Session constSession = new Session(graph, mem);
+        try {
+            EvalSet res = constSession.visit(nodeId, 0);
+            if (res.values().size() == 1) {
+                return OptionalLong.of(res.values().iterator().next());
+            }
+            return OptionalLong.empty();
+        } catch (RefuseException e) {
+            return OptionalLong.empty();
         }
     }
 

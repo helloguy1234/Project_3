@@ -134,6 +134,17 @@ public final class InMemoryRodata implements RodataMemory {
     }
 
     @Override
+    public boolean isRodataAddr(long addr) {
+        if (isWritable(addr, 1)) {
+            return false;
+        }
+        if (findRodataOffset(addr, 1) != null) {
+            return true;
+        }
+        return findWordEntry(addr, 1) != null;
+    }
+
+    @Override
     public long readEntry(long addr, int size) {
         if (size != 1 && size != 2 && size != 4) {
             throw new RefuseException("UNSUPPORTED_LOAD_SIZE");
@@ -141,20 +152,45 @@ public final class InMemoryRodata implements RodataMemory {
         if (Long.remainderUnsigned(addr, size) != 0) {
             throw new RefuseException("RV32_ALIGNMENT");
         }
+        if (isWritable(addr, size)) {
+            throw new RefuseException("UNSAFE_MEMORY_LOAD");
+        }
+        BlockMatch match = findRodataOffset(addr, size);
+        if (match != null) {
+            return readLittleEndian(match.block.data, match.offset, size);
+        }
+        Long wordVal = findWordEntry(addr, size);
+        if (wordVal != null) {
+            return wordVal;
+        }
+        throw new RefuseException("UNSAFE_MEMORY_LOAD");
+    }
+
+    private record BlockMatch(RodataBlock block, int offset) {}
+
+    private boolean isWritable(long addr, int size) {
         for (AddrRange rw : writableRanges) {
             if (rw.overlaps(addr, size)) {
-                throw new RefuseException("UNSAFE_MEMORY_LOAD");
+                return true;
             }
         }
+        return false;
+    }
+
+    private BlockMatch findRodataOffset(long addr, int size) {
         for (RodataBlock block : rodataBlocks) {
             if (block.data.length < size || Long.compareUnsigned(addr, block.start) < 0) {
                 continue;
             }
             long offset = addr - block.start;
             if (Long.compareUnsigned(offset, (long) block.data.length - size) <= 0) {
-                return readLittleEndian(block.data, (int) offset, size);
+                return new BlockMatch(block, (int) offset);
             }
         }
+        return null;
+    }
+
+    private Long findWordEntry(long addr, int size) {
         long alignedBase = addr & ~3L;
         Long word = words.get(alignedBase);
         if (word != null) {
@@ -169,7 +205,7 @@ public final class InMemoryRodata implements RodataMemory {
                 return exact & mask;
             }
         }
-        throw new RefuseException("UNSAFE_MEMORY_LOAD");
+        return null;
     }
 
     private static long readLittleEndian(byte[] data, int off, int size) {
