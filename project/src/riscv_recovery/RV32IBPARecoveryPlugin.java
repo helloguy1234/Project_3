@@ -136,19 +136,32 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         private final Memory mem = currentProgram.getMemory();
 
         @Override
-        public long readWord(long addr, int alignment) {
-            if (Long.remainderUnsigned(addr, alignment) != 0) {
+        public long readEntry(long addr, int size) {
+            if (size != 1 && size != 2 && size != 4) {
+                throw new RefuseException("UNSUPPORTED_LOAD_SIZE");
+            }
+            if (Long.remainderUnsigned(addr, size) != 0) {
                 throw new RefuseException("RV32_ALIGNMENT");
             }
-            Address ghidraAddr = toAddr(addr);
-            MemoryBlock block = mem.getBlock(ghidraAddr);
-            if (block == null || !block.isRead() || block.isWrite()) {
-                throw new RefuseException("UNSAFE_MEMORY_LOAD");
+            for (int i = 0; i < size; i++) {
+                long byteAddr = addr + i;
+                if (Long.compareUnsigned(byteAddr, addr) < 0) {
+                    throw new RefuseException("UNSAFE_MEMORY_LOAD");
+                }
+                MemoryBlock block = mem.getBlock(toAddr(byteAddr));
+                if (block == null || !block.isRead() || block.isWrite() || !block.isInitialized()) {
+                    throw new RefuseException("UNSAFE_MEMORY_LOAD");
+                }
             }
+            Address ghidraAddr = toAddr(addr);
             try {
-                // RV32I is little-endian: read 32-bit word with little-endian ordering
-                int word = mem.getInt(ghidraAddr, false);
-                return Integer.toUnsignedLong(word);
+                // RV32I is little-endian: read 1/2/4-byte unsigned entry with little-endian ordering
+                return switch (size) {
+                    case 1 -> Byte.toUnsignedLong(mem.getByte(ghidraAddr));
+                    case 2 -> Short.toUnsignedLong(mem.getShort(ghidraAddr, false));
+                    case 4 -> Integer.toUnsignedLong(mem.getInt(ghidraAddr, false));
+                    default -> throw new RefuseException("UNSUPPORTED_LOAD_SIZE");
+                };
             } catch (MemoryAccessException e) {
                 throw new RefuseException("UNSAFE_MEMORY_LOAD");
             }

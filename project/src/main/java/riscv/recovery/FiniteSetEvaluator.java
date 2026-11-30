@@ -28,22 +28,32 @@ public final class FiniteSetEvaluator {
             "SUBPIECE", "LOAD");
 
     public static final int DEFAULT_K = 8;
+    public static final int DEFAULT_K_PHI = DEFAULT_K;
+    public static final int DEFAULT_K_TABLE = 256;
     public static final int DEFAULT_BUDGET = 200;
     public static final int DEFAULT_MAX_DEPTH = 100;
 
-    private final int k;
+    private record EvalSet(Set<Long> values, boolean fromTable) {}
+
+    private final int kPhi;
+    private final int kTable;
     private final int budget;
     private final int maxDepth;
 
     public FiniteSetEvaluator() {
-        this(DEFAULT_K, DEFAULT_BUDGET, DEFAULT_MAX_DEPTH);
+        this(DEFAULT_K_PHI, DEFAULT_K_TABLE, DEFAULT_BUDGET, DEFAULT_MAX_DEPTH);
     }
 
     public FiniteSetEvaluator(int k, int budget, int maxDepth) {
-        if (k < 1 || budget < 1 || maxDepth < 1) {
-            throw new IllegalArgumentException("k, budget, and maxDepth must be positive");
+        this(k, DEFAULT_K_TABLE, budget, maxDepth);
+    }
+
+    public FiniteSetEvaluator(int kPhi, int kTable, int budget, int maxDepth) {
+        if (kPhi < 1 || kTable < 1 || budget < 1 || maxDepth < 1) {
+            throw new IllegalArgumentException("kPhi, kTable, budget, and maxDepth must be positive");
         }
-        this.k = k;
+        this.kPhi = kPhi;
+        this.kTable = kTable;
         this.budget = budget;
         this.maxDepth = maxDepth;
     }
@@ -52,13 +62,13 @@ public final class FiniteSetEvaluator {
         RodataMemory mem = memory != null ? memory : InMemoryRodata.empty();
         Session session = new Session(graph, mem);
         try {
-            Set<Long> raw = session.visit(graph.root, 0);
-            for (long val : raw) {
+            EvalSet rootSet = session.visit(graph.root, 0);
+            for (long val : rootSet.values()) {
                 if (Long.remainderUnsigned(val, graph.alignment) != 0) {
                     throw new RefuseException("RV32_ALIGNMENT");
                 }
             }
-            List<Long> sorted = new ArrayList<>(raw);
+            List<Long> sorted = new ArrayList<>(rootSet.values());
             sorted.sort(Long::compareUnsigned);
             return new EvaluationResult(EvaluationStatus.FINITE_UNDER_MODEL, sorted, null, session.visits);
         } catch (RefuseException e) {
@@ -111,7 +121,7 @@ public final class FiniteSetEvaluator {
         private final UnifiedGraph graph;
         private final RodataMemory memory;
         private final Set<Integer> active = new HashSet<>();
-        private final Map<Integer, Set<Long>> cache = new HashMap<>();
+        private final Map<Integer, EvalSet> cache = new HashMap<>();
         private int visits = 0;
 
         Session(UnifiedGraph graph, RodataMemory memory) {
@@ -119,11 +129,11 @@ public final class FiniteSetEvaluator {
             this.memory = memory;
         }
 
-        Set<Long> visit(int nodeId, int depth) {
+        EvalSet visit(int nodeId, int depth) {
             if (active.contains(nodeId)) {
                 throw new RefuseException("CYCLE");
             }
-            Set<Long> cached = cache.get(nodeId);
+            EvalSet cached = cache.get(nodeId);
             if (cached != null) {
                 return cached;
             }
@@ -137,6 +147,8 @@ public final class FiniteSetEvaluator {
             long mask = widthMask(width);
 
             Set<Long> values = new HashSet<>();
+            boolean fromTable = false;
+            int limit = kPhi;
             if (node.constant != null) {
                 values.add(node.constant & mask);
             } else {
@@ -148,7 +160,7 @@ public final class FiniteSetEvaluator {
                         throw new RefuseException("UNSUPPORTED_" + op);
                     }
                     active.add(nodeId);
-                    List<Set<Long>> args = new ArrayList<>();
+                    List<EvalSet> args = new ArrayList<>();
                     try {
                         for (int inputId : node.inputs) {
                             args.add(visit(inputId, depth + 1));
@@ -158,42 +170,62 @@ public final class FiniteSetEvaluator {
                     }
 
                     switch (op) {
-                        case "COPY", "CAST", "INT_ZEXT" -> values.addAll(args.get(0));
+                        case "COPY", "CAST", "INT_ZEXT" -> {
+                            EvalSet inSet = args.get(0);
+                            fromTable = inSet.fromTable();
+                            limit = fromTable ? kTable : kPhi;
+                            values.addAll(inSet.values());
+                        }
                         case "INT_SEXT" -> {
+                            EvalSet inSet = args.get(0);
+                            fromTable = inSet.fromTable();
+                            limit = fromTable ? kTable : kPhi;
                             int inBits = graph.node(node.inputs.get(0)).size * 8;
-                            for (long v : args.get(0)) {
+                            for (long v : inSet.values()) {
                                 values.add(signExtend(v, inBits) & mask);
                             }
                         }
                         case "MULTIEQUAL" -> {
-                            for (Set<Long> branch : args) {
-                                values.addAll(branch);
+                            fromTable = anyFromTable(args);
+                            limit = fromTable ? kTable : kPhi;
+                            for (EvalSet branch : args) {
+                                for (long v : branch.values()) {
+                                    addBounded(values, v, limit);
+                                }
                             }
                         }
                         case "LOAD" -> {
+                            fromTable = true;
+                            limit = kTable;
                             int ptrIdx = args.size() > 1 ? 1 : 0;
-                            for (long ptrAddr : args.get(ptrIdx)) {
-                                addBounded(values, memory.readWord(ptrAddr, graph.alignment) & mask);
+                            for (long ptrAddr : args.get(ptrIdx).values()) {
+                                addBounded(values, memory.readEntry(ptrAddr, node.size) & mask, limit);
                             }
                         }
                         case "PTRADD" -> {
-                            Set<Long> setA = args.get(0);
-                            Set<Long> setB = args.get(1);
-                            Set<Long> setC = args.size() > 2 ? args.get(2) : Set.of(1L);
+                            fromTable = anyFromTable(args);
+                            limit = fromTable ? kTable : kPhi;
+                            guardCartesianSize(args, limit);
+                            Set<Long> setA = args.get(0).values();
+                            Set<Long> setB = args.get(1).values();
+                            Set<Long> setC = args.size() > 2 ? args.get(2).values() : Set.of(1L);
                             for (long a : setA) {
                                 for (long b : setB) {
                                     for (long c : setC) {
-                                        addBounded(values, (a + b * c) & mask);
+                                        addBounded(values, (a + b * c) & mask, limit);
                                     }
                                 }
                             }
                         }
                         default -> {
-                            Set<Long> setA = args.get(0);
-                            Set<Long> setB = args.get(1);
+                            fromTable = anyFromTable(args);
+                            limit = fromTable ? kTable : kPhi;
+                            guardCartesianSize(args, limit);
+                            Set<Long> setA = args.get(0).values();
+                            Set<Long> setB = args.get(1).values();
                             for (long a : setA) {
                                 for (long b : setB) {
-                                    addBounded(values, evalBinary(op, a, b, width) & mask);
+                                    addBounded(values, evalBinary(op, a, b, width) & mask, limit);
                                 }
                             }
                         }
@@ -208,11 +240,12 @@ public final class FiniteSetEvaluator {
             if (masked.isEmpty()) {
                 throw new RefuseException("EMPTY_NO_REACHABILITY_PROOF");
             }
-            if (masked.size() > k) {
+            if (masked.size() > limit) {
                 throw new RefuseException("SET_LIMIT");
             }
-            cache.put(nodeId, masked);
-            return masked;
+            EvalSet result = new EvalSet(Set.copyOf(masked), fromTable);
+            cache.put(nodeId, result);
+            return result;
         }
 
         private long evalRamInput(String storage, long mask) {
@@ -227,12 +260,44 @@ public final class FiniteSetEvaluator {
             long addr = addrToken.startsWith("0x") || addrToken.startsWith("0X")
                     ? Long.parseUnsignedLong(addrToken.substring(2), 16)
                     : Long.parseUnsignedLong(addrToken);
-            return memory.readWord(addr, graph.alignment) & mask;
+            int ramSize;
+            try {
+                ramSize = Integer.parseInt(m.group(2));
+            } catch (NumberFormatException e) {
+                throw new RefuseException("UNSUPPORTED_LOAD_SIZE");
+            }
+            return memory.readEntry(addr, ramSize) & mask;
         }
 
-        private void addBounded(Set<Long> values, long value) {
+        private static boolean anyFromTable(List<EvalSet> args) {
+            for (EvalSet arg : args) {
+                if (arg.fromTable()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static void guardCartesianSize(List<EvalSet> args, int limit) {
+            long est = 1L;
+            for (EvalSet arg : args) {
+                long sz = arg.values().size();
+                if (sz == 0L) {
+                    return;
+                }
+                if (est > (long) limit / sz) {
+                    throw new RefuseException("SET_LIMIT");
+                }
+                est *= sz;
+            }
+            if (est > limit) {
+                throw new RefuseException("SET_LIMIT");
+            }
+        }
+
+        private static void addBounded(Set<Long> values, long value, int limit) {
             values.add(value);
-            if (values.size() > k) {
+            if (values.size() > limit) {
                 throw new RefuseException("SET_LIMIT");
             }
         }

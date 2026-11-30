@@ -6,6 +6,16 @@ package riscv.recovery;
 public interface RodataMemory {
 
     /**
+     * Reads an unsigned little-endian entry of {@code size} bytes (1, 2, or 4) from read-only memory.
+     *
+     * @param addr target address to read
+     * @param size entry width in bytes (must be 1, 2, or 4)
+     * @return unsigned entry value
+     * @throws RefuseException with {@code UNSUPPORTED_LOAD_SIZE}, {@code RV32_ALIGNMENT}, or {@code UNSAFE_MEMORY_LOAD}
+     */
+    long readEntry(long addr, int size);
+
+    /**
      * Reads a 32-bit unsigned little-endian word from read-only memory.
      *
      * @param addr target address to read
@@ -13,5 +23,10 @@ public interface RodataMemory {
      * @return unsigned 32-bit word value
      * @throws RefuseException with {@code RV32_ALIGNMENT} or {@code UNSAFE_MEMORY_LOAD} on violation
      */
-    long readWord(long addr, int alignment);
+    default long readWord(long addr, int alignment) {
+        if (Long.remainderUnsigned(addr, alignment) != 0) {
+            throw new RefuseException("RV32_ALIGNMENT");
+        }
+        return readEntry(addr, 4);
+    }
 }

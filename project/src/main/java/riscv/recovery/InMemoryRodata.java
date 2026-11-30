@@ -16,8 +16,16 @@ public final class InMemoryRodata implements RodataMemory {
     private record RodataBlock(long start, byte[] data) {}
 
     private record AddrRange(long start, long end) {
-        boolean contains(long addr) {
-            return Long.compareUnsigned(addr, start) >= 0 && Long.compareUnsigned(addr, end) < 0;
+        boolean overlaps(long addr, int size) {
+            if (Long.compareUnsigned(start, end) >= 0) {
+                return false;
+            }
+            if (Long.compareUnsigned(addr, end) >= 0) {
+                return false;
+            }
+            long readEnd = addr + size;
+            return Long.compareUnsigned(readEnd, addr) < 0
+                    || Long.compareUnsigned(readEnd, start) > 0;
         }
     }
 
@@ -44,34 +52,135 @@ public final class InMemoryRodata implements RodataMemory {
         return new Builder();
     }
 
+    /**
+     * Parses an ELF32 little-endian image into read-only blocks and writable ranges.
+     */
+    public static InMemoryRodata fromElfBytes(byte[] elfData) {
+        if (elfData == null || elfData.length < 52
+                || elfData[0] != 0x7F || elfData[1] != 'E' || elfData[2] != 'L' || elfData[3] != 'F'
+                || elfData[4] != 1 || elfData[5] != 1) {
+            return EMPTY;
+        }
+        ByteBuffer buf = ByteBuffer.wrap(elfData).order(ByteOrder.LITTLE_ENDIAN);
+        long phoff = Integer.toUnsignedLong(buf.getInt(28));
+        long shoff = Integer.toUnsignedLong(buf.getInt(32));
+        int phentsize = Short.toUnsignedInt(buf.getShort(42));
+        int phnum = Short.toUnsignedInt(buf.getShort(44));
+        int shentsize = Short.toUnsignedInt(buf.getShort(46));
+        int shnum = Short.toUnsignedInt(buf.getShort(48));
+
+        boolean hasSectionHeaders = shoff > 0 && shnum > 0 && shentsize >= 40
+                && shoff + (long) shnum * shentsize <= elfData.length;
+
+        Builder builder = builder();
+        if (phoff > 0 && phnum > 0 && phentsize >= 32) {
+            for (int idx = 0; idx < phnum; idx++) {
+                long p = phoff + (long) idx * phentsize;
+                if (p + 32 > elfData.length) {
+                    break;
+                }
+                int off = (int) p;
+                long ptype = Integer.toUnsignedLong(buf.getInt(off));
+                if (ptype != 1L) { // PT_LOAD
+                    continue;
+                }
+                long poffset = Integer.toUnsignedLong(buf.getInt(off + 4));
+                long pvaddr = Integer.toUnsignedLong(buf.getInt(off + 8));
+                long pfilesz = Integer.toUnsignedLong(buf.getInt(off + 16));
+                long pmemsz = Integer.toUnsignedLong(buf.getInt(off + 20));
+                long pflags = Integer.toUnsignedLong(buf.getInt(off + 24));
+                if ((pflags & 2L) != 0) { // PF_W
+                    long span = Math.max(pfilesz, pmemsz);
+                    if (span > 0) {
+                        builder.writableRange(pvaddr, pvaddr + span);
+                    }
+                } else if (!hasSectionHeaders && (pflags & 1L) == 0 && (pflags & 4L) != 0) {
+                    addSliceIfPresent(builder, elfData, pvaddr, poffset, pfilesz);
+                }
+            }
+        }
+
+        if (hasSectionHeaders) {
+            for (int idx = 0; idx < shnum; idx++) {
+                int off = (int) (shoff + (long) idx * shentsize);
+                long shType = Integer.toUnsignedLong(buf.getInt(off + 4));
+                long shFlags = Integer.toUnsignedLong(buf.getInt(off + 8));
+                long shAddr = Integer.toUnsignedLong(buf.getInt(off + 12));
+                long shOffset = Integer.toUnsignedLong(buf.getInt(off + 16));
+                long shSize = Integer.toUnsignedLong(buf.getInt(off + 20));
+                if ((shFlags & 2L) == 0 || shSize == 0) { // SHF_ALLOC
+                    continue;
+                }
+                if ((shFlags & 1L) != 0) { // SHF_WRITE
+                    builder.writableRange(shAddr, shAddr + shSize);
+                } else if ((shFlags & 4L) == 0 && shType != 8L) { // ~SHF_EXECINSTR & != SHT_NOBITS
+                    addSliceIfPresent(builder, elfData, shAddr, shOffset, shSize);
+                }
+            }
+        }
+        return builder.build();
+    }
+
+    private static void addSliceIfPresent(
+            Builder builder, byte[] elfData, long vaddr, long fileOffset, long size) {
+        if (size <= 0 || fileOffset >= elfData.length) {
+            return;
+        }
+        int copyLen = (int) Math.min(size, (long) elfData.length - fileOffset);
+        if (copyLen > 0) {
+            int start = (int) fileOffset;
+            builder.rodataBlock(vaddr, Arrays.copyOfRange(elfData, start, start + copyLen));
+        }
+    }
+
     @Override
-    public long readWord(long addr, int alignment) {
-        if (Long.remainderUnsigned(addr, alignment) != 0) {
+    public long readEntry(long addr, int size) {
+        if (size != 1 && size != 2 && size != 4) {
+            throw new RefuseException("UNSUPPORTED_LOAD_SIZE");
+        }
+        if (Long.remainderUnsigned(addr, size) != 0) {
             throw new RefuseException("RV32_ALIGNMENT");
         }
         for (AddrRange rw : writableRanges) {
-            if (rw.contains(addr)) {
+            if (rw.overlaps(addr, size)) {
                 throw new RefuseException("UNSAFE_MEMORY_LOAD");
             }
         }
-        Long word = words.get(addr);
-        if (word != null) {
-            return word & 0xFFFFFFFFL;
-        }
         for (RodataBlock block : rodataBlocks) {
-            if (block.data.length < 4) {
+            if (block.data.length < size || Long.compareUnsigned(addr, block.start) < 0) {
                 continue;
             }
             long offset = addr - block.start;
-            if (Long.compareUnsigned(addr, block.start) >= 0
-                    && offset <= (long) block.data.length - 4L) {
-                int raw = ByteBuffer.wrap(block.data, (int) offset, 4)
-                        .order(ByteOrder.LITTLE_ENDIAN)
-                        .getInt();
-                return Integer.toUnsignedLong(raw);
+            if (Long.compareUnsigned(offset, (long) block.data.length - size) <= 0) {
+                return readLittleEndian(block.data, (int) offset, size);
+            }
+        }
+        long alignedBase = addr & ~3L;
+        Long word = words.get(alignedBase);
+        if (word != null) {
+            int shiftBits = (int) ((addr - alignedBase) * 8L);
+            long mask = (size == 4) ? 0xFFFFFFFFL : ((1L << (size * 8)) - 1L);
+            return (word >>> shiftBits) & mask;
+        }
+        if (alignedBase != addr) {
+            Long exact = words.get(addr);
+            if (exact != null) {
+                long mask = (size == 4) ? 0xFFFFFFFFL : ((1L << (size * 8)) - 1L);
+                return exact & mask;
             }
         }
         throw new RefuseException("UNSAFE_MEMORY_LOAD");
+    }
+
+    private static long readLittleEndian(byte[] data, int off, int size) {
+        return switch (size) {
+            case 1 -> Byte.toUnsignedLong(data[off]);
+            case 2 -> Short.toUnsignedLong(
+                    ByteBuffer.wrap(data, off, 2).order(ByteOrder.LITTLE_ENDIAN).getShort());
+            case 4 -> Integer.toUnsignedLong(
+                    ByteBuffer.wrap(data, off, 4).order(ByteOrder.LITTLE_ENDIAN).getInt());
+            default -> throw new RefuseException("UNSUPPORTED_LOAD_SIZE");
+        };
     }
 
     public static final class Builder {
