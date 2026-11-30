@@ -38,17 +38,16 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã hoàn thành **Ticket `#2` (`[T01]`)** và **Ticket `#8` (`[T06]`)**: tách sạch `finite_set.py` khỏi `benchmark/`, dựng cổng đánh giá thuần Java `riscv.recovery` (`UnifiedGraph`, `FiniteSetEvaluator`, `SUBPIECE`, `RecoveryOptions`, `RiscvInstructionFilter`, `JumpTableDeferral`, `RecoveryReport`), bổ sung quét giải mã bù `.text` cho `Orphan Site`, dựng khung hàm, bỏ qua bảng Ghidra đã sạch và hỗ trợ `--mode=infra-only|full` + `--json-out` trên [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java). Chưa triển khai `T02..T05`, `T07..T09`, chưa sửa `DoAn_Report/`.
+Đã hoàn thành **Ticket `#2` (`[T01]`)**, **Ticket `#8` (`[T06]`)** và **Ticket `#9` (`[T07]`)**: tách sạch `finite_set.py` khỏi `benchmark/`, dựng cổng đánh giá thuần Java `riscv.recovery` (`UnifiedGraph`, `FiniteSetEvaluator`, `SUBPIECE`, `RecoveryOptions`, `RiscvInstructionFilter`, `JumpTableDeferral`, `RecoveryReport`), giải mã bù `.text` + dựng khung hàm mồ côi + `--mode=infra-only|full`, và hoàn thiện cầu nối Ghidra ở `T07` (`DualStakingIndex`, `PabFoldScanner`, `GhidraDualStakingCollector`, `LocalGuardDetector`, `HighPcodeGraphBuilder`, `RawPcodeGraphBuilder`) gắn vào Pass D của [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java). Chưa triển khai `T02..T05`, `T08..T09`, chưa sửa `DoAn_Report/`.
 
 ## Current working point
 
-Sau khi đóng `#2` (`[T01]`) và `#8` (`[T06]`), biên không bị chặn sẵn sàng cho bước tiếp theo gồm **2 ticket độc lập**:
-- **`[T02]` (`#4`):** Đọc vùng chỉ đọc `.rodata` `1/2/4` byte (có dấu & không dấu), tách hai tầng căn chỉnh và hai ngưỡng `k_phi` / `k_table`.
-- **`[T07]` (`#9`):** Cầu nối trích xuất **High P-code SSA** / **Raw P-code**, **Local Guard** và cặp cọc **Dual Staking** từ Ghidra sang **Unified Def-Use Graph** (vừa mở khóa khi cả `#2` lẫn `#8` xong).
+Sau khi đóng `#2` (`[T01]`), `#8` (`[T06]`) và `#9` (`[T07]`), biên không bị chặn sẵn sàng cho bước tiếp theo là:
+- **`[T02]` (`#4`):** Đọc vùng chỉ đọc `.rodata` `1/2/4` byte (có dấu & không dấu), tách hai tầng căn chỉnh và hai ngưỡng `k_phi` / `k_table` (mở khóa chuỗi `T03` -> `T04` -> `T05` -> `T08` -> `T09`).
 
 ## Exact next actions
 
-1. Triển khai **`#4` (`[T02]`)** và/hoặc **`#9` (`[T07]`)** theo chu trình Red-Green TDD tại 3 mặt cắt kiểm thử.
+1. Triển khai **`#4` (`[T02]`)** theo chu trình Red-Green TDD tại mặt cắt Python (`finite_set.py`) và Java (`RodataMemory` / `FiniteSetEvaluator`).
 2. Tiếp tục chuỗi thuật toán `#5` (`T03`) -> `#6` (`T04`) -> `#7` (`T05`), sau đó ghép hoàn chỉnh ở `#10` (`T08`) và đo kiểm ở `#11` (`T09`, M4).
 
 ## Files currently involved
@@ -62,7 +61,7 @@ Sau khi đóng `#2` (`[T01]`) và `#8` (`[T06]`), biên không bị chặn sẵn
 
 ## Open questions / Blockers
 
-- Không còn blocker nào; `#4` (`T02`) và `#9` (`T07`) đều đã thông đường chạy ngay.
+- Không còn blocker nào; `#4` (`T02`) đã thông đường chạy ngay.
 
 ## Do not redo
 

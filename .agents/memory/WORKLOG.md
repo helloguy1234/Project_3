@@ -1152,3 +1152,29 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Triển khai **`#4` (`[T02]`)** và/hoặc **`#9` (`[T07]`)** theo chu trình Red-Green TDD.
+
+
+
+## 2026-11-30 — T-20261128-01 — Hoàn tất Ticket #9 (`[T07]`): Cầu nối High/Raw P-code, Local Guard và Dual Staking
+
+Status at end: IN_PROGRESS (`#9` `[T07]` DONE & closed; unblocked frontier `#4` `[T02]`)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Thực thi qua `/swarm` (`t07-author`, `t07-verifier`, `monitor`) theo Red-Green TDD (`/mp-implement`) và bình duyệt hai trục (`Standards` + `Spec`), cherry-pick về `main` (`9ba835d` từ `50839bf`):
+  - **Dual Staking (`DualStakingIndex`, `PabFoldScanner`, `GhidraDualStakingCollector`):** Thu thập một lượt sau Pass C (không dùng `func.getBody()`) tập cọc `.text` (`F_stakes`: điểm vào hàm + đích `CALL` trực tiếp + biên block thực thi), tập cọc `.rodata` (`R_stakes`: gấp hằng `PAB Base` từ `auipc`/`lui` + `addi`/load-store, data xref, symbol còn lại và biên section), tra cứu nhị phân không dấu `Long.compareUnsigned` trả `OracleContext` với `[prevFuncEntry, nextFuncEntry)`.
+  - **Local Guard (`LocalGuardDetector`):** Quét ngược tối đa 256 byte tìm `BLTU`/`BGEU`, giải hằng đối chiếu (kể cả `x0`/`zero`), quy đổi cận trên theo vị trí đích (`default` vs `dispatch`), loại bỏ cận `<= 0` hoặc `> 65536`, và suy diễn căn chỉnh lệnh RV32C (`2`) vs RV32I (`4`).
+  - **High/Raw P-code Bridge (`HighPcodeGraphBuilder`, `RawPcodeGraphBuilder`):** Ưu tiên chuyển `HighFunction` `PcodeOpAST` sang `UnifiedGraph` (khống chế 500 nút kèm `TRUNCATED` sentinel); dự phòng bằng lát cắt ngược **Raw P-code** (xóa `unique` giữa các lệnh, `zero -> 0`, hủy thanh ghi caller-saved qua `CALL`, BFS CFG tiền nhiệm có giới hạn 128/16 block, gộp nhánh hằng khác biệt bằng `MULTIEQUAL`).
+  - **Tích hợp vào [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java):** Nối toàn bộ cầu nối vào Pass D `--mode=full` cho mọi điểm nhảy còn sót (gồm `MISSING_HIGH`/`NO_BRANCHIND_OP`/`func == null` qua `raw_pcode`), giữ tương thích ngược hoàn toàn với `RecoveryReport` và hợp đồng `T01`/`T06`.
+
+### Validation
+
+- `project\gradlew.bat -p project test buildExtension --rerun-tasks --console=plain`: `25/25` JUnit 5 tests pass qua 11 suite (`BUILD SUCCESSFUL`), `.zip` chứa `0` file `.py` và có `ghidra_scripts/RV32IBPARecoveryPlugin.java`.
+- `python -m unittest discover -s project/tests -v` (`13/13 OK`), `python -m unittest discover -s benchmark/tests` (`73/73 OK`).
+- Ghidra 12.1.4 Headless trên `main` (`T3_nested.elf --mode=full`): `DualStakingIndex` dựng `F_stakes=2, R_stakes=0, text_ranges=1`, `funcBounds=[0x10000, 0x100a8)`, phục hồi `3/3` đích (`0x10060`, `0x10080`, `0x100a0`) qua `high_pcode` và sạch cảnh báo lượt 2; trên worktree `50839bf`, `t07-author`/`t07-verifier` đã kiểm thêm `T0_table`, `T6_dual_table` (`4/4`), `C1_nested_switch` (`3/3`), `lua_switch` (`F_stakes=733, R_stakes=1069`, phát hiện guard `BLTU`/`BGEU`, 0 crash) và `picohttpparser` (`F_stakes=38, R_stakes=37`, 0 crash).
+- `python scripts/check_research_layout.py` và `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` (xem kết quả cuối lượt).
+
+### Exact next step
+
+Triển khai **`#4` (`[T02]`)** theo chu trình Red-Green TDD (đọc `.rodata` `1/2/4` byte có dấu/không dấu, tách 2 tầng căn chỉnh và tách `k_phi` / `k_table`).

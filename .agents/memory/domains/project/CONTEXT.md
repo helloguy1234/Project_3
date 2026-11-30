@@ -17,10 +17,10 @@ Chứa phần triển khai được xem là đóng góp phần mềm của đồ
 
 - **Bản chất triển khai (`T01` hoàn tất `2026-11-30`):** Cả bản mẫu Python (`src/riscv_recovery/finite_set.py`) lẫn cổng thuần Java (`src/main/java/riscv/recovery/` — `UnifiedGraph`, `LocalGuard`, `OracleContext`, `RodataMemory`, `FiniteSetEvaluator`) đều hiện thực **Finite-Set Backward Evaluator (v1)** với `K=8`, `budget=200`, `max_depth=100`, **20 opcodes** (19 opcode nền + `SUBPIECE`) và căn chỉnh động RV32C 2/4-byte (`CRIT-01`), kèm chốt chặn bộ nhớ chỉ đọc `.rodata`. Cơ chế cắt Chặng 1 kiểu block-fallback (`T03..T05`) đang chuẩn bị triển khai ở các ticket kế tiếp.
 - **Evaluator Python (`src/riscv_recovery/finite_set.py`):** Đã gỡ bỏ hoàn toàn `_discover_elf_memory()`, chỉ nhận `BlockMemory`/dict qua tham số đầu vào (0 phụ thuộc sang `benchmark/`), hỗ trợ `SUBPIECE` và chấp nhận khóa tùy chọn `local_guard` / `oracle_ctx`; đạt **13/13 unit tests** trong `tests/test_finite_set.py`.
-- **Ghidra Java Extension (`src/main/java/riscv/recovery/` + `src/riscv_recovery/RV32IBPARecoveryPlugin.java`, `T06` hoàn tất `2026-11-30`):** Bổ sung `RecoveryOptions`, `RiscvInstructionFilter`, `JumpTableDeferral`, `RecoveryReport` (`toJson()`); `RV32IBPARecoveryPlugin.java` thực thi 4 pha (chụp ảnh baseline và bỏ qua bảng Ghidra đã sạch, quét giải mã bù khối thực thi `.text` bỏ đệm `0x0000`, dựng khung hàm cho `Orphan Site`, dịch ngược lại mặc định cho `--mode=infra-only|full` và xuất JSON `--json-out`); đóng gói cả JAR lẫn `ghidra_scripts/RV32IBPARecoveryPlugin.java` (0 `.py` lọt vào `.zip`), pass **14/14 JUnit 5 tests** dưới 2 giây không cần Ghidra Headless.
+- **Ghidra Java Extension (`src/main/java/riscv/recovery/` + `src/riscv_recovery/RV32IBPARecoveryPlugin.java`, `T06` & `T07` hoàn tất `2026-11-30`):** Bổ sung `RecoveryOptions`, `RiscvInstructionFilter`, `JumpTableDeferral`, `RecoveryReport` (`toJson()`), `DualStakingIndex`, `PabFoldScanner`, `GhidraDualStakingCollector`, `LocalGuardDetector`, `HighPcodeGraphBuilder` và `RawPcodeGraphBuilder`; `RV32IBPARecoveryPlugin.java` thực thi 4 pha (chụp ảnh baseline và bỏ qua bảng Ghidra đã sạch, quét giải mã bù khối thực thi `.text` bỏ đệm `0x0000`, dựng khung hàm cho `Orphan Site`, dựng cặp cọc `Dual Staking` toàn chương trình và trích đồ thị `UnifiedGraph` ưu tiên **High P-code SSA** / dự phòng **Raw P-code** kèm **Local Guard** `BLTU`/`BGEU` ở `--mode=full`, xuất JSON `--json-out`); đóng gói cả JAR lẫn `ghidra_scripts/RV32IBPARecoveryPlugin.java` (0 `.py` lọt vào `.zip`), pass **25/25 JUnit 5 tests** không cần Ghidra Headless.
 - Khung build Ghidra Extension (`2026-11-30`): cấu hình Gradle `8.13` chuẩn Ghidra 12.1.4 bên trong `project/` (`settings.gradle`, `build.gradle`, `extension.properties`, `Module.manifest`, `gradlew.bat`, JUnit 5) kèm `includeBuild('project')` ở gốc workspace.
 - Việc chuyển đổi từ standalone `GhidraScript` sang `AbstractAnalyzer` chạy ngầm trong `AutoAnalysisManager` được xếp vào hướng phát triển tiếp theo do bài toán đồng bộ đa luồng và khóa giao tác trên `ProgramDB` (`b6b5b25`).
-- **13/13 Python unit tests** trong `tests/test_finite_set.py` và **14/14 JUnit 5 tests** trong `src/test/java/riscv/recovery/` pass hoàn toàn không cần Ghidra hay benchmark harness.
+- **13/13 Python unit tests** trong `tests/test_finite_set.py` và **25/25 JUnit 5 tests** trong `src/test/java/riscv/recovery/` pass hoàn toàn không cần Ghidra hay benchmark harness.
 
 ## Architecture / important concepts
 
@@ -53,7 +53,7 @@ API chính là `evaluate(graph, k=8, budget=200, max_depth=100, memory=None, ali
 
 - Task ID: T-20261128-01
 - Status: IN_PROGRESS
-- Authoritative task context: [../../TASK.md](../../TASK.md) (`T01` `#2` & `T06` `#8` đã hoàn tất; sẵn sàng triển khai `T02` `#4` và `T07` `#9` theo Red-Green TDD)
+- Authoritative task context: [../../TASK.md](../../TASK.md) (`T01` `#2`, `T06` `#8` & `T07` `#9` đã hoàn tất; sẵn sàng triển khai `T02` `#4` theo Red-Green TDD)
 
 ## Child scopes
 

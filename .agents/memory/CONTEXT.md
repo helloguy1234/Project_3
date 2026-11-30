@@ -52,13 +52,13 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 | Scope | Task ID | Status | Task context | Short summary |
 |---|---|---|---|---|
-| `/` | T-20261128-01 | IN_PROGRESS | [TASK.md](TASK.md) | Đang thực hiện **Hướng A (Mức A2)**: đã xong **M1**, **`#2` (`T01`)** và **`#8` (`T06`)** (giải mã bù `Orphan Site`, dựng khung hàm, bỏ qua bảng Ghidra sạch và hỗ trợ `--mode=infra-only|full` + `--json-out`); sẵn sàng sang `#4` (`T02`) và `#9` (`T07`). |
+| `/` | T-20261128-01 | IN_PROGRESS | [TASK.md](TASK.md) | Đang thực hiện **Hướng A (Mức A2)**: đã xong **M1**, **`#2` (`T01`)**, **`#8` (`T06`)** và **`#9` (`T07`)** (cầu nối High/Raw P-code, Local Guard `BLTU`/`BGEU`, cặp cọc Dual Staking vào `UnifiedGraph`); sẵn sàng sang `#4` (`T02`). |
 
 ## Directory context map
 
 | Path | Responsibility | Context file | Current durable state |
 |---|---|---|---|
-| `project/` | Thesis implementation | [domains/project/CONTEXT.md](domains/project/CONTEXT.md) | `T01` (`#2`) + `T06` (`#8`) hoàn tất: Python prototype (`finite_set.py`, 13/13 tests) + Java Extension (`riscv.recovery` 14/14 JUnit 5 tests; giải mã bù `.text`, dựng khung hàm mồ côi, bỏ qua bảng sạch và `--mode=infra-only|full`). |
+| `project/` | Thesis implementation | [domains/project/CONTEXT.md](domains/project/CONTEXT.md) | `T01` (`#2`), `T06` (`#8`) & `T07` (`#9`) hoàn tất: Python prototype (`finite_set.py`, 13/13 tests) + Java Extension (`riscv.recovery` 25/25 JUnit 5 tests; giải mã bù `.text`, Dual Staking, Local Guard `BLTU`/`BGEU`, cầu nối High/Raw P-code sang `UnifiedGraph`). |
 | `benchmark/` | Evaluation infrastructure | [domains/benchmark/CONTEXT.md](domains/benchmark/CONTEXT.md) | Manager v1.1 + đường ống `corpus_survey` (`35` legacy + `38` corpus_survey tests = `73/73`), 12 valid manifests, hoàn tất `pilot-b1` & `full-v1`. |
 | `research/` | Evidence, thesis and validation | [domains/research/CONTEXT.md](domains/research/CONTEXT.md) | Đồ án 6 chương (`DoAn.pdf` 106 trang), 3 báo cáo phản biện Viva Voce, bằng chứng khảo sát corpus `pilot-b1` & `full-v1`. |
 | `research/reports/` | Thesis LaTeX projects | [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md) | Hoàn thiện 6 chương (`DoAn.pdf` 106 trang), 2 project cô lập hoàn toàn. |
@@ -88,6 +88,6 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 ## Navigation / handoff
 
-- Highest-priority active task: `T-20261128-01` (`IN_PROGRESS` — đã đóng `#2` `T01` và `#8` `T06`, sẵn sàng triển khai `#4` `T02` và `#9` `T07`).
+- Highest-priority active task: `T-20261128-01` (`IN_PROGRESS` — đã đóng `#2` `T01`, `#8` `T06` và `#9` `T07`, sẵn sàng triển khai `#4` `T02`).
 - Authoritative TASK.md: [TASK.md](TASK.md)
 - Context scopes to read next: [DEAD_ENDS.md](DEAD_ENDS.md), [domains/project/CONTEXT.md](domains/project/CONTEXT.md), [research/notes/architecture/project-synthesis.md](../../research/notes/architecture/project-synthesis.md), [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
