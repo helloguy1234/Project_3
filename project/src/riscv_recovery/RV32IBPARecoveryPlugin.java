@@ -1,5 +1,6 @@
-// RV32I Indirect Jump Target Recovery via Finite-Set Backward Value Analysis (BPA-Lite)
+// RV32I Indirect Jump Target Recovery via Finite-Set Backward Value Analysis (v1)
 //@category RISCV_Recovery
+//@importpackage riscv.recovery
 //@keybinding
 //@menupath
 //@toolbar
@@ -22,51 +23,23 @@ import ghidra.program.model.pcode.PcodeOpAST;
 import ghidra.program.model.pcode.Varnode;
 import ghidra.program.model.symbol.RefType;
 import ghidra.program.model.symbol.SourceType;
+import riscv.recovery.EvaluationResult;
+import riscv.recovery.EvaluationStatus;
+import riscv.recovery.FiniteSetEvaluator;
+import riscv.recovery.RefuseException;
+import riscv.recovery.RodataMemory;
+import riscv.recovery.UnifiedGraph;
+import riscv.recovery.UnifiedGraph.Node;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class RV32IBPARecoveryPlugin extends GhidraScript {
-
-    public static final int K_LIMIT = 8;
-    public static final int BUDGET_LIMIT = 200;
-    public static final int DEPTH_LIMIT = 100;
-
-    public static class RefuseException extends RuntimeException {
-        public RefuseException(String reason) {
-            super(reason);
-        }
-    }
-
-    public enum EvaluationStatus {
-        FINITE_UNDER_MODEL,
-        REFUSED
-    }
-
-    public static class EvaluationResult {
-        public final EvaluationStatus status;
-        public final List<Long> targets;
-        public final String reason;
-        public final int visited;
-
-        public EvaluationResult(EvaluationStatus status, List<Long> targets, String reason, int visited) {
-            this.status = status;
-            this.targets = targets;
-            this.reason = reason;
-            this.visited = visited;
-        }
-
-        public String formatTargets() {
-            StringBuilder sb = new StringBuilder("[");
-            for (int i = 0; i < targets.size(); i++) {
-                if (i > 0) {
-                    sb.append(", ");
-                }
-                sb.append(String.format("0x%x", targets.get(i)));
-            }
-            sb.append("]");
-            return sb.toString();
-        }
-    }
 
     private static class IndirectJumpSite {
         final Address addr;
@@ -80,47 +53,17 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         }
     }
 
-    public class BPALiteSolver {
-        private int visits = 0;
-        private final Set<Varnode> active = new HashSet<>();
-        private final Map<Varnode, Set<Long>> cache = new HashMap<>();
+    private final class GhidraRodataMemory implements RodataMemory {
+        private final Memory mem = currentProgram.getMemory();
 
-        public EvaluationResult evaluate(Varnode root) {
-            visits = 0;
-            active.clear();
-            cache.clear();
-
-            try {
-                Set<Long> rawResult = visit(root, 0);
-                int minAlignment = currentProgram.getLanguage().getLanguageDescription().getInstructionAlignment();
-                int requiredAlignment = (minAlignment <= 2) ? 2 : 4;
-                for (long val : rawResult) {
-                    if ((val % requiredAlignment) != 0) {
-                        throw new RefuseException("RV32_ALIGNMENT");
-                    }
-                }
-                List<Long> sortedTargets = new ArrayList<>(rawResult);
-                Collections.sort(sortedTargets);
-                return new EvaluationResult(EvaluationStatus.FINITE_UNDER_MODEL, sortedTargets, null, visits);
-            } catch (RefuseException e) {
-                return new EvaluationResult(EvaluationStatus.REFUSED, Collections.emptyList(), e.getMessage(), visits);
-            }
-        }
-
-        private long readWord(long addr) {
-            int minAlignment = currentProgram.getLanguage().getLanguageDescription().getInstructionAlignment();
-            int requiredAlignment = (minAlignment <= 2) ? 2 : 4;
-            if ((addr % requiredAlignment) != 0) {
+        @Override
+        public long readWord(long addr, int alignment) {
+            if (Long.remainderUnsigned(addr, alignment) != 0) {
                 throw new RefuseException("RV32_ALIGNMENT");
             }
             Address ghidraAddr = toAddr(addr);
-            Memory mem = currentProgram.getMemory();
             MemoryBlock block = mem.getBlock(ghidraAddr);
-            if (block == null) {
-                throw new RefuseException("UNSAFE_MEMORY_LOAD");
-            }
-            // Immutable static block M_rodata: readable and NOT writable
-            if (!block.isRead() || block.isWrite()) {
+            if (block == null || !block.isRead() || block.isWrite()) {
                 throw new RefuseException("UNSAFE_MEMORY_LOAD");
             }
             try {
@@ -131,185 +74,45 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                 throw new RefuseException("UNSAFE_MEMORY_LOAD");
             }
         }
+    }
 
-        private Set<Long> visit(Varnode vn, int depth) {
-            if (active.contains(vn)) {
-                throw new RefuseException("CYCLE");
-            }
-            if (cache.containsKey(vn)) {
-                return cache.get(vn);
-            }
+    private UnifiedGraph buildUnifiedGraph(Varnode root, int requiredAlignment) {
+        Map<Varnode, Integer> ids = new HashMap<>();
+        List<Node> nodes = new ArrayList<>();
+        int rootId = convertVarnode(root, ids, nodes);
+        return new UnifiedGraph(requiredAlignment, rootId, nodes);
+    }
 
-            visits++;
-            if (visits > BUDGET_LIMIT || depth > DEPTH_LIMIT) {
-                throw new RefuseException("BUDGET");
-            }
-
-            int width = vn.getSize() * 8;
-            long mask = (width >= 64) ? -1L : ((1L << width) - 1L);
-
-            Set<Long> values = new HashSet<>();
-
-            if (vn.isConstant()) {
-                values.add(vn.getOffset() & mask);
-            } else if (vn.getDef() == null) {
-                Address addr = vn.getAddress();
-                if (addr != null && addr.isMemoryAddress() && currentProgram.getMemory().contains(addr)) {
-                    long val = readWord(addr.getOffset());
-                    values.add(val & mask);
-                } else {
-                    throw new RefuseException("UNSUPPORTED_INPUT");
-                }
-            } else {
-                PcodeOp def = vn.getDef();
-                int op = def.getOpcode();
-
-                switch (op) {
-                    case PcodeOp.COPY:
-                    case PcodeOp.CAST:
-                    case PcodeOp.INT_ZEXT:
-                    case PcodeOp.INT_SEXT:
-                    case PcodeOp.MULTIEQUAL:
-                    case PcodeOp.INT_ADD:
-                    case PcodeOp.INT_SUB:
-                    case PcodeOp.INT_MULT:
-                    case PcodeOp.INT_AND:
-                    case PcodeOp.INT_OR:
-                    case PcodeOp.INT_XOR:
-                    case PcodeOp.INT_LEFT:
-                    case PcodeOp.INT_RIGHT:
-                    case PcodeOp.INT_SRIGHT:
-                    case PcodeOp.INT_NOTEQUAL:
-                    case PcodeOp.INT_EQUAL:
-                    case PcodeOp.PTRADD:
-                    case PcodeOp.PTRSUB:
-                    case PcodeOp.LOAD:
-                        break;
-                    default:
-                        throw new RefuseException("UNSUPPORTED_" + def.getMnemonic());
-                }
-
-                active.add(vn);
-                List<Set<Long>> args = new ArrayList<>();
-                try {
-                    for (Varnode input : def.getInputs()) {
-                        args.add(visit(input, depth + 1));
-                    }
-                } finally {
-                    active.remove(vn);
-                }
-
-                if (op == PcodeOp.COPY || op == PcodeOp.CAST || op == PcodeOp.INT_ZEXT) {
-                    values.addAll(args.get(0));
-                } else if (op == PcodeOp.INT_SEXT) {
-                    int inBits = def.getInput(0).getSize() * 8;
-                    long inSignBit = 1L << (inBits - 1);
-                    for (long v : args.get(0)) {
-                        long signedVal = ((v & inSignBit) != 0) ? (v - (1L << inBits)) : v;
-                        values.add(signedVal & mask);
-                    }
-                } else if (op == PcodeOp.MULTIEQUAL) {
-                    for (Set<Long> branchSet : args) {
-                        values.addAll(branchSet);
-                    }
-                } else if (op == PcodeOp.LOAD) {
-                    int ptrIdx = (def.getNumInputs() > 1) ? 1 : 0;
-                    Set<Long> ptrAddrs = args.get(ptrIdx);
-                    for (long ptrAddr : ptrAddrs) {
-                        long val = readWord(ptrAddr);
-                        values.add(val & mask);
-                        if (values.size() > K_LIMIT) {
-                            throw new RefuseException("SET_LIMIT");
-                        }
-                    }
-                } else if (op == PcodeOp.PTRADD) {
-                    Set<Long> setA = args.get(0);
-                    Set<Long> setB = args.get(1);
-                    Set<Long> setC = args.size() > 2 ? args.get(2) : Collections.singleton(1L);
-                    for (long a : setA) {
-                        for (long b : setB) {
-                            for (long c : setC) {
-                                long v = a + b * c;
-                                values.add(v & mask);
-                                if (values.size() > K_LIMIT) {
-                                    throw new RefuseException("SET_LIMIT");
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Set<Long> setA = args.get(0);
-                    Set<Long> setB = args.get(1);
-                    for (long a : setA) {
-                        for (long b : setB) {
-                            long v;
-                            switch (op) {
-                                case PcodeOp.INT_ADD:
-                                case PcodeOp.PTRSUB:
-                                    v = a + b;
-                                    break;
-                                case PcodeOp.INT_SUB:
-                                    v = a - b;
-                                    break;
-                                case PcodeOp.INT_MULT:
-                                    v = a * b;
-                                    break;
-                                case PcodeOp.INT_AND:
-                                    v = a & b;
-                                    break;
-                                case PcodeOp.INT_OR:
-                                    v = a | b;
-                                    break;
-                                case PcodeOp.INT_XOR:
-                                    v = a ^ b;
-                                    break;
-                                case PcodeOp.INT_NOTEQUAL:
-                                    v = (a != b) ? 1L : 0L;
-                                    break;
-                                case PcodeOp.INT_EQUAL:
-                                    v = (a == b) ? 1L : 0L;
-                                    break;
-                                case PcodeOp.INT_LEFT:
-                                    v = (b >= width) ? 0L : (a << (int) b);
-                                    break;
-                                case PcodeOp.INT_RIGHT:
-                                    v = (b >= width) ? 0L : (a >>> (int) b);
-                                    break;
-                                case PcodeOp.INT_SRIGHT: {
-                                    long signBit = 1L << (width - 1);
-                                    long signedVal = ((a & signBit) != 0) ? (a - (1L << width)) : a;
-                                    int shift = (int) Math.min(b, (long) width);
-                                    v = signedVal >> shift;
-                                    break;
-                                }
-                                default:
-                                    throw new RefuseException("UNSUPPORTED_" + def.getMnemonic());
-                            }
-                            values.add(v & mask);
-                            if (values.size() > K_LIMIT) {
-                                throw new RefuseException("SET_LIMIT");
-                            }
-                        }
-                    }
-                }
-            }
-
-            Set<Long> maskedValues = new HashSet<>();
-            for (long val : values) {
-                maskedValues.add(val & mask);
-            }
-            values = maskedValues;
-
-            if (values.isEmpty()) {
-                throw new RefuseException("EMPTY_NO_REACHABILITY_PROOF");
-            }
-            if (values.size() > K_LIMIT) {
-                throw new RefuseException("SET_LIMIT");
-            }
-
-            cache.put(vn, values);
-            return values;
+    private int convertVarnode(Varnode vn, Map<Varnode, Integer> ids, List<Node> nodes) {
+        Integer existing = ids.get(vn);
+        if (existing != null) {
+            return existing;
         }
+        int id = ids.size();
+        ids.put(vn, id);
+
+        int size = vn.getSize();
+        if (vn.isConstant()) {
+            nodes.add(Node.constant(id, size, vn.toString(), vn.getOffset()));
+            return id;
+        }
+
+        PcodeOp def = vn.getDef();
+        if (def == null) {
+            Address addr = vn.getAddress();
+            String storage = (addr != null && addr.isMemoryAddress())
+                    ? String.format("(ram, 0x%x, %d)", addr.getOffset(), size)
+                    : (addr != null ? vn.toString() : "(unknown)");
+            nodes.add(Node.input(id, size, storage));
+            return id;
+        }
+
+        List<Integer> inputIds = new ArrayList<>(def.getNumInputs());
+        for (Varnode input : def.getInputs()) {
+            inputIds.add(convertVarnode(input, ids, nodes));
+        }
+        nodes.add(Node.op(id, size, def.getMnemonic(), vn.toString(), inputIds));
+        return id;
     }
 
     @Override
@@ -318,7 +121,11 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         println("[RV32I-BPA] Starting RV32I BPA-Lite Recovery Plugin on: " + currentProgram.getName());
         println("================================================================================");
 
-        BPALiteSolver solver = new BPALiteSolver();
+        int minAlignment = currentProgram.getLanguage().getInstructionAlignment();
+        int requiredAlignment = (minAlignment <= 2) ? 2 : 4;
+        FiniteSetEvaluator evaluator = new FiniteSetEvaluator();
+        RodataMemory rodataMemory = new GhidraRodataMemory();
+
         DecompInterface decomp = new DecompInterface();
         decomp.openProgram(currentProgram);
 
@@ -376,7 +183,8 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
 
                 for (IndirectJumpSite site : sites) {
                     println("[RV32I-BPA] Inspecting site " + site.addr + " (target varnode: " + site.targetVn + ")");
-                    EvaluationResult eval = solver.evaluate(site.targetVn);
+                    UnifiedGraph graph = buildUnifiedGraph(site.targetVn, requiredAlignment);
+                    EvaluationResult eval = evaluator.evaluate(graph, rodataMemory);
 
                     if (eval.status == EvaluationStatus.FINITE_UNDER_MODEL) {
                         println("[RV32I-BPA] [RECOVERED] BPA-Lite recovered " + eval.targets.size() +

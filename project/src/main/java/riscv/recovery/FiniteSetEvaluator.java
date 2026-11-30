@@ -1,0 +1,240 @@
+package riscv.recovery;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import riscv.recovery.UnifiedGraph.Node;
+
+/**
+ * Pure-Java Finite-Set Backward Evaluator (v1) over {@link UnifiedGraph}.
+ */
+public final class FiniteSetEvaluator {
+
+    private static final Pattern RAM_STORAGE_PATTERN =
+            Pattern.compile("^\\(ram,\\s*(0x[0-9a-fA-F]+|\\d+),\\s*(\\d+)\\)$");
+
+    private static final Set<String> SUPPORTED_OPS = Set.of(
+            "COPY", "CAST", "MULTIEQUAL",
+            "INT_ADD", "INT_SUB", "INT_MULT", "INT_AND", "INT_OR", "INT_XOR",
+            "INT_LEFT", "INT_RIGHT", "INT_SRIGHT",
+            "INT_ZEXT", "INT_SEXT",
+            "INT_NOTEQUAL", "INT_EQUAL",
+            "PTRADD", "PTRSUB",
+            "SUBPIECE", "LOAD");
+
+    public static final int DEFAULT_K = 8;
+    public static final int DEFAULT_BUDGET = 200;
+    public static final int DEFAULT_MAX_DEPTH = 100;
+
+    private final int k;
+    private final int budget;
+    private final int maxDepth;
+
+    public FiniteSetEvaluator() {
+        this(DEFAULT_K, DEFAULT_BUDGET, DEFAULT_MAX_DEPTH);
+    }
+
+    public FiniteSetEvaluator(int k, int budget, int maxDepth) {
+        if (k < 1 || budget < 1 || maxDepth < 1) {
+            throw new IllegalArgumentException("k, budget, and maxDepth must be positive");
+        }
+        this.k = k;
+        this.budget = budget;
+        this.maxDepth = maxDepth;
+    }
+
+    public EvaluationResult evaluate(UnifiedGraph graph, RodataMemory memory) {
+        RodataMemory mem = memory != null ? memory : InMemoryRodata.empty();
+        Session session = new Session(graph, mem);
+        try {
+            Set<Long> raw = session.visit(graph.root, 0);
+            for (long val : raw) {
+                if (Long.remainderUnsigned(val, graph.alignment) != 0) {
+                    throw new RefuseException("RV32_ALIGNMENT");
+                }
+            }
+            List<Long> sorted = new ArrayList<>(raw);
+            sorted.sort(Long::compareUnsigned);
+            return new EvaluationResult(EvaluationStatus.FINITE_UNDER_MODEL, sorted, null, session.visits);
+        } catch (RefuseException e) {
+            return new EvaluationResult(EvaluationStatus.REFUSED, List.of(), e.getReason(), session.visits);
+        }
+    }
+
+    private static long widthMask(int width) {
+        if (width <= 0) {
+            return 0L;
+        }
+        return (width >= 64) ? -1L : ((1L << width) - 1L);
+    }
+
+    private static long signExtend(long value, int inBits) {
+        if (inBits <= 0 || inBits >= 64) {
+            return value;
+        }
+        long signBit = 1L << (inBits - 1);
+        long inMask = widthMask(inBits);
+        long masked = value & inMask;
+        return ((masked & signBit) != 0) ? (masked - (1L << inBits)) : masked;
+    }
+
+    private static long evalBinary(String op, long a, long b, int width) {
+        return switch (op) {
+            case "INT_ADD", "PTRSUB" -> a + b;
+            case "INT_SUB" -> a - b;
+            case "INT_MULT" -> a * b;
+            case "INT_AND" -> a & b;
+            case "INT_OR" -> a | b;
+            case "INT_XOR" -> a ^ b;
+            case "INT_NOTEQUAL" -> (a != b) ? 1L : 0L;
+            case "INT_EQUAL" -> (a == b) ? 1L : 0L;
+            case "INT_LEFT" -> Long.compareUnsigned(b, width) >= 0 ? 0L : (a << (int) b);
+            case "INT_RIGHT" -> Long.compareUnsigned(b, width) >= 0 ? 0L : (a >>> (int) b);
+            case "INT_SRIGHT" -> {
+                long signedVal = signExtend(a, width);
+                if (Long.compareUnsigned(b, width) >= 0) {
+                    yield (signedVal < 0) ? -1L : 0L;
+                }
+                yield signedVal >> (int) b;
+            }
+            case "SUBPIECE" -> Long.compareUnsigned(b, 8L) >= 0 ? 0L : (a >>> (int) (b * 8L));
+            default -> throw new RefuseException("UNSUPPORTED_" + op);
+        };
+    }
+
+    private final class Session {
+        private final UnifiedGraph graph;
+        private final RodataMemory memory;
+        private final Set<Integer> active = new HashSet<>();
+        private final Map<Integer, Set<Long>> cache = new HashMap<>();
+        private int visits = 0;
+
+        Session(UnifiedGraph graph, RodataMemory memory) {
+            this.graph = graph;
+            this.memory = memory;
+        }
+
+        Set<Long> visit(int nodeId, int depth) {
+            if (active.contains(nodeId)) {
+                throw new RefuseException("CYCLE");
+            }
+            Set<Long> cached = cache.get(nodeId);
+            if (cached != null) {
+                return cached;
+            }
+            visits++;
+            if (visits > budget || depth > maxDepth) {
+                throw new RefuseException("BUDGET");
+            }
+
+            Node node = graph.node(nodeId);
+            int width = node.size * 8;
+            long mask = widthMask(width);
+
+            Set<Long> values = new HashSet<>();
+            if (node.constant != null) {
+                values.add(node.constant & mask);
+            } else {
+                String op = node.opcode != null ? node.opcode : "INPUT";
+                if ("INPUT".equals(op)) {
+                    values.add(evalRamInput(node.storage, mask));
+                } else {
+                    if (!SUPPORTED_OPS.contains(op)) {
+                        throw new RefuseException("UNSUPPORTED_" + op);
+                    }
+                    active.add(nodeId);
+                    List<Set<Long>> args = new ArrayList<>();
+                    try {
+                        for (int inputId : node.inputs) {
+                            args.add(visit(inputId, depth + 1));
+                        }
+                    } finally {
+                        active.remove(nodeId);
+                    }
+
+                    switch (op) {
+                        case "COPY", "CAST", "INT_ZEXT" -> values.addAll(args.get(0));
+                        case "INT_SEXT" -> {
+                            int inBits = graph.node(node.inputs.get(0)).size * 8;
+                            for (long v : args.get(0)) {
+                                values.add(signExtend(v, inBits) & mask);
+                            }
+                        }
+                        case "MULTIEQUAL" -> {
+                            for (Set<Long> branch : args) {
+                                values.addAll(branch);
+                            }
+                        }
+                        case "LOAD" -> {
+                            int ptrIdx = args.size() > 1 ? 1 : 0;
+                            for (long ptrAddr : args.get(ptrIdx)) {
+                                addBounded(values, memory.readWord(ptrAddr, graph.alignment) & mask);
+                            }
+                        }
+                        case "PTRADD" -> {
+                            Set<Long> setA = args.get(0);
+                            Set<Long> setB = args.get(1);
+                            Set<Long> setC = args.size() > 2 ? args.get(2) : Set.of(1L);
+                            for (long a : setA) {
+                                for (long b : setB) {
+                                    for (long c : setC) {
+                                        addBounded(values, (a + b * c) & mask);
+                                    }
+                                }
+                            }
+                        }
+                        default -> {
+                            Set<Long> setA = args.get(0);
+                            Set<Long> setB = args.get(1);
+                            for (long a : setA) {
+                                for (long b : setB) {
+                                    addBounded(values, evalBinary(op, a, b, width) & mask);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Set<Long> masked = new HashSet<>();
+            for (long val : values) {
+                masked.add(val & mask);
+            }
+            if (masked.isEmpty()) {
+                throw new RefuseException("EMPTY_NO_REACHABILITY_PROOF");
+            }
+            if (masked.size() > k) {
+                throw new RefuseException("SET_LIMIT");
+            }
+            cache.put(nodeId, masked);
+            return masked;
+        }
+
+        private long evalRamInput(String storage, long mask) {
+            if (storage == null) {
+                throw new RefuseException("UNSUPPORTED_INPUT");
+            }
+            Matcher m = RAM_STORAGE_PATTERN.matcher(storage.trim());
+            if (!m.matches()) {
+                throw new RefuseException("UNSUPPORTED_INPUT");
+            }
+            String addrToken = m.group(1);
+            long addr = addrToken.startsWith("0x") || addrToken.startsWith("0X")
+                    ? Long.parseUnsignedLong(addrToken.substring(2), 16)
+                    : Long.parseUnsignedLong(addrToken);
+            return memory.readWord(addr, graph.alignment) & mask;
+        }
+
+        private void addBounded(Set<Long> values, long value) {
+            values.add(value);
+            if (values.size() > k) {
+                throw new RefuseException("SET_LIMIT");
+            }
+        }
+    }
+}
