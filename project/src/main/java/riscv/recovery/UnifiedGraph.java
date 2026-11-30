@@ -32,20 +32,12 @@ public final class UnifiedGraph {
             return new Node(id, size, null, value, null, List.of());
         }
 
-        public static Node constant(int id, int size, String storage, long value) {
-            return new Node(id, size, null, value, storage, List.of());
-        }
-
         public static Node input(int id, int size, String storage) {
             return new Node(id, size, "INPUT", null, storage, List.of());
         }
 
         public static Node op(int id, int size, String opcode, List<Integer> inputs) {
             return new Node(id, size, opcode, null, null, inputs);
-        }
-
-        public static Node op(int id, int size, String opcode, String storage, List<Integer> inputs) {
-            return new Node(id, size, opcode, null, storage, inputs);
         }
     }
 

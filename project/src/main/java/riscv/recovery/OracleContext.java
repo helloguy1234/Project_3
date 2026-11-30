@@ -10,7 +10,12 @@ public record OracleContext(
         long prevFuncEntry,
         long nextFuncEntry,
         List<Long> rodataStakes,
-        List<long[]> validTextRanges) {
+        List<TextRange> validTextRanges) {
+
+    /**
+     * Immutable half-open executable text address range {@code [start, end)}.
+     */
+    public record TextRange(long start, long end) {}
 
     public OracleContext {
         rodataStakes = rodataStakes == null ? List.of() : List.copyOf(rodataStakes);

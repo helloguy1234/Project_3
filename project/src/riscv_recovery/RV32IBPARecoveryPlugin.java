@@ -93,7 +93,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
 
         int size = vn.getSize();
         if (vn.isConstant()) {
-            nodes.add(Node.constant(id, size, vn.toString(), vn.getOffset()));
+            nodes.add(Node.constant(id, size, vn.getOffset()));
             return id;
         }
 
@@ -111,7 +111,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         for (Varnode input : def.getInputs()) {
             inputIds.add(convertVarnode(input, ids, nodes));
         }
-        nodes.add(Node.op(id, size, def.getMnemonic(), vn.toString(), inputIds));
+        nodes.add(Node.op(id, size, def.getMnemonic(), inputIds));
         return id;
     }
 
