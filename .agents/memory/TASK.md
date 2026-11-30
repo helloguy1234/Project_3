@@ -38,17 +38,17 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã hoàn thành **Ticket `#2` (`[T01]`)**, **Ticket `#8` (`[T06]`)**, **Ticket `#9` (`[T07]`)** và **Ticket `#4` (`[T02]`)**: bản mẫu Python (`finite_set.py`) và lõi Java (`riscv.recovery` + `GhidraRodataMemory` trong [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java)) đã hỗ trợ đọc `.rodata` `1/2/4` byte (`INT_SEXT`/`INT_ZEXT`), nhận diện `.rodata` qua ELF Section Header kể cả khi bị ghép vào segment `RX` dưới `-fPIC`, tách 2 tầng căn chỉnh và tách hai ngưỡng `k_phi = 8` / `k_table = 256` kèm chốt chặn tích Đề-các $O(1)$. Chưa triển khai `T03..T05`, `T08..T09`, chưa sửa `DoAn_Report/`.
+Đã hoàn thành **Ticket `#2` (`[T01]`)**, **Ticket `#8` (`[T06]`)**, **Ticket `#9` (`[T07]`)**, **Ticket `#4` (`[T02]`)** và **Ticket `#5` (`[T03]`)**: bản mẫu Python (`finite_set.py`) và lõi Java (`riscv.recovery` + `GhidraRodataMemory`) đã có chiến lược **Exact-First Block-Fallback** cho bảng địa chỉ tuyệt đối Lớp `1` có **Local Guard** (`TablePointerExtractor` trích **PAB Base** / **Effective Table Base** / `stride` trong `.rodata`, chặn `6b`/vùng ghi `UNSAFE_MEMORY_LOAD`, chặn đích sai/vượt hàm `INVALID_TABLE_TARGET`/`CROSS_FUNCTION_TARGET`). Chưa triển khai `T04..T05`, `T08..T09`, chưa sửa `DoAn_Report/`.
 
 ## Current working point
 
-Sau khi đóng `#4` (`[T02]`), biên không bị chặn duy nhất sẵn sàng cho bước tiếp theo là:
-- **`[T03]` (`#5`):** Chiến lược **Exact-First, Block-Fallback** tại nút `LOAD(.rodata)` (gấp hằng `PAB Base` / `Effective Table Base`) và hàm chiếu một biến **Stage-3 Projection** (`T04` và `T05` bám ngay sau đó).
+Sau khi đóng `#5` (`[T03]`), biên không bị chặn duy nhất sẵn sàng cho bước tiếp theo là:
+- **`[T04]` (`#6`):** Hàm chiếu một biến **Stage-3 Projection** cho bảng nhảy độ lệch tương đối (Lớp `0`) và gộp đa bảng `MULTIEQUAL` (từ chối phương trình hai ẩn động ở Chặng 3).
 
 ## Exact next actions
 
-1. Triển khai **`#5` (`[T03]`)** theo chu trình Red-Green TDD tại cả mặt cắt Python (`finite_set.py`) lẫn mặt cắt Java (`FiniteSetEvaluator`).
-2. Tiếp tục chuỗi `#6` (`T04`) -> `#7` (`T05`), sau đó ghép hoàn chỉnh ở `#10` (`T08`) và đo kiểm trên corpus ở `#11` (`T09`, M4).
+1. Triển khai **`#6` (`[T04]`)** theo chu trình Red-Green TDD tại cả mặt cắt Python (`finite_set.py`) lẫn mặt cắt Java (`FiniteSetEvaluator`).
+2. Tiếp tục `#7` (`T05`) -> `#10` (`T08`) -> `#11` (`T09`, M4).
 
 ## Files currently involved
 
@@ -61,7 +61,7 @@ Sau khi đóng `#4` (`[T02]`), biên không bị chặn duy nhất sẵn sàng c
 
 ## Open questions / Blockers
 
-- Không còn blocker nào; `#5` (`T03`) đã thông đường chạy ngay.
+- Không còn blocker nào; `#6` (`T04`) đã thông đường chạy ngay.
 
 ## Do not redo
 

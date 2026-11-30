@@ -1207,3 +1207,28 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Triển khai **`#5` (`[T03]`)**: chiến lược **Exact-First, Block-Fallback** tại `LOAD(.rodata)` (gấp hằng `PAB Base` / `Effective Table Base`) và **Stage-3 Projection** một biến.
+
+
+
+## 2026-11-30 — T-20261128-01 — Hoàn tất Ticket #5 (`[T03]`): Exact-First Block-Fallback cho Lớp 1 có Local Guard
+
+Status at end: IN_PROGRESS (`#5` `[T03]` DONE & closed; unblocked frontier `#6` `[T04]`)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Thực thi song song qua `/swarm` (`t03-python`, `t03-java`, `t03-verifier`, `monitor`) theo Red-Green TDD (`/mp-implement`) và bình duyệt hai trục + đối chiếu tương đồng Python–Java, cherry-pick về `main` (`20af67c`, `0f05d67` Python; `e229e6c`, `d653d31` Java):
+  - **Cổng kiểm tra `.rodata`:** Chuẩn hóa `BlockMemory.is_rodata(addr, size=1)` (kèm `is_rodata_addr`) trên Python và `RodataMemory.isRodataAddr(long addr)` trên Java (`InMemoryRodata`, `GhidraRodataMemory`).
+  - **Tách con trỏ & bước nhảy (`TablePointerExtractor` / `_extract_table_pointers`):** Trải phẳng biểu thức cộng/trừ con trỏ (`INT_ADD`, `PTRSUB`, `INT_SUB`, `PTRADD`, `COPY`, `CAST`, `INT_ZEXT`, `INT_SEXT`, `MULTIEQUAL` tối đa `k_phi` nhánh, kể cả chỉ số vòng lặp), tách `pab_base` trong `.rodata`, `disp_offset`, `effective_base` và `stride` (`INT_LEFT`, `INT_MULT`, `PTRADD`), từ chối `UNSAFE_MEMORY_LOAD` nếu không có `pab_base` thuộc `.rodata` (chặn nhóm `6b`/vùng ghi).
+  - **Exact-First Block-Fallback (`finite_set.py`, `FiniteSetEvaluator.java`):** Luôn chạy Exact-First trước; chỉ kích hoạt quét bảng có `LocalGuard` khi thất bại với lý do thuộc `FALLBACK_REASONS` và biểu thức gốc đi qua `LOAD` (giữ nguyên lỗi gốc khi thiếu `LocalGuard` hoặc không qua `LOAD`), kiểm tra cọc `rodata_stakes`, căn chỉnh Tầng 2 + `valid_text_ranges` (`INVALID_TABLE_TARGET`) và `[prev_func_entry, next_func_entry)` (`CROSS_FUNCTION_TARGET`).
+
+### Validation
+
+- `project\gradlew.bat -p project test buildExtension --rerun-tasks --console=plain`: `42/42` JUnit 5 tests pass qua 14 suite (`BUILD SUCCESSFUL`), `.zip` chứa `0` file `.py` và có `ghidra_scripts/RV32IBPARecoveryPlugin.java`.
+- `python -m unittest discover -s project/tests -v` (`27/27 OK`), `python -m unittest discover -s benchmark/tests` (`73/73 OK`).
+- Ghidra 12.1.4 Headless (`t03-verifier`, `--mode=full`): `T0_table` (`SKIPPED_BASELINE_CLEAN`) và `T3_nested` (`RECOVERED_BY_SOLVER`, `3/3` đích).
+- `python scripts/check_research_layout.py` và `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` (`Exit Code 0`, `0` broken links).
+
+### Exact next step
+
+Triển khai **`#6` (`[T04]`)**: hàm chiếu một biến **Stage-3 Projection** cho bảng nhảy độ lệch tương đối (Lớp `0`) và gộp đa bảng `MULTIEQUAL`.
