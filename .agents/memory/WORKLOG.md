@@ -1102,3 +1102,28 @@ Task context: [TASK.md](TASK.md)
 
 - `gh issue list --repo helloguy1234/Project_3 --state open`: đúng 10 issue mở (`#1` Spec + 9 sub-issues `#2, #4..#11`), xác minh `blockedBy` trên `#4` và `#10`.
 - `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` (xem kết quả cuối lượt).
+
+
+
+## 2026-11-30 — T-20261128-01 — Hoàn tất Ticket #2 (`[T01]`): Prefactor Python & Cổng Unified Def-Use Graph thuần Java
+
+Status at end: IN_PROGRESS (`#2` `[T01]` DONE & closed; unblocked frontier `#4` `[T02]` & `#8` `[T06]`)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Thực thi qua `/swarm` (`python-tdd`, `java-tdd`, `verifier`, `monitor`) theo Red-Green TDD và bình duyệt hai trục (`Standards` + `Spec`):
+  - **Nhánh Python (`d42ba3f`, `c305c15`):** Gỡ bỏ `_discover_elf_memory()` khỏi `project/src/riscv_recovery/finite_set.py` (không còn phụ thuộc `benchmark/`), truyền `BlockMemory.from_elf_bytes(...)` tường minh trong `benchmark/harness/runner.py` (fail-fast khi thiếu fixture), bổ sung `SUBPIECE` và kiểm thử chấp nhận `local_guard` / `oracle_ctx` theo schema `#2` (`13/13` tests).
+  - **Nhánh Java (`e7a83e5`, `493c4c7`):** Xây dựng gói thuần Java `riscv.recovery` (`UnifiedGraph`, `LocalGuard`, `OracleContext`, `RodataMemory`, `InMemoryRodata`, `EvaluationStatus`, `EvaluationResult`, `RefuseException`, `FiniteSetEvaluator`) với 20 opcode (19 opcode v1 + `SUBPIECE`) và `7/7` JUnit 5 tests độc lập hoàn toàn với `benchmark/`; nối `RV32IBPARecoveryPlugin.java` gọi qua `FiniteSetEvaluator` và đóng gói `ghidra_scripts/RV32IBPARecoveryPlugin.java` vào extension `.zip`.
+- Gộp các commit về `main`, đồng bộ ngữ cảnh, chạy kiểm tra đầy đủ sau gộp và đóng Issue `#2` trên GitHub.
+
+### Validation
+
+- `python scripts/check_research_layout.py`, `python .agents/skills/project-context-analysis/scripts/check_context_md.py`
+- `python -m unittest discover -s project/tests -v` (`13/13 OK`), `python -m unittest discover -s benchmark/tests` (`73/73 OK`)
+- `project/gradlew.bat -p project test buildExtension --rerun-tasks --console=plain` (`7/7` JUnit 5 tests, `BUILD SUCCESSFUL`)
+- Ghidra 12.1.4 Headless (`T3_nested.elf` 3/3, `T6_dual_table.elf` 4/4, `C1_nested_switch.elf` 3/3 — thực hiện trước cherry-pick tại `java-tdd`/`verifier`).
+
+### Exact next step
+
+Triển khai **`#4` (`[T02]`)** và/hoặc **`#8` (`[T06]`)** theo chu trình Red-Green TDD.

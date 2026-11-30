@@ -38,18 +38,18 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-**Hoàn tất 100% cột mốc M1** (`/mp-grill-docs`, `/mp-setup`, khung Gradle `8.13`, `/mp-to-spec` Issue `#1`, và `/mp-to-tickets` 9 sub-issue `#2, #4..#11` với cạnh `blocked-by` gốc trên `helloguy1234/Project_3`; `#3` trùng lặp đã đóng). Chưa sửa thuật toán `finite_set.py` hay mã Java, chưa sửa `DoAn_Report/`.
+Đã hoàn thành **Ticket `#2` (`[T01]`)** thuộc **M2/M3**: gỡ `_discover_elf_memory()` khỏi `finite_set.py` (truyền `BlockMemory` tường minh từ `benchmark/harness/runner.py`), dựng cổng đánh giá thuần Java `riscv.recovery` (`UnifiedGraph`, `FiniteSetEvaluator`, `RodataMemory`, `LocalGuard`, `OracleContext`, `SUBPIECE`) trên JUnit 5 và nối `RV32IBPARecoveryPlugin.java` qua cổng mới + đóng gói `ghidra_scripts/` vào `.zip` extension. Chưa triển khai `T02..T09`, chưa sửa `DoAn_Report/`.
 
 ## Current working point
 
-Đã chốt trọn vẹn Spec (`#1`) và cây 9 ticket Scrum theo lát cắt dọc (`T01`=`#2`, `T02`=`#4`, `T03`=`#5`, `T04`=`#6`, `T05`=`#7`, `T06`=`#8`, `T07`=`#9`, `T08`=`#10`, `T09`=`#11`). Biên sẵn sàng chạy ngay (không bị chặn) cho vòng Red-Green TDD đầu tiên gồm **2 ticket độc lập**:
-- **`[T01]` (`#2`):** Prefactor bản mẫu Python và dựng cổng đánh giá Unified Def-Use Graph nền trên JUnit 5.
+Sau khi đóng `#2` (`[T01]`), biên không bị chặn sẵn sàng cho bước tiếp theo gồm **2 ticket độc lập**:
+- **`[T02]` (`#4`):** Đọc vùng chỉ đọc `.rodata` `1/2/4` byte (có dấu & không dấu), tách hai tầng căn chỉnh và hai ngưỡng `k_phi` / `k_table` (vừa mở khóa khi `#2` xong).
 - **`[T06]` (`#8`):** Giải mã bù vùng mã mồ côi (`Orphan Site`), dựng khung hàm trên Ghidra và vận hành `--mode=infra-only`.
 
 ## Exact next actions
 
-1. Chọn bắt đầu từ **`#2` (`T01`)** hoặc **`#8` (`T06`)** (hoặc chạy song song hai nhánh) qua `/mp-implement` theo chu trình Red-Green TDD (viết test tại 3 mặt cắt đã duyệt trước khi viết mã sản phẩm).
-2. Tiếp tục các ticket kế tiếp theo thứ tự phụ thuộc `blocked-by` cho tới `#10` (`T08`) và `#11` (`T09`, M4).
+1. Tiếp tục **`#4` (`[T02]`)** và/hoặc **`#8` (`[T06]`)** theo chu trình Red-Green TDD tại 3 mặt cắt kiểm thử.
+2. Tiếp tục lần lượt chuỗi `#5` (`T03`) -> `#6` (`T04`) -> `#7` (`T05`) song hành với `#9` (`T07`) -> `#10` (`T08`) -> `#11` (`T09`, M4).
 
 ## Files currently involved
 
@@ -62,7 +62,7 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Open questions / Blockers
 
-- Không còn blocker nào ở M1; sẵn sàng triển khai vòng Red-Green TDD đầu tiên trên `#2` (`T01`) và `#8` (`T06`).
+- Không còn blocker nào; `#4` (`T02`) và `#8` (`T06`) đều đã thông đường chạy ngay.
 
 ## Do not redo
 

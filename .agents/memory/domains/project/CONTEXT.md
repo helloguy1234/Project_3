@@ -15,12 +15,12 @@ Chứa phần triển khai được xem là đóng góp phần mềm của đồ
 
 ## Current durable state
 
-- **Bản chất triển khai (Finite-Set Backward Evaluator, 270L Python + 462L Java):** cả hai tệp đều hiện thực **bộ đánh giá tập hữu hạn duyệt ngược** trên đồ thị High P-code SSA với `K=8`, `budget=200`, `max_depth=100`, hỗ trợ **19 opcodes** (gồm `COPY`, `CAST`, `MULTIEQUAL`, `INT_ADD`, `INT_SUB`, `INT_MULT`, `INT_AND`, `INT_OR`, `INT_XOR`, `INT_LEFT`, `INT_RIGHT`, `INT_SRIGHT`, `INT_ZEXT`, `INT_SEXT`, `INT_NOTEQUAL`, `INT_EQUAL`, `PTRADD`, `PTRSUB`, `LOAD`) và căn chỉnh động RV32C 2/4-byte (`CRIT-01`, `8687744`), kết hợp chốt chặn đọc bộ nhớ bất biến `.rodata` (`BlockMemory`, từ chối `UNSAFE_MEMORY_LOAD` trên phân đoạn ghi được `PF_W`). **Quan trọng:** mã nguồn hiện tại **vẫn tính toán đầy đủ offset số học**; cơ chế block-abstraction / loại bỏ numeric offset của BPA gốc (NDSS 2021) **chưa** được hiện thực (`../../DEAD_ENDS.md#DE-09`).
-- **Evaluator Python (`src/riscv_recovery/finite_set.py`, 270 dòng):** nhận High P-code def-use graph và trả `FINITE_UNDER_MODEL` hoặc `REFUSED` kèm lý do. *Dọn dẹp nhỏ còn tồn:* `_discover_elf_memory()` (dòng 108–127) hiện tự dò file ELF trong `benchmark/`, tạo phụ thuộc nhẹ từ `project/` sang `benchmark/` cần tách bỏ bằng cách truyền `BlockMemory` từ caller.
-- **Ghidra Java Script (`src/riscv_recovery/RV32IBPARecoveryPlugin.java`, 462 dòng):** kế thừa `GhidraScript`, chạy theo yêu cầu trên Ghidra GUI hoặc hàng loạt qua `analyzeHeadless -postScript`. Duyệt High P-code SSA `VarnodeAST`, áp dụng `BlockMemory` + căn chỉnh động `getInstructionAlignment()`, thêm tham chiếu `COMPUTED_JUMP`, ghi đè `JumpTable.writeOverride` và gọi `CreateFunctionCmd.fixupFunctionBody` để khôi phục `switch-case` sạch cảnh báo. *Dọn dẹp nhỏ còn tồn:* vòng lặp site (dòng 377–428) hiện gọi `solver.evaluate()` trên mọi site tìm thấy mà chưa kiểm tra `hf.getJumpTables()` trước để bỏ qua các site Ghidra đã giải thành công.
+- **Bản chất triển khai (`T01` hoàn tất `2026-11-30`):** Cả bản mẫu Python (`src/riscv_recovery/finite_set.py`) lẫn cổng thuần Java (`src/main/java/riscv/recovery/` — `UnifiedGraph`, `LocalGuard`, `OracleContext`, `RodataMemory`, `FiniteSetEvaluator`) đều hiện thực **Finite-Set Backward Evaluator (v1)** với `K=8`, `budget=200`, `max_depth=100`, **20 opcodes** (19 opcode nền + `SUBPIECE`) và căn chỉnh động RV32C 2/4-byte (`CRIT-01`), kèm chốt chặn bộ nhớ chỉ đọc `.rodata`. Cơ chế cắt Chặng 1 kiểu block-fallback (`T03..T05`) đang chuẩn bị triển khai ở các ticket kế tiếp.
+- **Evaluator Python (`src/riscv_recovery/finite_set.py`):** Đã gỡ bỏ hoàn toàn `_discover_elf_memory()`, chỉ nhận `BlockMemory`/dict qua tham số đầu vào (0 phụ thuộc sang `benchmark/`), hỗ trợ `SUBPIECE` và chấp nhận khóa tùy chọn `local_guard` / `oracle_ctx`; đạt **13/13 unit tests** trong `tests/test_finite_set.py`.
+- **Ghidra Java Extension (`src/main/java/riscv/recovery/` + `src/riscv_recovery/RV32IBPARecoveryPlugin.java`):** Script `RV32IBPARecoveryPlugin.java` chuyển đổi `Varnode`/`PcodeOp` sang `UnifiedGraph`, bọc Ghidra `Memory` thành `RodataMemory`, và gọi qua `riscv.recovery.FiniteSetEvaluator`; build Gradle `8.13` đóng gói cả JAR lẫn `ghidra_scripts/RV32IBPARecoveryPlugin.java` (0 `.py` lọt vào `.zip`), pass **7/7 JUnit 5 tests** dưới 2 giây không cần Ghidra Headless. *Tồn đọng chờ `T06`:* vẫn chưa lọc `hf.getJumpTables()` trước khi gọi solver (sẽ xử lý ở `T06`).
 - **Khung build Ghidra Extension (`2026-11-30`):** đã khởi tạo cấu hình Gradle `8.13` chuẩn Ghidra 12.1.4 bên trong `project/` (`settings.gradle`, `build.gradle`, `extension.properties`, `Module.manifest`, `gradlew.bat`, JUnit 5) kèm `includeBuild('project')` ở gốc workspace để mở trực tiếp trên IntelliJ IDEA / VS Code; smoke test `BuildHarnessSmokeTest` xác nhận nạp thành công classpath Ghidra (`PcodeOp.BRANCHIND`) qua `./gradlew.bat test buildExtension`.
 - Việc chuyển đổi từ standalone `GhidraScript` sang `AbstractAnalyzer` chạy ngầm trong `AutoAnalysisManager` được xếp vào hướng phát triển tiếp theo do bài toán đồng bộ đa luồng và khóa giao tác trên `ProgramDB` (`b6b5b25`).
-- **10/10 unit tests** trong `tests/test_finite_set.py` pass hoàn toàn bằng Python stdlib (không cần Ghidra hay benchmark harness).
+- **13/13 Python unit tests** trong `tests/test_finite_set.py` và **7/7 JUnit 5 tests** trong `src/test/java/riscv/recovery/` pass hoàn toàn không cần Ghidra hay benchmark harness.
 
 ## Architecture / important concepts
 
@@ -53,7 +53,7 @@ API chính là `evaluate(graph, k=8, budget=200, max_depth=100, memory=None, ali
 
 - Task ID: T-20261128-01
 - Status: IN_PROGRESS
-- Authoritative task context: [../../TASK.md](../../TASK.md) (M1a xong khung Gradle Ghidra Extension; chuẩn bị viết Spec & tách ticket Scrum TDD cho Hybrid 3-Stage Evaluator (v2))
+- Authoritative task context: [../../TASK.md](../../TASK.md) (`T01` `#2` đã hoàn tất; sẵn sàng triển khai `T02` `#4` và `T06` `#8` theo Red-Green TDD)
 
 ## Child scopes
 
