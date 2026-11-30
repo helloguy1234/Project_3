@@ -6,7 +6,6 @@ Run after DumpRecovery.java. Unknowns, cycles and budget overflow refuse a resul
 This is a small prototype, not a Ghidra extension or general soundness proof.
 """
 import itertools
-from pathlib import Path
 import re
 import struct
 
@@ -105,28 +104,6 @@ class BlockMemory:
         raise Refuse("UNSAFE_MEMORY_LOAD")
 
 
-def _discover_elf_memory(program_name):
-    if not program_name:
-        return BlockMemory()
-    clean_name = Path(program_name).name
-    # Locate repo root dynamically
-    p = Path(__file__).resolve()
-    repo_root = p.parent
-    for parent in p.parents:
-        if (parent / "benchmark").is_dir():
-            repo_root = parent
-            break
-    candidates = [
-        repo_root / "benchmark/testcases" / clean_name.removesuffix(".elf") / clean_name,
-        repo_root / "benchmark/rv32i-edgecases" / clean_name,
-        repo_root / "benchmark/rv32i-extended" / clean_name,
-    ]
-    for c in candidates:
-        if c.is_file():
-            return BlockMemory.from_elf_bytes(c.read_bytes())
-    return BlockMemory()
-
-
 RAM_STORAGE_RE = re.compile(r'\(ram,\s*(0x[0-9a-fA-F]+|\d+),\s*(\d+)\)')
 
 
@@ -152,7 +129,7 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None)
     elif graph.get("rodata"):
         block_model = BlockMemory.from_dict({"rodata": graph["rodata"]})
     else:
-        block_model = _discover_elf_memory(graph.get("program"))
+        block_model = BlockMemory()
 
     nodes = {n["id"]: n for n in graph["nodes"]}
     cache = {}
@@ -194,6 +171,7 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None)
                     "INT_ZEXT", "INT_SEXT",
                     "INT_NOTEQUAL", "INT_EQUAL",
                     "PTRADD", "PTRSUB",
+                    "SUBPIECE",
                     "LOAD"
                 }
                 if op not in supported:
@@ -249,6 +227,8 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None)
                             v = 1 if a != b else 0
                         elif op == "INT_EQUAL":
                             v = 1 if a == b else 0
+                        elif op == "SUBPIECE":
+                            v = (a >> (b * 8)) & mask
                         values.add(v & mask)
                         if len(values) > k:
                             raise Refuse("SET_LIMIT")

@@ -4,6 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+import riscv_recovery.finite_set as finite_set
 from riscv_recovery.finite_set import evaluate, BlockMemory
 
 
@@ -190,6 +191,84 @@ class FiniteSetArtifact(unittest.TestCase):
             {'id': 5, 'size': 4, 'constant': str(0x10060)},
             {'id': 6, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [5, 4]}]}
         self.assertEqual(evaluate(graph_eq)['targets'], ['0x10064'])
+
+    def test_no_benchmark_elf_discovery_and_load_without_memory_refuses(self):
+        self.assertFalse(hasattr(finite_set, '_discover_elf_memory'))
+        graph = {
+            'program': 'T5_phi_table.elf',
+            'root': 2,
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': '0'},
+                {'id': 1, 'size': 4, 'constant': str(0x11000)},
+                {'id': 2, 'size': 4, 'opcode': 'LOAD', 'inputs': [0, 1]},
+            ],
+        }
+        res = evaluate(graph, memory=None)
+        self.assertEqual(res['status'], 'REFUSED')
+        self.assertEqual(res['reason'], 'UNSAFE_MEMORY_LOAD')
+
+    def test_subpiece_transfer_function_and_multiequal_propagation(self):
+        # 0x12345678 with byte_offset=0, size=1 -> 0x78
+        graph_lo = {'root': 2, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': str(0x12345678)},
+            {'id': 1, 'size': 4, 'constant': '0'},
+            {'id': 2, 'size': 1, 'opcode': 'SUBPIECE', 'inputs': [0, 1]},
+        ]}
+        self.assertEqual(evaluate(graph_lo)['targets'], ['0x78'])
+
+        # 0x12345678 with byte_offset=2, size=2 -> 0x1234
+        graph_hi = {'root': 2, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': str(0x12345678)},
+            {'id': 1, 'size': 4, 'constant': '2'},
+            {'id': 2, 'size': 2, 'opcode': 'SUBPIECE', 'inputs': [0, 1]},
+        ]}
+        self.assertEqual(evaluate(graph_hi)['targets'], ['0x1234'])
+
+        # Multi-value MULTIEQUAL propagation through SUBPIECE -> scaled target offset
+        graph_phi = {'root': 7, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': str(0x00010010)},
+            {'id': 1, 'size': 4, 'constant': str(0x00020020)},
+            {'id': 2, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [0, 1]},
+            {'id': 3, 'size': 4, 'constant': '2'},
+            {'id': 4, 'size': 2, 'opcode': 'SUBPIECE', 'inputs': [2, 3]},
+            {'id': 5, 'size': 4, 'constant': '4'},
+            {'id': 6, 'size': 4, 'opcode': 'INT_MULT', 'inputs': [4, 5]},
+            {'id': 8, 'size': 4, 'constant': str(0x10060)},
+            {'id': 7, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [8, 6]},
+        ]}
+        self.assertEqual(evaluate(graph_phi)['targets'], ['0x10064', '0x10068'])
+
+        # SET_LIMIT check inside SUBPIECE product loop
+        graph_limit = {'root': 6, 'nodes': [
+            {'id': 0, 'size': 4, 'constant': str(0x00010004)},
+            {'id': 1, 'size': 4, 'constant': str(0x00020008)},
+            {'id': 2, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [0, 1]},
+            {'id': 3, 'size': 4, 'constant': '0'},
+            {'id': 4, 'size': 4, 'constant': '2'},
+            {'id': 5, 'size': 4, 'opcode': 'MULTIEQUAL', 'inputs': [3, 4]},
+            {'id': 6, 'size': 2, 'opcode': 'SUBPIECE', 'inputs': [2, 5]},
+        ]}
+        res_limit = evaluate(graph_limit, k=2)
+        self.assertEqual(res_limit['status'], 'REFUSED')
+        self.assertEqual(res_limit['reason'], 'SET_LIMIT')
+
+    def test_unified_graph_optional_local_guard_and_oracle_ctx_accepted(self):
+        graph = {
+            'program': 'synthetic.elf',
+            'site': '0x1002c',
+            'alignment': 4,
+            'root': 2,
+            'local_guard': {'max_index': 2, 'guard_addr': '0x10010'},
+            'oracle_ctx': {'text_stakes': ['0x10000', '0x10100'], 'rodata_stakes': ['0x11000']},
+            'nodes': [
+                {'id': 0, 'size': 4, 'constant': str(0x12345678)},
+                {'id': 1, 'size': 4, 'constant': '2'},
+                {'id': 2, 'size': 2, 'opcode': 'SUBPIECE', 'inputs': [0, 1]},
+            ],
+        }
+        res = evaluate(graph)
+        self.assertEqual(res['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res['targets'], ['0x1234'])
 
 
 if __name__ == '__main__':

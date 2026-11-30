@@ -1060,8 +1060,10 @@ class CorpusSurveyTests(unittest.TestCase):
                 ],
             },
         }
-        with patch("riscv_recovery.finite_set._discover_elf_memory", side_effect=AssertionError("must not discover")):
-            out = classify_site(site, mem, alignment=4)
+        import riscv_recovery.finite_set as finite_set_mod
+
+        self.assertFalse(hasattr(finite_set_mod, "_discover_elf_memory"))
+        out = classify_site(site, mem, alignment=4)
         self.assertEqual(out["finite_set_result"]["status"], "FINITE_UNDER_MODEL")
         self.assertEqual(out["finite_set_result"]["targets"], ["0x20004"])
 

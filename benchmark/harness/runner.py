@@ -15,7 +15,7 @@ from benchmark.harness.cfr import classify, export_suite, va_to_offset
 from benchmark.harness.verify_rv32i import verify_suite
 from benchmark.core.evaluator import metric
 from benchmark.core.storage import new_run
-from riscv_recovery.finite_set import evaluate
+from riscv_recovery.finite_set import BlockMemory, evaluate
 
 ROOT = Path(__file__).resolve().parents[2]
 SUITE = ROOT / 'benchmark/rv32i-edgecases'
@@ -114,7 +114,9 @@ def measure(cases, raw, run, version, k, budget, project=True):
             raise ValueError(f'Export is not the intended raw BRANCHIND site: {case["name"]}')
         found = {int(target, 16) for origin, target in re.findall(r'^REF ram:([0-9a-fA-F]+) -> ram:([0-9a-fA-F]+) COMPUTED_JUMP\b', dump, re.M) if int(origin, 16) == site}
         baseline = {'targets': [hex(x) for x in sorted(found)], **metric(case, found)}
-        result = evaluate(graph, k=k, budget=budget) if project else {'status': 'NOT_REQUESTED', 'targets': []}
+        fixture_path = run / 'fixtures' / case['file']
+        mem = BlockMemory.from_elf_bytes(fixture_path.read_bytes()) if fixture_path.is_file() else BlockMemory()
+        result = evaluate(graph, k=k, budget=budget, memory=mem) if project else {'status': 'NOT_REQUESTED', 'targets': []}
         actual = {int(t, 0) for t in result['targets']}
         result.update(metric(case, actual))
         row = {'case': case['name'], 'binary_sha256': case['sha256'], 'site_va': case['site'], 'ground_truth': case['ground_truth'], 'ground_truth_kind': case['ground_truth_kind'],
@@ -132,7 +134,9 @@ def measure(cases, raw, run, version, k, budget, project=True):
     nested = read_json(nested_path) if nested_path.exists() and project else None
     checks = {}
     if nested is not None:
-        checks = {'k2_nested': evaluate(nested, k=2), 'budget1_nested': evaluate(nested, budget=1),
+        nested_elf = run / 'fixtures' / 'T3_nested.elf'
+        nested_mem = BlockMemory.from_elf_bytes(nested_elf.read_bytes()) if nested_elf.is_file() else BlockMemory()
+        checks = {'k2_nested': evaluate(nested, k=2, memory=nested_mem), 'budget1_nested': evaluate(nested, budget=1, memory=nested_mem),
                   'cycle': evaluate({'root': 0, 'nodes': [{'id': 0, 'size': 4, 'opcode': 'COPY', 'inputs': [0]}]})}
         for key, reason in (('k2_nested', 'SET_LIMIT'), ('budget1_nested', 'BUDGET'), ('cycle', 'CYCLE')):
             if checks[key].get('reason') != reason or checks[key]['status'] != 'REFUSED':
