@@ -1,7 +1,7 @@
 # Thiết kế nghiên cứu bóc tách cho Hướng đi A (Direction A Ablation Study Design)
 
 > [!NOTE]
-> **Mã tác vụ:** `T-20261128-01` (Cột mốc M4)  
+> **Mã tác vụ:** `T-20261128-01` (Thiết kế ở M1 — Đo kiểm ở M4)  
 > **Phạm vi nghiên cứu:** Đánh giá phương pháp luận Hướng đi A trên bộ dữ liệu `full-v1` (324 file ELF bị lược bỏ biểu tượng, 9.896 điểm nhảy indirect, 2.282 điểm nội hàm, 640 điểm Ghidra chưa xử lý sạch, trong đó có 204 điểm bảng nhảy Class `0+1` mục tiêu).
 
 ---
@@ -47,6 +47,30 @@ Kết quả phân tích khảo sát từ dữ liệu thực tế (`sites.jsonl`)
 ### Chỉ số đo đạc cần thu thập
 1. Số lượng trong tổng số `204` điểm Class `0+1` (đặc biệt là `44` điểm mồ côi chứa `PARTIAL_PDB`) tự động chuyển sang trạng thái sạch (`CLEAN`) hoàn toàn nhờ vào việc sửa lỗi hạ tầng cơ sở của Ghidra.
 2. Danh sách các điểm còn sót lại (residual sites) mà Ghidra vẫn chịu thua ngay cả khi đã được bù đắp phân rã và dựng khung hàm.
+
+---
+
+## 5. Tầng 2: Ablation 2 — Khôi phục hạ tầng kết hợp Bộ giải ghép 3 chặng (Full Direction A)
+
+### Cơ chế thực thi
+- Bật đồng thời phần khôi phục hạ tầng ở Tầng 1 (quét giải mã bù `.text` và dựng khung hàm) cùng **Hybrid 3-Stage Evaluator (v2)** (`--mode=full`):
+  - Áp dụng quy tắc **Exact-First Block-Fallback** tại nút `LOAD(.rodata)` qua hai lớp chuyển đổi `HighPcodeAdapter` và `RawPcodeAdapter` sang `Unified Def-Use Graph`.
+  - Tách riêng ngưỡng `k_phi = 8` và `k_table = 256`, đọc phần tử `1/2/4` byte, truyền hàm chiếu một biến **Stage-3 Projection**, và khóa biên `.rodata` bằng **Dual Staking** + **Table Boundary Oracle** 3 tầng (`SKIP` lỗ trống `next_func_entry`, `STOP` khi chạm thân hàm khác).
+- Mặc định plugin bỏ qua các điểm nhảy mà Ghidra đã giải sạch không cảnh báo để giữ nguyên mẫu số `204` ca lỗi nền. Một lượt chạy đối chứng bổ sung bật cờ `--audit-clean-tables` để thống kê riêng số ca Ghidra tự nhận sạch nhưng đọc tràn xuyên hàm (như mẫu `propagatemark`) mà không làm nhiễu bảng đối chiếu chính.
+
+### Chỉ số đo đạc cần thu thập
+1. **Tổng số ca Lớp `0+1` phục hồi hoàn chỉnh** trên `204` điểm mục tiêu, và **độ tăng ròng thuần thuật toán** ($\Delta = \text{Ablation 2} - \text{Ablation 1}$) nhằm tách biệt đóng góp của bộ giải 3 chặng khỏi phần sửa lỗi hạ tầng Ghidra.
+2. **Phân rã theo nguồn đồ thị đầu vào:** Tỷ lệ ca cứu được qua nhánh **High P-code SSA** so với nhánh dự phòng **Raw P-code**, kèm thời gian xử lý trung vị và p95 trên mỗi site / mỗi ELF.
+3. **Bảo toàn tính đúng đắn nội hàm:** Tỷ lệ thu hồi trên 12 testcase kiểm chuẩn cũ, tỷ lệ từ chối an toàn (**Sound Refusal**) trên `6b_tailcall` (`218` ca) và `6b_other` (`76` ca), cùng kết quả kiểm tra tràn hàm từ lượt chạy `--audit-clean-tables`.
+
+### Bảng đối chiếu 3 cấu hình đánh giá (dự kiến điền số liệu tại M4)
+
+| Chỉ số | Baseline Ghidra 12.1.4 | Tầng 1: Infra Only | Tầng 2: Full Direction A |
+| :--- | :--- | :--- | :--- |
+| Ca Lớp `0+1` phục hồi sạch (`/204`) | `0` | `[đo tại M4]` | `[đo tại M4]` |
+| Đóng góp ròng thuật toán ($\Delta$) | — | — | `Ablation 2 - Ablation 1` |
+| Cạnh giả xuyên hàm (so với DWARF) | `0` (trên 204 lỗi); `>0` ở ngoại lệ sạch `lgc.c` | `[đo tại M4]` | Mục tiêu `0` |
+| Lọt lưới nhóm `6b` (`294` ca) | `0` | `[đo tại M4]` | Mục tiêu `0` |
 
 ---
 

@@ -151,3 +151,19 @@ Classify ambiguous files by actual responsibility (`PROJECT`, `BENCHMARK`, `RESE
    ```
    (Do not read `check_context_md.py` source into context unless debugging the linter itself.)
 4. **Architecture explanations:** Ground diagrams/explanations directly in inspected files (`[path](file:///...)`), symbol names, P-code opcodes, and RV32I addresses; never invent symbols.
+
+---
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `helloguy1234/Project_3` via `gh` CLI. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+Canonical labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See [docs/agents/triage-labels.md](docs/agents/triage-labels.md).
+
+### Domain docs
+
+Single-context terminology and architecture decisions live in `docs/GLOSSARY.md` and `docs/architecture-decisions/`. See [docs/agents/domain.md](docs/agents/domain.md).

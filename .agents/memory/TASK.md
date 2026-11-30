@@ -1,9 +1,9 @@
 # Active Task — T-20261128-01 — Hiện thực Hướng A: Bộ giải ghép 3 chặng (BPA + Finite-Set) & Raw P-code Fallback cho Lớp 0+1
 
-Status: PLANNED
+Status: IN_PROGRESS
 Owner scope: /
 Started: 2026-11-28
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 ## Goal
 
@@ -21,7 +21,7 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Acceptance criteria
 
-- [ ] **M1 (Spec & Plan):** Thiết kế chi tiết mô hình 3 chặng, định dạng đồ thị chung (`high_graph`/`raw_graph`), thuật toán **Table Boundary Oracle** và lộ trình kiểm thử được người dùng duyệt trước khi sửa `project/src/`.
+- [x] **M1 (Spec & Plan):** Thiết kế chi tiết mô hình 3 chặng, định dạng đồ thị chung (`high_graph`/`raw_graph`), thuật toán **Table Boundary Oracle** và lộ trình kiểm thử được người dùng duyệt trước khi sửa `project/src/` (`docs/GLOSSARY.md`, `docs/architecture-decisions/`, Spec Issue `#1`, và 9 Scrum sub-issues `#2`, `#4..#11` trên GitHub).
 - [ ] **M2 (Core Evaluator & Unit Tests):** Nâng cấp `project/src/riscv_recovery/finite_set.py` (tách `k_phi=8` và `k_table=256`, đọc `.rodata` `1/2/4` byte, mô hình 3 chặng BPA-table + Finite-Set code-offset, Boundary Oracle 3 tầng, hỗ trợ `raw_graph` fallback, gỡ `_discover_elf_memory` phụ thuộc `benchmark/`). Toàn bộ unit tests cũ + mới pass, giữ 12/12 ca chuẩn cũ.
 - [ ] **M3 (Ghidra Plugin Integration):** Đồng bộ sang `RV32IBPARecoveryPlugin.java` (kiểm tra `hf.getJumpTables()` trước khi giải, `DisassembleCommand` bù cho vùng mồ côi, trích `raw_graph` khi thiếu `HighFunction`, ghi `JumpTable.writeOverride` + disassemble đích mới + `fixupFunctionBody` + re-decompile lượt 2).
 - [ ] **M4 (Corpus Re-evaluation):** Đo kiểm lại trên `pilot-b1` -> `full-v1`, nâng kết quả Lớp `0+1` từ `0/204` lên số lượng phục hồi thực dương rõ rệt với **0 cạnh giả nhảy xuyên hàm** (đối chiếu DWARF), giữ từ chối an toàn trên `6b`.
@@ -38,20 +38,18 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã chốt quyết định chiến lược **Hướng A (Mức A2)** tại Trạm dừng S4 ngày `2026-11-28`, hoàn tất commit chuẩn hóa `7d55c5f`, cập nhật [project-synthesis.md](../../research/notes/architecture/project-synthesis.md), và **đã phân tích & chốt trọn vẹn lời giải cho cả 4 bức tường (Tường 1, 2, 3, 4)** lưu tại [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md) cùng thiết kế đo bóc tách 2 tầng + 3 chỉ số FP lan truyền tại [direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md). Chưa sửa `project/src/` hay `DoAn_Report/`.
+**Hoàn tất 100% cột mốc M1** (`/mp-grill-docs`, `/mp-setup`, khung Gradle `8.13`, `/mp-to-spec` Issue `#1`, và `/mp-to-tickets` 9 sub-issue `#2, #4..#11` với cạnh `blocked-by` gốc trên `helloguy1234/Project_3`; `#3` trùng lặp đã đóng). Chưa sửa thuật toán `finite_set.py` hay mã Java, chưa sửa `DoAn_Report/`.
 
 ## Current working point
 
-Hoàn tất phân tích kỹ thuật cả 4 bức tường trong giai đoạn **M1**:
-- **Bức tường 1:** ĐÃ CHỐT (quét giải mã bù `.text` + 4 hàng rào lọc FP [`0/2,351` rác trên `full-v1`]; tách lớp Adapter `HighPcode`/`RawPcode` -> `Unified Def-Use Graph`; chiều GHI `DisassembleCommand` + `CreateFunctionCmd`/`fixupFunctionBody` + `JumpTable.writeOverride`; đo bóc tách 2 tầng + 3 chỉ số FP).
-- **Bức tường 2:** ĐÃ CHỐT (thuật toán 2 bước Exact-First / Block-Fallback tại `LOAD(.rodata)`, chỉ kích hoạt cắt Chặng 1 trên Mã `0` & `1` [`C1=Có ∧ C2=Có`], tách biểu thức nhẹ kiểu SJA `table_base + index_expr` + `local_guard` trước khi fallback sang khối BPA, bổ sung `SUBPIECE` & đọc ELF Section Headers `.rodata`).
-- **Bức tường 3:** ĐÃ CHỐT (tách 2 tham số cấu hình được `k_phi = 8` [dẫn chứng Frama-C Eva 22.0 `-eva-ilevel=8`, rủi ro ghép chéo path-insensitive & $O(K_\phi^2)$, giữ `T9_set_limit`] và `k_table = 256` [cơ sở `full-v1` `max=85` + phủ FSM 256 nhánh] qua cờ `from_table`; nâng cấp `BlockMemory.read_entry(addr, size ∈ {1,2,4})` và tách căn chỉnh dữ liệu bảng với căn chỉnh đích nhảy `2/4` byte).
-- **Bức tường 4:** ĐÃ CHỐT (hệ thống cắm cọc kép `F_stakes` `[prev_func_entry, next_func_entry)` trên `.text` + `R_stakes` `PAB`/xref/section-end trên `.rodata` kết hợp **Table Boundary Oracle 3 tầng**: `local_guard` `BLTU`/`BGEU` [`90.69%` trong 64B / `98.04%` trong 256B] -> cọc `.rodata` -> sàng `.text` + phân biệt lỗ trống `.L_unreachable` `target == next_func_entry` [`SKIP`/`continue`] với đọc tràn sang hàm khác [`STOP`/`break`]; xác minh `912/912 = 100%` ca Lớp `0` có `anchor == table_base ∈ .rodata` nên byte đệm `0x00` tự rụng ngoài `.text`).
+Đã chốt trọn vẹn Spec (`#1`) và cây 9 ticket Scrum theo lát cắt dọc (`T01`=`#2`, `T02`=`#4`, `T03`=`#5`, `T04`=`#6`, `T05`=`#7`, `T06`=`#8`, `T07`=`#9`, `T08`=`#10`, `T09`=`#11`). Biên sẵn sàng chạy ngay (không bị chặn) cho vòng Red-Green TDD đầu tiên gồm **2 ticket độc lập**:
+- **`[T01]` (`#2`):** Prefactor bản mẫu Python và dựng cổng đánh giá Unified Def-Use Graph nền trên JUnit 5.
+- **`[T06]` (`#8`):** Giải mã bù vùng mã mồ côi (`Orphan Site`), dựng khung hàm trên Ghidra và vận hành `--mode=infra-only`.
 
 ## Exact next actions
 
-1. Lập bản kế hoạch triển khai chi tiết **M1 (`writing-plans`)** bám sát [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md) và [direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md), trình người dùng duyệt.
-2. Sau khi được duyệt, chuyển `Status` sang `IN_PROGRESS` và bắt đầu triển khai **M2** (`project/src/riscv_recovery/finite_set.py` + `project/tests/`).
+1. Chọn bắt đầu từ **`#2` (`T01`)** hoặc **`#8` (`T06`)** (hoặc chạy song song hai nhánh) qua `/mp-implement` theo chu trình Red-Green TDD (viết test tại 3 mặt cắt đã duyệt trước khi viết mã sản phẩm).
+2. Tiếp tục các ticket kế tiếp theo thứ tự phụ thuộc `blocked-by` cho tới `#10` (`T08`) và `#11` (`T09`, M4).
 
 ## Files currently involved
 
@@ -64,7 +62,7 @@ Hoàn tất phân tích kỹ thuật cả 4 bức tường trong giai đoạn **
 
 ## Open questions / Blockers
 
-- Chưa có blocker kỹ thuật; bước kế tiếp là thống nhất bản thiết kế M1 (đặc biệt là quy tắc dừng của Table Boundary Oracle) trước khi sửa code.
+- Không còn blocker nào ở M1; sẵn sàng triển khai vòng Red-Green TDD đầu tiên trên `#2` (`T01`) và `#8` (`T06`).
 
 ## Do not redo
 

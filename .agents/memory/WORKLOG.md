@@ -1030,3 +1030,75 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Lập bản kế hoạch triển khai chi tiết **M1 (`writing-plans`)** cho `finite_set.py` (M2) và `RV32IBPARecoveryPlugin.java` (M3) bám sát [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md), xin duyệt người dùng rồi chuyển `T-20261128-01` sang `IN_PROGRESS`.
+
+
+
+## 2026-11-30 — T-20261128-01 — Hoàn tất M1a: `/mp-grill-docs`, `/mp-setup`, vá tài liệu nghiên cứu và dựng khung Gradle Ghidra Extension
+
+Status at end: IN_PROGRESS (M1a complete; ready for `/mp-to-spec` & `/mp-to-tickets`)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Hoàn tất phỏng vấn thiết kế `/mp-grill-docs` (4 vòng) cùng người dùng: khóa định vị `finite_set.py` làm prototype thuần JSON, sản phẩm chính là Ghidra Java Extension build bằng Gradle `8.13` + JUnit 5, hàm chiếu Chặng 3 (**Stage-3 Projection**) một biến, tách 3 mốc `pab_base` / `effective_base` / `stage3_anchor`, và giữ cờ `--audit-clean-tables` cho kiểm tra tràn hàm ngoài mẫu số `204` ca lỗi.
+- Tạo bộ tài liệu miền và cấu hình `/mp-setup`: [docs/GLOSSARY.md](../../docs/GLOSSARY.md), 3 ADR tại [docs/architecture-decisions/](../../docs/architecture-decisions/), các file cấu hình GitHub Issues trong [docs/agents/](../../docs/agents/), và khối `## Agent skills` trong [AGENTS.md](../../AGENTS.md).
+- Bổ sung quy tắc *No Silent Workarounds on Missing Tools/Env* vào `C:\Users\hello\.gemini\config\USER_MEMORY.md`.
+- Cài đặt chính quy môi trường: tách bản Gradle `8.13` độc lập tại `%LOCALAPPDATA%\Programs\Gradle\gradle-8.13`, đặt biến User `GRADLE_HOME`, `GHIDRA_INSTALL_DIR` và `PATH`, cài `gh` CLI `2.106.0` qua `winget` (`GitHub.cli`).
+- Khởi tạo khung Ghidra 12.1.4 Extension trong `project/` (`settings.gradle`, `build.gradle`, `extension.properties`, `Module.manifest`, `gradlew.bat`, `BuildHarnessSmokeTest.java`) kèm `includeBuild('project')` tại gốc `settings.gradle` và cập nhật loại trừ cho `.idea/Project_3.iml`, `.vscode/settings.json`, `.gitignore`.
+- Khắc phục tài liệu nghiên cứu: bổ sung **Mục 5 (Tầng 2: Ablation 2 + bảng đối chiếu 3 cột)** và sửa nhãn đầu trang trong [direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md) & [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md); sửa 2 chỗ ghi cũ `K_table = 128` -> `256` trong [project-synthesis.md](../../research/notes/architecture/project-synthesis.md).
+
+### Evidence / files
+
+- `docs/GLOSSARY.md`, `docs/architecture-decisions/0001..0003*.md`, `docs/agents/*.md`, `AGENTS.md`
+- `settings.gradle`, `project/{settings.gradle,build.gradle,extension.properties,Module.manifest,gradlew*,src/test/java/riscv/recovery/BuildHarnessSmokeTest.java}`
+- `.idea/Project_3.iml`, `.vscode/settings.json`, `.gitignore`
+- `research/notes/architecture/{direction-a-ablation-study-design.md,direction-a-four-walls-solutions.md,project-synthesis.md}`
+
+### Validation
+
+- `project/gradlew.bat -p project test buildExtension`: pass 1/1 JUnit 5 smoke test (`PcodeOp.BRANCHIND == 6`), đóng gói thành công `project/dist/ghidra_12.1.4_PUBLIC_20261130_rv32i_hybrid_recovery.zip`.
+- `python scripts/check_research_layout.py`, `python .agents/skills/project-context-analysis/scripts/check_context_md.py`, `python -m unittest discover -s project/tests`, `python -m unittest discover -s benchmark/tests` (xem kết quả cuối phiên).
+
+### Exact next step
+
+1. Người dùng chạy `gh auth login` một lần trên terminal.
+2. Chạy `/mp-to-spec` để duyệt 2 mặt cắt kiểm thử và tạo Spec trên GitHub Issues, sau đó chạy `/mp-to-tickets` tách ticket Scrum Red-Green TDD.
+
+
+
+## 2026-11-30 — T-20261128-01 — Xuất bản Spec Hướng A lên GitHub Issue #1 (`/mp-to-spec`)
+
+Status at end: IN_PROGRESS (M1b `/mp-to-spec` complete; M1 final step `/mp-to-tickets` next)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Xác nhận `gh auth status` đã đăng nhập tài khoản `helloguy1234` và đồng bộ 5 nhãn chuẩn (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) trên `helloguy1234/Project_3`.
+- Tổng hợp và xuất bản bản Spec đầy đủ của Hướng A (24 user stories, 7 quyết định triển khai, 3 mặt cắt kiểm thử đã duyệt) lên GitHub Issue `#1`: `https://github.com/helloguy1234/Project_3/issues/1` với nhãn `ready-for-agent`.
+- Cập nhật [TASK.md](TASK.md) chuyển sang bước cuối của M1 là chạy `/mp-to-tickets` từ Issue `#1`.
+
+### Validation
+
+- `gh issue view https://github.com/helloguy1234/Project_3/issues/1 --json number,title,url,labels`: xác nhận Issue `#1` và nhãn `ready-for-agent`.
+- `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` (xem kết quả cuối lượt).
+
+
+
+## 2026-11-30 — T-20261128-01 — Xuất bản 9 sub-issue Scrum (`/mp-to-tickets`) và đóng cột mốc M1
+
+Status at end: IN_PROGRESS (M1 DONE; unblocked frontier `#2` [T01] and `#8` [T06] ready for Red-Green TDD)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Chia nhỏ Spec Issue `#1` thành 9 sub-issue Scrum theo lát cắt dọc kèm cạnh phụ thuộc `blocked-by` gốc trên `helloguy1234/Project_3` (nhãn `ready-for-agent`):
+  - `#2` `[T01]` (unblocked) -> `#4` `[T02]` -> `#5` `[T03]` -> `#6` `[T04]` -> `#7` `[T05]`
+  - `#8` `[T06]` (unblocked) + `#2` `[T01]` -> `#9` `[T07]`
+  - `#7` `[T05]` + `#9` `[T07]` -> `#10` `[T08]` -> `#11` `[T09]`
+- Đóng `#3` (bản trùng lặp phát sinh do lỗi truyền tham số PowerShell ở lần gọi đầu, gỡ khỏi parent `#1` và gắn nhãn `wontfix`).
+- Đánh dấu hoàn thành `[x]` cột mốc **M1** trong [TASK.md](TASK.md) và đồng bộ [CONTEXT.md](CONTEXT.md), [MEMORY.md](../MEMORY.md).
+
+### Validation
+
+- `gh issue list --repo helloguy1234/Project_3 --state open`: đúng 10 issue mở (`#1` Spec + 9 sub-issues `#2, #4..#11`), xác minh `blockedBy` trên `#4` và `#10`.
+- `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` (xem kết quả cuối lượt).

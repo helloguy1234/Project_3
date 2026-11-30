@@ -1,6 +1,6 @@
 # Project Context — RV32I / Ghidra Thesis Workspace
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 ## Project objective
 
@@ -52,7 +52,7 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 | Scope | Task ID | Status | Task context | Short summary |
 |---|---|---|---|---|
-| `/` | T-20261128-01 | PLANNED | [TASK.md](TASK.md) | Đã chốt **Hướng A (Mức A2)** và hoàn tất phân tích kỹ thuật cả **4/4 bức tường** tại [direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md); sẵn sàng lập kế hoạch triển khai M1 trước khi cài đặt M2–M3. |
+| `/` | T-20261128-01 | IN_PROGRESS | [TASK.md](TASK.md) | Đang thực hiện **Hướng A (Mức A2)**: đã **hoàn tất 100% M1** (tài liệu miền `docs/`, khung Gradle `8.13`, Spec Issue `#1` và 9 Scrum sub-issues `#2, #4..#11` trên GitHub); sẵn sàng vào Red-Green TDD cho `#2` (`T01`) và `#8` (`T06`). |
 
 ## Directory context map
 
@@ -88,6 +88,6 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 ## Navigation / handoff
 
-- Highest-priority active task: `T-20261128-01` (`PLANNED` — thiết kế M1 và hiện thực Hướng A cho Lớp `0+1` sau khi chốt tại Trạm dừng S4).
+- Highest-priority active task: `T-20261128-01` (`IN_PROGRESS` — hoàn tất M1, sẵn sàng triển khai Red-Green TDD từ `#2` (`T01`) và `#8` (`T06`)).
 - Authoritative TASK.md: [TASK.md](TASK.md)
 - Context scopes to read next: [DEAD_ENDS.md](DEAD_ENDS.md), [domains/project/CONTEXT.md](domains/project/CONTEXT.md), [research/notes/architecture/project-synthesis.md](../../research/notes/architecture/project-synthesis.md), [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)

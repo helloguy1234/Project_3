@@ -1,0 +1,20 @@
+{
+  "files.watcherExclude": {
+    "**/.local/**": true,
+    "**/archive/**": true,
+    "**/runs/**": true,
+    "**/benchmark/runs/**": true
+  },
+  "search.exclude": {
+    "**/.local/**": true,
+    "**/archive/**": true,
+    "**/runs/**": true,
+    "**/benchmark/runs/**": true
+  },
+  "java.import.exclusions": [
+    "**/.local/**",
+    "**/archive/**",
+    "**/runs/**",
+    "**/benchmark/**"
+  ]
+}

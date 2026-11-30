@@ -1,6 +1,6 @@
 # Context — research/
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 Parent context: [../../CONTEXT.md](../../CONTEXT.md)
 
 ## Scope responsibility
@@ -64,8 +64,8 @@ Khi viết báo cáo, phân biệt `Source fact`, `Experiment fact`, `Inference`
 ## Active work
 
 - Task ID: T-20261128-01
-- Status: PLANNED
-- Authoritative task context: [../../TASK.md](../../TASK.md) (chốt Hướng A tại S4; cập nhật luận văn `DoAn_Report/` và `BANG_DIEM_*` tại mốc M5 sau khi có kết quả hậu kiểm corpus)
+- Status: IN_PROGRESS
+- Authoritative task context: [../../TASK.md](../../TASK.md) (đã vá Mục 5 `direction-a-ablation-study-design.md`, đồng bộ `K_table=256`; cập nhật luận văn `DoAn_Report/` và `BANG_DIEM_*` tại mốc M5 sau khi có kết quả hậu kiểm corpus)
 
 ## Child scopes
 

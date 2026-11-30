@@ -8,6 +8,11 @@ benchmark/configs/benchmark.local.json
 config/benchmark.local.json
 benchmark/testcases/.archive/
 project/build/
+project/dist/
+project/lib/
+.gradle/
+**/.gradle/
+out/
 project_tree.txt
 
 # Python caches and bytecode

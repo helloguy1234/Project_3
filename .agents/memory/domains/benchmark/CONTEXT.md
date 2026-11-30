@@ -1,6 +1,6 @@
 # Context — benchmark/
 
-Last updated: 2026-11-28
+Last updated: 2026-11-30
 Parent context: [../../CONTEXT.md](../../CONTEXT.md)
 
 ## Scope responsibility
@@ -79,8 +79,8 @@ CLI / Streamlit / matrix / compatibility wrapper
 ## Active work
 
 - Task ID: T-20261128-01
-- Status: PLANNED
-- Authoritative task context: [../../TASK.md](../../TASK.md) (`T-20261124-01` đã chốt Hướng A tại S4; chuẩn bị dùng `corpus_survey` đánh giá hậu kiểm Lớp `0+1`)
+- Status: IN_PROGRESS
+- Authoritative task context: [../../TASK.md](../../TASK.md) (`T-20261128-01` đang ở M1a -> sắp chạy đánh giá hậu kiểm Lớp `0+1` ở M4)
 
 ## Child scopes
 

@@ -1,8 +1,8 @@
 # Giải pháp Kỹ thuật 4 Bức tường cho Hướng đi A (`T-20261128-01`)
 
 > [!NOTE]
-> **Mã tác vụ:** `T-20261128-01` (Cột mốc M4)  
-> **Mục tiêu:** Tài liệu kỹ thuật tổng hợp giải pháp chi tiết cho 4 bức tường kiểm thử của Hướng đi A trên bộ dữ liệu `full-v1`, làm cơ sở trực tiếp để biên soạn đặc tả M1.
+> **Mã tác vụ:** `T-20261128-01` (Thiết kế M1 — Triển khai M2–M4)  
+> **Mục tiêu:** Tài liệu kỹ thuật tổng hợp giải pháp chi tiết cho 4 bức tường kiểm thử của Hướng đi A trên bộ dữ liệu `full-v1`, làm cơ sở trực tiếp để biên soạn đặc tả M1. Thuật ngữ chuẩn hóa toàn dự án xem tại [docs/GLOSSARY.md](../../../docs/GLOSSARY.md).
 
 ---
 
