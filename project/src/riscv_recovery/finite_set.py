@@ -614,10 +614,12 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                 infos.append(info)
         return infos
 
-    def _scan_guarded_table(ptr_info, entry_size):
+    def _scan_guarded_table(ptr_info, entry_size, stage3_project=None, anchor_card=1):
         mask = (1 << (entry_size * 8)) - 1
         start_addr = ptr_info.effective_base
         max_entries = min(local_guard.upper_bound, k_table)
+        if anchor_card > 1 and max_entries * anchor_card > k_table:
+            raise Refuse("SET_LIMIT")
         rodata_stop = None
         if oracle_ctx is not None and oracle_ctx.rodata_stakes:
             after = [s for s in oracle_ctx.rodata_stakes if s > start_addr]
@@ -630,96 +632,189 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
             if rodata_stop is not None and entry_addr + entry_size > rodata_stop:
                 break
             raw_val = block_model.read_entry(entry_addr, entry_size)
-            target = raw_val & mask
-            if target % req_align != 0:
-                raise Refuse("INVALID_TABLE_TARGET")
-            if oracle_ctx is not None and oracle_ctx.valid_text_ranges:
-                if not any(start <= target < end for start, end in oracle_ctx.valid_text_ranges):
+            projected = stage3_project(raw_val) if stage3_project is not None else [raw_val & mask]
+            for target in projected:
+                if target % req_align != 0:
                     raise Refuse("INVALID_TABLE_TARGET")
-            if oracle_ctx is not None and oracle_ctx.prev_func_entry < oracle_ctx.next_func_entry:
-                if not (oracle_ctx.prev_func_entry <= target < oracle_ctx.next_func_entry):
-                    raise Refuse("CROSS_FUNCTION_TARGET")
-            valid_targets.add(target)
-            if len(valid_targets) > k_table:
-                raise Refuse("SET_LIMIT")
+                if oracle_ctx is not None and oracle_ctx.valid_text_ranges:
+                    if not any(start <= target < end for start, end in oracle_ctx.valid_text_ranges):
+                        raise Refuse("INVALID_TABLE_TARGET")
+                if oracle_ctx is not None and oracle_ctx.prev_func_entry < oracle_ctx.next_func_entry:
+                    if not (oracle_ctx.prev_func_entry <= target < oracle_ctx.next_func_entry):
+                        raise Refuse("CROSS_FUNCTION_TARGET")
+                valid_targets.add(target)
+                if len(valid_targets) > k_table:
+                    raise Refuse("SET_LIMIT")
 
         if not valid_targets:
             raise Refuse("EMPTY_OR_DEGENERATE_TABLE")
         return valid_targets
 
-    def _leads_to_load(node_id, seen_ids=None):
-        seen_ids = set() if seen_ids is None else seen_ids
-        cur = node_id
-        while cur not in seen_ids:
-            seen_ids.add(cur)
-            n = nodes[cur]
-            if "constant" in n:
-                return False
-            op = n.get("opcode", "INPUT")
-            inputs = n.get("inputs", [])
-            if op == "LOAD":
-                return True
-            if op in {"COPY", "CAST", "INT_ZEXT"} and inputs:
-                cur = inputs[0]
-            elif op == "MULTIEQUAL" and inputs and not _is_cyclic(cur):
-                return any(_leads_to_load(b, seen_ids.copy()) for b in inputs)
-            else:
-                return False
-        return False
+    def _apply_stage3_steps(initial_values, steps):
+        vals = initial_values
+        for step in reversed(steps):
+            vals = step(vals)
+        return vals
 
-    def _apply_wrapper_masks(values, wrapper_masks):
-        res = values
-        for mask in reversed(wrapper_masks):
-            res = {v & mask for v in res}
-        return res
-
-    def _resolve_fallback(node_id, seen_ids=None):
-        seen_ids = set() if seen_ids is None else seen_ids
-        wrapper_masks = []
-        cur = node_id
-        while cur not in seen_ids:
-            seen_ids.add(cur)
-            n = nodes[cur]
-            if "constant" in n:
+    def _make_stage3_step(op, node, const_by_pos, dyn_idx):
+        inputs = node.get("inputs", [])
+        width = node["size"] * 8
+        out_mask = (1 << width) - 1
+        if op in {"INT_ADD", "PTRSUB"} and len(inputs) == 2:
+            consts = sorted(const_by_pos[1 - dyn_idx][0])
+            return lambda vals, cs=consts, m=out_mask: list(dict.fromkeys((v + c) & m for v in vals for c in cs))
+        if op == "INT_SUB" and len(inputs) == 2:
+            consts = sorted(const_by_pos[1 - dyn_idx][0])
+            if dyn_idx == 1:
+                return lambda vals, cs=consts, m=out_mask: list(dict.fromkeys((c - v) & m for v in vals for c in cs))
+            return lambda vals, cs=consts, m=out_mask: list(dict.fromkeys((v - c) & m for v in vals for c in cs))
+        if op == "INT_LEFT" and len(inputs) == 2:
+            if dyn_idx != 0:
                 return None
-            op = n.get("opcode", "INPUT")
-            inputs = n.get("inputs", [])
-            if op in {"COPY", "CAST", "INT_ZEXT"} and inputs:
-                wrapper_masks.append((1 << (n["size"] * 8)) - 1)
-                cur = inputs[0]
-                continue
-            if op == "LOAD":
-                ptr_idx = 1 if len(inputs) > 1 else 0
-                if ptr_idx >= len(inputs):
-                    raise Refuse("UNSAFE_MEMORY_LOAD")
-                ptr_infos = _extract_table_pointers(inputs[ptr_idx], n["size"])
-                targets = set()
-                for info in ptr_infos:
-                    targets.update(_scan_guarded_table(info, n["size"]))
-                    if len(targets) > k_table:
-                        raise Refuse("SET_LIMIT")
-                return _apply_wrapper_masks(targets, wrapper_masks)
-            if op == "MULTIEQUAL" and inputs and not _is_cyclic(cur):
-                if not any(_leads_to_load(b) for b in inputs):
-                    return None
+            consts = sorted(const_by_pos[1][0])
+            return lambda vals, cs=consts, w=width, m=out_mask: list(
+                dict.fromkeys((0 if c >= w else (v << c)) & m for v in vals for c in cs)
+            )
+        if op == "INT_MULT" and len(inputs) == 2:
+            consts = sorted(const_by_pos[1 - dyn_idx][0])
+            return lambda vals, cs=consts, m=out_mask: list(dict.fromkeys((v * c) & m for v in vals for c in cs))
+        if op == "SUBPIECE" and len(inputs) == 2:
+            if dyn_idx != 0:
+                return None
+            consts = sorted(const_by_pos[1][0])
+            return lambda vals, cs=consts, m=out_mask: list(dict.fromkeys((v >> (c * 8)) & m for v in vals for c in cs))
+        if op == "PTRADD" and len(inputs) == 3:
+            if dyn_idx == 2:
+                return None
+            if dyn_idx == 0:
+                offsets = list(dict.fromkeys(
+                    (b * e) & out_mask
+                    for b in sorted(const_by_pos[1][0])
+                    for e in sorted(const_by_pos[2][0])
+                ))
+                return lambda vals, offs=offsets, m=out_mask: list(dict.fromkeys((v + off) & m for v in vals for off in offs))
+            pairs = [(a, e) for a in sorted(const_by_pos[0][0]) for e in sorted(const_by_pos[2][0])]
+            return lambda vals, ps=pairs, m=out_mask: list(dict.fromkeys((a + v * e) & m for v in vals for a, e in ps))
+        return None
+
+    def _resolve_stage3(node_id, steps=(), factor_card=1, active=None):
+        if active is None:
+            active = set()
+        if node_id in active:
+            return None
+        n = nodes[node_id]
+        if "constant" in n:
+            return None
+        op = n.get("opcode", "INPUT")
+        inputs = n.get("inputs", [])
+        out_mask = (1 << (n["size"] * 8)) - 1
+
+        if op in {"COPY", "CAST", "INT_ZEXT"} and inputs:
+            step = lambda vals, m=out_mask: list(dict.fromkeys(v & m for v in vals))
+            active.add(node_id)
+            try:
+                return _resolve_stage3(inputs[0], steps + (step,), factor_card, active)
+            finally:
+                active.remove(node_id)
+
+        if op == "INT_SEXT" and inputs:
+            in_bits = nodes[inputs[0]]["size"] * 8
+            in_mask = (1 << in_bits) - 1
+            sign_bit = 1 << (in_bits - 1)
+            step = lambda vals, im=in_mask, sb=sign_bit, ib=in_bits, om=out_mask: list(
+                dict.fromkeys((((v & im) - (1 << ib)) if ((v & im) & sb) else (v & im)) & om for v in vals)
+            )
+            active.add(node_id)
+            try:
+                return _resolve_stage3(inputs[0], steps + (step,), factor_card, active)
+            finally:
+                active.remove(node_id)
+
+        if op == "LOAD":
+            ptr_idx = 1 if len(inputs) > 1 else 0
+            if ptr_idx >= len(inputs):
+                raise Refuse("UNSAFE_MEMORY_LOAD")
+            ptr_infos = _extract_table_pointers(inputs[ptr_idx], n["size"])
+            max_entries = min(local_guard.upper_bound, k_table)
+            if factor_card > 1 and len(ptr_infos) * max_entries * factor_card > k_table:
+                raise Refuse("SET_LIMIT")
+            stage3_proj = lambda raw, lm=out_mask, st=steps: _apply_stage3_steps([raw & lm], st)
+            targets = set()
+            for info in ptr_infos:
+                targets.update(_scan_guarded_table(info, n["size"], stage3_project=stage3_proj, anchor_card=factor_card))
+                if len(targets) > k_table:
+                    raise Refuse("SET_LIMIT")
+            return (targets, True)
+
+        if op == "MULTIEQUAL" and inputs and not _is_cyclic(node_id):
+            active.add(node_id)
+            try:
                 merged = set()
+                any_table = False
                 for branch_id in inputs:
                     try:
-                        branch_vals, _ = visit(branch_id, 0, _EvalState())
-                        if any(v % req_align != 0 for v in branch_vals):
+                        branch_vals, branch_ft = visit(branch_id, 0, _EvalState())
+                        proj_vals = _apply_stage3_steps(list(branch_vals), steps)
+                        if any(v % req_align != 0 for v in proj_vals):
                             raise Refuse("RV32_ALIGNMENT")
-                        merged.update(branch_vals)
+                        merged.update(proj_vals)
+                        if branch_ft:
+                            any_table = True
                     except Refuse as branch_exc:
                         if str(branch_exc) not in FALLBACK_REASONS:
                             raise branch_exc
-                        fb_vals = _resolve_fallback(branch_id, seen_ids.copy())
-                        if fb_vals is None:
+                        fb_res = _resolve_stage3(branch_id, steps, factor_card, active)
+                        if fb_res is None:
                             raise branch_exc
+                        fb_vals, fb_table = fb_res
                         merged.update(fb_vals)
+                        if fb_table:
+                            any_table = True
                     if len(merged) > k_table:
                         raise Refuse("SET_LIMIT")
-                return _apply_wrapper_masks(merged, wrapper_masks)
-            return None
+                if not any_table:
+                    return None
+                return (merged, True)
+            finally:
+                active.remove(node_id)
+
+        if op in {"INT_ADD", "PTRSUB", "INT_SUB", "INT_LEFT", "INT_MULT", "SUBPIECE", "PTRADD"} and inputs:
+            const_by_pos = {}
+            dyn_children = []
+            for idx, cid in enumerate(inputs):
+                try:
+                    vals, ft = visit(cid, 0, _EvalState())
+                    const_by_pos[idx] = (vals, ft)
+                except Refuse as child_exc:
+                    dyn_children.append((idx, cid, child_exc))
+
+            if len(dyn_children) >= 2:
+                for _, _, child_exc in dyn_children:
+                    if str(child_exc) not in FALLBACK_REASONS:
+                        raise child_exc
+                raise Refuse("STAGE3_MULTI_DYNAMIC")
+            if not dyn_children:
+                return None
+
+            dyn_idx, dyn_cid, dyn_exc = dyn_children[0]
+            if str(dyn_exc) not in FALLBACK_REASONS:
+                raise dyn_exc
+            if any(ft for _, ft in const_by_pos.values()):
+                return None
+            const_card = math.prod(len(vals) for vals, _ in const_by_pos.values())
+            if const_card > eff_k_phi:
+                raise Refuse("SET_LIMIT")
+
+            step = _make_stage3_step(op, n, const_by_pos, dyn_idx)
+            if step is None:
+                return None
+
+            active.add(node_id)
+            try:
+                return _resolve_stage3(dyn_cid, steps + (step,), factor_card * const_card, active)
+            finally:
+                active.remove(node_id)
+
         return None
 
     primary_state = _EvalState()
@@ -732,9 +827,10 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
         except Refuse as exc:
             if local_guard is None or str(exc) not in FALLBACK_REASONS:
                 raise
-            fb_result = _resolve_fallback(graph["root"])
-            if fb_result is None:
+            fb_res = _resolve_stage3(graph["root"])
+            if fb_res is None:
                 raise
+            fb_result, _ = fb_res
             return {"status": "FINITE_UNDER_MODEL", "targets": [hex(v) for v in sorted(fb_result)], "visited": primary_state.visits}
     except Refuse as exc:
         return {"status": "REFUSED", "reason": str(exc), "targets": [], "visited": primary_state.visits}
