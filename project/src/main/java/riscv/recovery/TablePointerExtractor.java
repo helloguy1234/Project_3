@@ -1,5 +1,6 @@
 package riscv.recovery;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -129,6 +130,9 @@ public final class TablePointerExtractor {
                         if (node.inputs.isEmpty()) {
                             throw new RefuseException("EMPTY_NO_REACHABILITY_PROOF");
                         }
+                        if (isCyclic(nodeId)) {
+                            yield List.of(new BranchTerms(List.of(), List.of()));
+                        }
                         if (node.inputs.size() > kPhi) {
                             throw new RefuseException("SET_LIMIT");
                         }
@@ -157,6 +161,21 @@ public final class TablePointerExtractor {
             } finally {
                 active.remove(nodeId);
             }
+        }
+
+        private boolean isCyclic(int startId) {
+            Set<Integer> visited = new HashSet<>();
+            ArrayDeque<Integer> stack = new ArrayDeque<>(graph.node(startId).inputs);
+            while (!stack.isEmpty()) {
+                int cur = stack.pop();
+                if (cur == startId) {
+                    return true;
+                }
+                if (visited.add(cur)) {
+                    stack.addAll(graph.node(cur).inputs);
+                }
+            }
+            return false;
         }
 
         private List<BranchTerms> flattenPtrAddOffset(Node ptrAddNode, int sign) {

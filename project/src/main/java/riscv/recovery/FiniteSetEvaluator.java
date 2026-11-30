@@ -133,44 +133,7 @@ public final class FiniteSetEvaluator {
                     }
                     yield new FallbackOutcome(new EvalSet(Set.copyOf(masked), inner.evalSet().fromTable()), inner.totalVisits());
                 }
-                case "MULTIEQUAL" -> {
-                    if (node.inputs.isEmpty()) {
-                        throw new RefuseException("EMPTY_NO_REACHABILITY_PROOF");
-                    }
-                    Set<Long> combined = new HashSet<>();
-                    boolean anyFromTable = false;
-                    int visitsAcc = totalVisits;
-                    for (int branchId : node.inputs) {
-                        Session branchSession = new Session(graph, mem);
-                        try {
-                            EvalSet exactBranch = branchSession.visit(branchId, 0);
-                            visitsAcc += branchSession.visits;
-                            anyFromTable = anyFromTable || exactBranch.fromTable();
-                            int limit = anyFromTable ? kTable : kPhi;
-                            for (long v : exactBranch.values()) {
-                                Session.addBounded(combined, v, limit);
-                            }
-                        } catch (RefuseException branchErr) {
-                            visitsAcc += branchSession.visits;
-                            if (!FALLBACK_REASONS.contains(branchErr.getReason())) {
-                                throw branchErr;
-                            }
-                            FallbackOutcome fbBranch = evalWithBlockFallback(
-                                    graph, mem, branchId, branchErr, active, visitsAcc);
-                            visitsAcc = fbBranch.totalVisits();
-                            anyFromTable = anyFromTable || fbBranch.evalSet().fromTable();
-                            int limit = anyFromTable ? kTable : kPhi;
-                            for (long v : fbBranch.evalSet().values()) {
-                                Session.addBounded(combined, v, limit);
-                            }
-                        }
-                    }
-                    int finalLimit = anyFromTable ? kTable : kPhi;
-                    if (combined.size() > finalLimit) {
-                        throw new RefuseException("SET_LIMIT");
-                    }
-                    yield new FallbackOutcome(new EvalSet(Set.copyOf(combined), anyFromTable), visitsAcc);
-                }
+                case "MULTIEQUAL" -> evalMultiequalFallback(graph, mem, node, active, totalVisits);
                 case "LOAD" -> {
                     Set<Long> scanned = scanGuardedTable(graph, mem, node);
                     yield new FallbackOutcome(new EvalSet(Set.copyOf(scanned), true), totalVisits);
@@ -179,6 +142,53 @@ public final class FiniteSetEvaluator {
             };
         } finally {
             active.remove(nodeId);
+        }
+    }
+
+    private FallbackOutcome evalMultiequalFallback(
+            UnifiedGraph graph,
+            RodataMemory mem,
+            Node node,
+            Set<Integer> active,
+            int totalVisits) {
+        if (node.inputs.isEmpty()) {
+            throw new RefuseException("EMPTY_NO_REACHABILITY_PROOF");
+        }
+        Set<Long> combined = new HashSet<>();
+        boolean anyFromTable = false;
+        int visitsAcc = totalVisits;
+        for (int branchId : node.inputs) {
+            FallbackOutcome branch = evalBranchWithFallback(graph, mem, branchId, active, visitsAcc);
+            visitsAcc = branch.totalVisits();
+            anyFromTable = anyFromTable || branch.evalSet().fromTable();
+            int limit = anyFromTable ? kTable : kPhi;
+            for (long v : branch.evalSet().values()) {
+                Session.addBounded(combined, v, limit);
+            }
+        }
+        int finalLimit = anyFromTable ? kTable : kPhi;
+        if (combined.size() > finalLimit) {
+            throw new RefuseException("SET_LIMIT");
+        }
+        return new FallbackOutcome(new EvalSet(Set.copyOf(combined), anyFromTable), visitsAcc);
+    }
+
+    private FallbackOutcome evalBranchWithFallback(
+            UnifiedGraph graph,
+            RodataMemory mem,
+            int branchId,
+            Set<Integer> active,
+            int totalVisits) {
+        Session branchSession = new Session(graph, mem);
+        try {
+            EvalSet exactBranch = branchSession.visit(branchId, 0);
+            return new FallbackOutcome(exactBranch, totalVisits + branchSession.visits);
+        } catch (RefuseException branchErr) {
+            int visitsAfterExact = totalVisits + branchSession.visits;
+            if (!FALLBACK_REASONS.contains(branchErr.getReason())) {
+                throw branchErr;
+            }
+            return evalWithBlockFallback(graph, mem, branchId, branchErr, active, visitsAfterExact);
         }
     }
 

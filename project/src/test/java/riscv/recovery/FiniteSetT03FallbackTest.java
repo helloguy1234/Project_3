@@ -436,4 +436,47 @@ class FiniteSetT03FallbackTest {
         assertEquals("CROSS_FUNCTION_TARGET", evaluator.evaluate(rv32iGraph, memCrossFuncLow).reason);
         assertEquals("CROSS_FUNCTION_TARGET", evaluator.evaluate(rv32iGraph, memCrossFuncHigh).reason);
     }
+
+    @Test
+    void handlesCyclicMultiequalInPointerIndexWithRodataBaseAndRefusesCyclicPointerWithoutRodataBase() {
+        InMemoryRodata mem = tableMemory(0x11000L, 0x10060L, 0x10080L, 0x100A0L);
+        LocalGuard guard = new LocalGuard(3, 0x10010L, "BLTU");
+        FiniteSetEvaluator evaluator = new FiniteSetEvaluator();
+
+        // 1. INT_ADD(0x11000, cyclic_phi) where cyclic_phi = MULTIEQUAL(0, INT_ADD(cyclic_phi, 4))
+        // No INT_LEFT -> stride defaults to loadNode.size (4).
+        UnifiedGraph cyclicIdxGraph = new UnifiedGraph(
+                4,
+                6,
+                List.of(
+                        Node.constant(0, 4, 0L),
+                        Node.constant(1, 4, 4L),
+                        Node.op(2, 4, "MULTIEQUAL", List.of(0, 3)),
+                        Node.op(3, 4, "INT_ADD", List.of(2, 1)),
+                        Node.constant(4, 4, 0x11000L),
+                        Node.op(5, 4, "INT_ADD", List.of(4, 2)),
+                        Node.op(6, 4, "LOAD", List.of(0, 5))),
+                guard,
+                null);
+        EvaluationResult ok = evaluator.evaluate(cyclicIdxGraph, mem);
+        assertEquals(EvaluationStatus.FINITE_UNDER_MODEL, ok.status);
+        assertEquals(List.of(0x10060L, 0x10080L, 0x100A0L), ok.targets);
+
+        // 2. Cyclic MULTIEQUAL as the pointer itself without an outer .rodata pabBase -> UNSAFE_MEMORY_LOAD
+        UnifiedGraph cyclicPtrOnly = new UnifiedGraph(
+                4,
+                4,
+                List.of(
+                        Node.constant(0, 4, 0L),
+                        Node.constant(1, 4, 0x11000L),
+                        Node.constant(2, 4, 4L),
+                        Node.op(3, 4, "MULTIEQUAL", List.of(1, 5)),
+                        Node.op(5, 4, "INT_ADD", List.of(3, 2)),
+                        Node.op(4, 4, "LOAD", List.of(0, 3))),
+                guard,
+                null);
+        EvaluationResult unsafe = evaluator.evaluate(cyclicPtrOnly, mem);
+        assertEquals(EvaluationStatus.REFUSED, unsafe.status);
+        assertEquals("UNSAFE_MEMORY_LOAD", unsafe.reason);
+    }
 }
