@@ -1312,3 +1312,39 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Triển khai **`#11` (`[T09]`)**: đường ống đánh giá bóc tách 2 tầng (`infra-only` vs `full` + `--audit-clean-tables`) và hậu kiểm DWARF tự động từ `pilot-b1` sang `full-v1` (324 ELF) để hoàn tất **M4** và đóng Spec `#1`.
+
+
+
+## 2026-12-01 — T-20261128-01 — Hoàn tất Ticket #11 (`[T09]`), đóng Spec #1 & hoàn tất cột mốc M4: Đo bóc tách 2 tầng Hướng A trên 324 ELF (`full-v1`)
+
+Status at end: IN_PROGRESS (**M4 DONE**, Spec `#1` 9/9 DONE & closed; remaining milestone: **M5** `DoAn_Report/` & scorecards sync)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- **Đường ống bóc tách 2 tầng & hậu kiểm DWARF ([ablation_eval.py](../../benchmark/corpus_survey/ablation_eval.py), [cli.py](../../benchmark/corpus_survey/cli.py), [test_ablation_eval.py](../../benchmark/tests/test_ablation_eval.py)):**
+  - Triển khai và hợp nhất lệnh `ablate` chạy song song `--mode=infra-only` và `--mode=full --audit-clean-tables` trên từng ELF đã strip trong không gian Ghidra cô lập (`settings/<user>-ghidra/...`, `f4c2075` sửa lỗi đường dẫn Windows ngoài `Path.home()` và `331acde` chuẩn hóa `.resolve()`).
+  - Bổ sung bộ đọc bảng ký hiệu `.symtab` ELF32 thuần Python đối chiếu mọi đích đã hồi phục với khoảng hàm DWARF độc lập, tách riêng thống kê `clean_table_audits.json` khỏi mẫu số `204`, giữ nguyên tuyệt đối dữ liệu gốc `corpus-survey-{pilot-b1,full-v1}`.
+- **Cổng kiểm duyệt Pass-D dùng cọc CALL trực tiếp từ ISA ([CallStakeScanner.java](../../project/src/main/java/riscv/recovery/CallStakeScanner.java), [DualStakingIndex.java](../../project/src/main/java/riscv/recovery/DualStakingIndex.java), [GhidraDualStakingCollector.java](../../project/src/main/java/riscv/recovery/GhidraDualStakingCollector.java), [JumpTableDeferral.java](../../project/src/main/java/riscv/recovery/JumpTableDeferral.java), [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java)):**
+  - Lần chạy `full-v1` đầu (`direction-a-ablation-full-v1`) phát hiện `0` false edge từ bộ giải (`RECOVERED_BY_SOLVER`) nhưng Ghidra Stage-1 AutoAnalysis (`CLEANED_BY_INFRA`) tự sinh **77 DWARF cross-function false edges** trên đúng **6 site** hàm `modbus_ev_handler` trong `mongoose`.
+  - Lần thử `f9c1f9f` dùng `F_stakes` đầy đủ chặn được `mongoose` nhưng false-reject `7/9` ca sạch thật ở `pilot-b1-v2` (`delta = -2`) do `FunctionManager` băm nhỏ stub nội hàm.
+  - Sửa triệt để tại `286dfcd`: bổ sung `CallStakeScanner` quét trực tiếp ISA (`JAL rd!=0`, `C.JAL`, `AUIPC+JALR ra`, biên `.text`) tạo `callFStakes`; tại Pass D `--mode=full`, các bảng mới từ Stage 1 bị kiểm duyệt qua `buildCallStakedContextForSite`, dọn tham chiếu `COMPUTED_JUMP` cũ trước ghi đè và chuyển các ca vi phạm về Stage 2/3, giữ `Mode.INFRA_ONLY` nguyên trạng làm đối chứng.
+- Đánh dấu hoàn thành `[x]` cột mốc **M4** trong [TASK.md](TASK.md) và xuất kết quả chuẩn sang [research/evidence/evaluations/direction-a-ablation-full-v1/](../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md).
+
+### Validation
+
+- `project\gradlew.bat -p project test buildExtension --rerun-tasks --console=plain`: **62/62** JUnit 5 tests pass (`BUILD SUCCESSFUL`), `.zip` chứa `0` file `.py` và có `ghidra_scripts/RV32IBPARecoveryPlugin.java`.
+- `python -m unittest discover -s project/tests -v` (`36/36 OK`), `python -m unittest discover -s benchmark/tests` (`78/78 OK`).
+- **Gate 1 (`pilot-b1-v3`, `126/126` ELF `OK`):** Class `0+1` non-clean (`/25`) tăng từ `0/25` -> `9/25` (`36.0%`, Tier 1) -> `14/25` (`56.0%`, Tier 2; net $\Delta = +5$ / `+20.0 pp`); `0` DWARF false edges (cả 2 tier), `0` `6b` leakage.
+- **Gate 2 (`full-v2`, `324/324` ELF `OK`, `0` lỗi):**
+  - Class `0+1` non-clean (`/204`): Baseline `0/204` (`0.0%`) -> Tier 1 `infra-only` `133/204` (`65.20%`) -> **Tier 2 `full` `160/204` (`78.43%`, `recovered_any=171`; `CLEANED_BY_INFRA=127`, `RECOVERED_BY_SOLVER=33`: `17` `high_pcode` + `16` `raw_pcode`; net $\Delta = +27$ / `+13.23 pp`)**.
+  - Tổng Class `0+1` clean (`/1386`): Baseline `1182` (`85.28%`) -> Tier 1 `1315` (`94.88%`) -> **Tier 2 `1342` (`96.83%`)**.
+  - `dwarf_oracle`: Tier 1 = **`77`** cross-function false edges (6 site `mongoose`), **Tier 2 = `0`**.
+  - `non_table_6b_leakage` (`/294`: `218` tailcall + `76` other): Tier 1 = `0`, **Tier 2 = `0`**.
+  - `--audit-clean-tables` (ngoài mẫu số 204): kiểm toán `2,315` bảng baseline-clean -> plugin gắn cờ `30`, DWARF xác nhận `24` bảng tràn hàm.
+  - Hiệu năng solver (Tier 2, Class `0+1`, `n=73`): `p50 = 6.0 ms`, `p95 = 35.8 ms`, `max = 59.0 ms`.
+- `python scripts/check_research_layout.py` và `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` (`Exit Code 0`).
+
+### Exact next step
+
+Thực hiện cột mốc **M5**: cập nhật luận văn `research/reports/DoAn_Report/` (Chương 3, 4, 5, 6) và `research/evidence/evaluations/BANG_DIEM_*` theo kiến trúc Hướng A cùng kết quả bóc tách 2 tầng `full-v1`, sau đó biên dịch lại `DoAn.pdf`.

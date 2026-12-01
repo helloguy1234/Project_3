@@ -24,7 +24,7 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 - [x] **M1 (Spec & Plan):** Thiết kế chi tiết mô hình 3 chặng, định dạng đồ thị chung (`high_graph`/`raw_graph`), thuật toán **Table Boundary Oracle** và lộ trình kiểm thử được người dùng duyệt trước khi sửa `project/src/` (`docs/GLOSSARY.md`, `docs/architecture-decisions/`, Spec Issue `#1`, và 9 Scrum sub-issues `#2`, `#4..#11` trên GitHub).
 - [x] **M2 (Core Evaluator & Unit Tests):** Nâng cấp `project/src/riscv_recovery/finite_set.py` (tách `k_phi=8` và `k_table=256`, đọc `.rodata` `1/2/4` byte, mô hình 3 chặng BPA-table + Finite-Set code-offset, Boundary Oracle 3 tầng, hỗ trợ `raw_graph` fallback, gỡ `_discover_elf_memory` phụ thuộc `benchmark/`). Toàn bộ unit tests cũ + mới pass, giữ 12/12 ca chuẩn cũ (`T01`..`T05`: `36/36` Python, `57/57` JUnit 5, `73/73` benchmark).
 - [x] **M3 (Ghidra Plugin Integration):** Đồng bộ sang `RV32IBPARecoveryPlugin.java` (kiểm tra `hf.getJumpTables()` trước khi giải, `DisassembleCommand` bù cho vùng mồ côi, trích `raw_graph` khi thiếu `HighFunction`, ghi `JumpTable.writeOverride` + disassemble đích mới + `fixupFunctionBody` + re-decompile lượt 2 + `--audit-clean-tables`; `T06`..`T08` hoàn tất với `59/59` JUnit 5 và 12/12 fixture + stripped corpus ELF Headless).
-- [ ] **M4 (Corpus Re-evaluation):** Đo kiểm lại trên `pilot-b1` -> `full-v1`, nâng kết quả Lớp `0+1` từ `0/204` lên số lượng phục hồi thực dương rõ rệt với **0 cạnh giả nhảy xuyên hàm** (đối chiếu DWARF), giữ từ chối an toàn trên `6b`.
+- [x] **M4 (Corpus Re-evaluation):** Đo kiểm lại trên `pilot-b1` (`126/126 OK`, `9/25 -> 14/25`, `0` false edge) -> `full-v1` (`324/324 OK`, nâng Lớp `0+1` non-clean từ `0/204` lên **`160/204` (`78.43%`)** clean / `171` any, tổng Class `0+1` `1342/1386` = `96.83%`, $\Delta = +27$ / `+13.23 pp` so với `infra-only` `133/204`, DWARF false edges `77 -> 0` nhờ cổng Pass-D `CallStakeScanner`, và `0/294` rò rỉ nhóm `6b`; xuất sang `research/evidence/evaluations/direction-a-ablation-full-v1/`).
 - [ ] **M5 (Thesis & Scorecards Sync):** Cập nhật `DoAn_Report/` (Chương 3, 4, 5, 6) và `BANG_DIEM_*` theo kiến trúc 3 chặng + kết quả Before/After, biên dịch `DoAn.pdf` sạch lỗi.
 
 ## Scope
@@ -38,30 +38,31 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã hoàn thành trọn vẹn **M1**, **M2** và **M3** (8/9 ticket: `#2` `T01`, `#4` `T02`, `#5` `T03`, `#6` `T04`, `#7` `T05`, `#8` `T06`, `#9` `T07`, `#10` `T08`): [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java) đã khép kín luồng hai chiều ghi đè `JumpTable` vào Ghidra (`--mode=infra-only|full`, `--audit-clean-tables`, giải mã đích mới, dựng khung hàm mồ côi, Pass-2 sạch cảnh báo và `RecoveryReport` JSON). Chưa triển khai `T09` (M4) và chưa sửa `DoAn_Report/` (M5).
+Đã hoàn thành trọn vẹn toàn bộ **Spec `#1` (9/9 ticket: `#2` `T01`, `#4`..`#11` `T02`..`T09`)** qua các cột mốc **M1**, **M2**, **M3** và **M4**: [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java) tích hợp đầy đủ Hybrid 3-Stage Evaluator v2 + Pass-D ISA direct-CALL audit gate (`CallStakeScanner`, loại `77` DWARF false edges từ Stage 1 Ghidra trên `mongoose` xuống `0`), và `benchmark/corpus_survey/ablation_eval.py` hoàn tất đo bóc tách 2 tầng trên `pilot-b1` (`126/126 OK`, `14/25 = 56.0%`, `0` FP) và `full-v1` (`324/324 OK`, **`160/204 = 78.43%`** clean, `1342/1386 = 96.83%` overall, $\Delta = +27 / +13.23\text{ pp}$, **`0` DWARF false edges**, **`0/294` `6b` leakage**). Chưa đồng bộ báo cáo luận văn `DoAn_Report/` và bảng điểm (**M5**).
 
 ## Current working point
 
-Sau khi đóng `#10` (`[T08]`) và hoàn tất **M3**, biên không bị chặn duy nhất còn lại của Spec `#1` là:
-- **`[T09]` (`#11`):** Đường ống đánh giá bóc tách 2 tầng (`infra-only` vs `full` + `--audit-clean-tables`) và hậu kiểm DWARF tự động từ `pilot-b1` sang toàn bộ `324` ELF của `full-v1` (M4).
+Toàn bộ phần hiện thực thuật toán và đánh giá thực nghiệm (`M1`–`M4`, Spec `#1`) đã đóng. Mốc duy nhất còn lại của `T-20261128-01` là **M5**:
+- Cập nhật `research/reports/DoAn_Report/` (Chương 3, 4, 5, 6) và `research/evidence/evaluations/BANG_DIEM_*` phản ánh kiến trúc 3 chặng Hướng A cùng số liệu bóc tách 2 tầng mới, sau đó biên dịch lại `DoAn.pdf`.
 
 ## Exact next actions
 
-1. Triển khai **`#11` (`[T09]`)** trong `benchmark/corpus_survey/` (`ablation_eval.py` + `test_ablation_eval.py`), chạy kiểm chứng `pilot-b1` rồi `full-v1` (xuất kết quả đối chứng sang thư mục mới, không đụng dữ liệu gốc `full-v1`) để hoàn tất **M4** và đóng Spec `#1`.
-2. Đồng bộ luận văn `DoAn_Report/` và bảng điểm (**M5**).
+1. Thực hiện **M5** trên `research/reports/DoAn_Report/` và `research/evidence/evaluations/BANG_DIEM_*` khi người dùng sẵn sàng chuyển sang đồng bộ luận văn.
 
 ## Files currently involved
 
+- [research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md](../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md)
+- [research/evidence/evaluations/direction-a-ablation-full-v1/ablation_summary.json](../../research/evidence/evaluations/direction-a-ablation-full-v1/ablation_summary.json)
 - [research/notes/architecture/direction-a-four-walls-solutions.md](../../research/notes/architecture/direction-a-four-walls-solutions.md)
 - [research/notes/architecture/direction-a-ablation-study-design.md](../../research/notes/architecture/direction-a-ablation-study-design.md)
 - [research/notes/architecture/project-synthesis.md](../../research/notes/architecture/project-synthesis.md)
 - [project/src/riscv_recovery/finite_set.py](../../project/src/riscv_recovery/finite_set.py)
 - [project/src/riscv_recovery/RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java)
-- [benchmark/ghidra_scripts/CorpusSurveyScan.java](../../benchmark/ghidra_scripts/CorpusSurveyScan.java)
+- [benchmark/corpus_survey/ablation_eval.py](../../benchmark/corpus_survey/ablation_eval.py)
 
 ## Open questions / Blockers
 
-- Không còn blocker nào; `#11` (`T09`) đã thông đường chạy ngay.
+- Không còn blocker; Spec `#1` (`M1`–`M4`) đã hoàn tất và sẵn sàng sang **M5** (`DoAn_Report/`).
 
 ## Do not redo
 

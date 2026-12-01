@@ -1,6 +1,6 @@
 # Context — research/
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 Parent context: [../../CONTEXT.md](../../CONTEXT.md)
 
 ## Scope responsibility
@@ -40,7 +40,8 @@ Khi viết báo cáo, phân biệt `Source fact`, `Experiment fact`, `Inference`
 
 - **Source fact:** Ghidra có VSA tổng quát và pipeline jump-table chuyên biệt; đề tài khảo sát khả năng tái sử dụng/mở rộng chúng.
 - **Experiment fact:** Trên fixture `T3_nested`, Ghidra Baseline 12.1.4 thu hồi 2/3 đích còn prototype và plugin phục hồi trọn vẹn 3/3 đích (`0x10060`, `0x10080`, `0x100a0`).
-- **Experiment fact:** Toàn bộ 83/83 tests của hệ thống (10/10 project tests, 35/35 legacy benchmark tests và 38/38 `test_corpus_survey.py` tests) đạt trạng thái pass.
+- **Experiment fact:** Trên phép đo bóc tách 2 tầng Hướng A trên `full-v1` (`324/324` ELF `OK`), nhóm `204` site Lớp `0+1` non-clean đạt `0/204` (Baseline) -> `133/204` (`65.20%`, Tier 1 `infra-only`, nhưng Ghidra Stage 1 tự tạo `77` DWARF cross-function false edges trên `6` site `mongoose/modbus_ev_handler`) -> **`160/204` (`78.43%`, `171` any, tổng Lớp `0+1` `1342/1386 = 96.83%`, net $\Delta = +27 / +13.23\text{ pp}$)** ở Tier 2 `full`, với **`0` DWARF cross-function false edges**, **`0/294` `6b` leakage**, solver `p50=6.0 ms` (Lớp `0+1`). Ngoài ra `--audit-clean-tables` trên `2,315` bảng baseline-clean phát hiện `30` bảng cảnh báo `F_stakes` và DWARF xác nhận `24` bảng tràn hàm.
+- **Experiment fact:** `pilot-b1` (`126/126` ELF `OK`) đạt `9/25` (`36.0%`, Tier 1) -> `14/25` (`56.0%`, Tier 2, $\Delta = +5 / +20.0\text{ pp}$), `0` DWARF false edges, `0` `6b` leakage. Toàn bộ `176/176` test đơn vị (`62/62` JUnit 5, `36/36` `project/tests`, `78/78` `benchmark/tests`) pass.
 - **Experiment fact:** Trên `corpus-survey-full-v1` (`9` repo, `324` ELF, `9,896` site corpus, `0` rò rỉ), tập nội hàm sau khi tách Lớp `7` (`7,396`) và `6b_tailcall` (`218`) gồm `2,282` site (`640` Ghidra chưa sạch). Lớp `0+1` chiếm `204/640` (`31.87%` micro; `46.31%` macro theo repo; `59.07%` ở non-PIC), Lớp `2a` (`T3_nested`) là `0/9,896`, và `168/204` ca lỗi Lớp `0+1` thiếu đồ thị High P-code (`0/640` ca `finite_set` phục hồi hoàn chỉnh).
 - **Inference:** Có một khoảng trống phục hồi cục bộ cụ thể trên `switch` Lớp `0+1`, nhưng nâng cấp Hướng A chỉ trên High P-code chạm tối đa `34/640` ca `REFUSED` nếu chưa kèm thu hồi từ raw P-code / disassemble cho `168` ca thiếu `HighFunction`. Chi tiết ma trận Hướng A vs Hướng B xem tại [SURVEY_REPORT.md](../../../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md).
 
@@ -58,6 +59,8 @@ Khi viết báo cáo, phân biệt `Source fact`, `Experiment fact`, `Inference`
 - [evidence/evaluations/neat-cfr-validation.json](../../../../research/evidence/evaluations/neat-cfr-validation.json)
 - [evidence/evaluations/corpus-survey/pilot-b1/RESULTS_AND_FINDINGS.md](../../../../research/evidence/evaluations/corpus-survey/pilot-b1/RESULTS_AND_FINDINGS.md)
 - [evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../../../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
+- [evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md](../../../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md)
+- [evidence/evaluations/direction-a-ablation-full-v1/ablation_summary.json](../../../../research/evidence/evaluations/direction-a-ablation-full-v1/ablation_summary.json)
 - [references/README.md](../../../../research/references/README.md)
 - [archive/README.md](../../../../research/archive/README.md)
 
@@ -65,7 +68,7 @@ Khi viết báo cáo, phân biệt `Source fact`, `Experiment fact`, `Inference`
 
 - Task ID: T-20261128-01
 - Status: IN_PROGRESS
-- Authoritative task context: [../../TASK.md](../../TASK.md) (đã vá Mục 5 `direction-a-ablation-study-design.md`, đồng bộ `K_table=256`; cập nhật luận văn `DoAn_Report/` và `BANG_DIEM_*` tại mốc M5 sau khi có kết quả hậu kiểm corpus)
+- Authoritative task context: [../../TASK.md](../../TASK.md) (**M4 hoàn tất**; đã xuất báo cáo bóc tách 2 tầng `full-v1` tại `direction-a-ablation-full-v1/`, chuyển sang cập nhật `DoAn_Report/` và `BANG_DIEM_*` tại **M5**)
 
 ## Child scopes
 

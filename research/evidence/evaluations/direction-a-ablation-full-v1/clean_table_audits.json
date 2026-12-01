@@ -1,0 +1,4393 @@
+{
+  "schema_version": 1,
+  "note": "Baseline-clean Ghidra jump tables audited separately; excluded from the Class 0+1 non-clean denominator.",
+  "plugin_audit": {
+    "clean_tables_audited": 2315,
+    "clean_tables_with_cross_function_edges": 30,
+    "cross_function_entries": [
+      {
+        "artifact_id": "embench-iot/picojpeg",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x80001018",
+        "prev_func_entry": "0x80000e02",
+        "next_func_entry": "0x80001338",
+        "cross_function_targets": [
+          "0x80001338"
+        ]
+      },
+      {
+        "artifact_id": "embench-iot/picojpeg",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x800017ac",
+        "prev_func_entry": "0x80001338",
+        "next_func_entry": "0x80001bbe",
+        "cross_function_targets": [
+          "0x80001030",
+          "0x80001bbe"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "prev_func_entry": "0x80016558",
+        "next_func_entry": "0x80016618",
+        "cross_function_targets": [
+          "0x800164d4",
+          "0x8001651c",
+          "0x80016cc0",
+          "0x80016cd0",
+          "0x80016d1c",
+          "0x80016d5c",
+          "0x80016d7c",
+          "0x80016e20",
+          "0x80016e44",
+          "0x80016e68",
+          "0x800170f8",
+          "0x800179f4",
+          "0x80017a00",
+          "0x80017a08",
+          "0x80017a10",
+          "0x80017a18",
+          "0x80017a28",
+          "0x80017a38",
+          "0x80017a48",
+          "0x80017a58",
+          "0x80017a5c",
+          "0x80017ab0",
+          "0x80017acc",
+          "0x80017adc",
+          "0x80017b0c",
+          "0x80017b24",
+          "0x80017b3c",
+          "0x80017ba4",
+          "0x80017bb4",
+          "0x80017bcc",
+          "0x80017bdc",
+          "0x80018704",
+          "0x80018844",
+          "0x800188bc",
+          "0x800188e8",
+          "0x80018958",
+          "0x800189b0",
+          "0x80018c08",
+          "0x80018c4c",
+          "0x80018d54",
+          "0x80018d5c",
+          "0x80018d64",
+          "0x80018d68",
+          "0x80018f10",
+          "0x80018f20",
+          "0x80018f28",
+          "0x80018f2c",
+          "0x80018f88",
+          "0x800191e0",
+          "0x80019204"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80017aac",
+        "prev_func_entry": "0x80017a78",
+        "next_func_entry": "0x80017bdc",
+        "cross_function_targets": [
+          "0x80017bdc"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "prev_func_entry": "0x800186b0",
+        "next_func_entry": "0x80018f88",
+        "cross_function_targets": [
+          "0x80017bcc",
+          "0x80017bdc",
+          "0x80018f88",
+          "0x800191e0",
+          "0x800191f0",
+          "0x800191f8",
+          "0x80019200",
+          "0x80019204",
+          "0x80019260",
+          "0x800193b0",
+          "0x800193b8",
+          "0x800193c0",
+          "0x800193c8",
+          "0x800193d0",
+          "0x800193d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "prev_func_entry": "0x800186b0",
+        "next_func_entry": "0x80018f88",
+        "cross_function_targets": [
+          "0x80018f88",
+          "0x800191e0",
+          "0x800191f0",
+          "0x800191f8",
+          "0x80019200",
+          "0x80019204",
+          "0x80019260",
+          "0x800193b0",
+          "0x800193b8",
+          "0x800193c0",
+          "0x800193c8",
+          "0x800193d0",
+          "0x800193d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "prev_func_entry": "0x800186b0",
+        "next_func_entry": "0x80018f88",
+        "cross_function_targets": [
+          "0x80018f88",
+          "0x800191e0",
+          "0x800191f0",
+          "0x800191f8",
+          "0x80019200",
+          "0x80019204",
+          "0x80019260",
+          "0x800193b0",
+          "0x800193b8",
+          "0x800193c0",
+          "0x800193c8",
+          "0x800193d0",
+          "0x800193d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "prev_func_entry": "0x800186b0",
+        "next_func_entry": "0x80018f88",
+        "cross_function_targets": [
+          "0x80018f88",
+          "0x800191e0",
+          "0x800191f0",
+          "0x800191f8",
+          "0x80019200",
+          "0x80019204",
+          "0x80019260",
+          "0x800193b0",
+          "0x800193b8",
+          "0x800193c0",
+          "0x800193c8",
+          "0x800193d0",
+          "0x800193d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "prev_func_entry": "0x80018f88",
+        "next_func_entry": "0x80019260",
+        "cross_function_targets": [
+          "0x80018c08",
+          "0x80019260",
+          "0x800193b0",
+          "0x800193b8",
+          "0x800193c0",
+          "0x800193c8",
+          "0x800193d0",
+          "0x800193d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "prev_func_entry": "0x80016840",
+        "next_func_entry": "0x80016904",
+        "cross_function_targets": [
+          "0x80016f28",
+          "0x80016f38",
+          "0x80016f84",
+          "0x80016fc4",
+          "0x80016fe4",
+          "0x80017088",
+          "0x800170ac",
+          "0x800170d0",
+          "0x80017360",
+          "0x80017c3c",
+          "0x80017c48",
+          "0x80017c50",
+          "0x80017c58",
+          "0x80017c60",
+          "0x80017c70",
+          "0x80017c80",
+          "0x80017c8c",
+          "0x80017c90",
+          "0x80017c9c",
+          "0x80017ca0",
+          "0x80017ca4",
+          "0x80017ccc",
+          "0x80017ce4",
+          "0x80017cfc",
+          "0x80017d64",
+          "0x80017d74",
+          "0x80017d8c",
+          "0x80017d9c",
+          "0x8001883c",
+          "0x8001897c",
+          "0x800189f4",
+          "0x80018a20",
+          "0x80018a90",
+          "0x80018ae8",
+          "0x80018bac",
+          "0x80018c34",
+          "0x80018d04",
+          "0x80018e0c",
+          "0x80018e14",
+          "0x80018e1c",
+          "0x80018e20",
+          "0x80018ebc",
+          "0x80018ecc",
+          "0x80018ed4",
+          "0x80018ed8",
+          "0x80018f34",
+          "0x80018f44",
+          "0x80018f54",
+          "0x80018f5c",
+          "0x80018f60",
+          "0x80018fbc",
+          "0x80019044",
+          "0x800190cc",
+          "0x80019108",
+          "0x8001912c"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "prev_func_entry": "0x800189a8",
+        "next_func_entry": "0x80019290",
+        "cross_function_targets": [
+          "0x80017f50",
+          "0x80017f60",
+          "0x80019290",
+          "0x800192cc",
+          "0x800192dc",
+          "0x800192e4",
+          "0x800192ec",
+          "0x800192f0",
+          "0x8001934c",
+          "0x80019418",
+          "0x80019420",
+          "0x80019428",
+          "0x80019430",
+          "0x80019438",
+          "0x8001943c"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "prev_func_entry": "0x800189a8",
+        "next_func_entry": "0x80019290",
+        "cross_function_targets": [
+          "0x80019290",
+          "0x80019318",
+          "0x80019464",
+          "0x80019474",
+          "0x8001947c",
+          "0x80019484",
+          "0x80019488",
+          "0x800194e4",
+          "0x800195b0",
+          "0x800195b8",
+          "0x800195c0",
+          "0x800195c8",
+          "0x800195d0",
+          "0x800195d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "prev_func_entry": "0x800189a8",
+        "next_func_entry": "0x80019290",
+        "cross_function_targets": [
+          "0x80019290",
+          "0x80019318",
+          "0x800193dc",
+          "0x800193ec",
+          "0x800193f4",
+          "0x800193fc",
+          "0x80019400",
+          "0x8001945c",
+          "0x80019528",
+          "0x80019530",
+          "0x80019538",
+          "0x80019540",
+          "0x80019548",
+          "0x8001954c"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "prev_func_entry": "0x80019290",
+        "next_func_entry": "0x8001956c",
+        "cross_function_targets": [
+          "0x80018f90",
+          "0x8001956c",
+          "0x80019638",
+          "0x80019640",
+          "0x80019648",
+          "0x80019650",
+          "0x80019658",
+          "0x8001965c"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32imac_clang_O2",
+        "site": "0x800109e6",
+        "prev_func_entry": "0x800109c2",
+        "next_func_entry": "0x80010aac",
+        "cross_function_targets": [
+          "0x80010aac"
+        ]
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "prev_func_entry": "0x80011b58",
+        "next_func_entry": "0x80011d5a",
+        "cross_function_targets": [
+          "0x80011930",
+          "0x80011d5a",
+          "0x80011dbe",
+          "0x80011dc4",
+          "0x80011dca",
+          "0x80011dd0",
+          "0x80011dd6",
+          "0x80011dda"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "prev_func_entry": "0x80016558",
+        "next_func_entry": "0x80016618",
+        "cross_function_targets": [
+          "0x800164d4",
+          "0x8001651c",
+          "0x80016cc0",
+          "0x80016cd0",
+          "0x80016d1c",
+          "0x80016d5c",
+          "0x80016d7c",
+          "0x80016e20",
+          "0x80016e44",
+          "0x80016e68",
+          "0x800170f8",
+          "0x800179f4",
+          "0x80017a00",
+          "0x80017a08",
+          "0x80017a10",
+          "0x80017a18",
+          "0x80017a28",
+          "0x80017a38",
+          "0x80017a48",
+          "0x80017a58",
+          "0x80017a5c",
+          "0x80017ab0",
+          "0x80017acc",
+          "0x80017adc",
+          "0x80017b0c",
+          "0x80017b24",
+          "0x80017b3c",
+          "0x80017ba4",
+          "0x80017bb4",
+          "0x80017bcc",
+          "0x80017bdc",
+          "0x80018704",
+          "0x80018844",
+          "0x800188bc",
+          "0x800188e8",
+          "0x80018958",
+          "0x800189b0",
+          "0x80018c08",
+          "0x80018c4c",
+          "0x80018d54",
+          "0x80018d5c",
+          "0x80018d64",
+          "0x80018d68",
+          "0x80018f10",
+          "0x80018f20",
+          "0x80018f28",
+          "0x80018f2c",
+          "0x80018f88",
+          "0x800191e0",
+          "0x80019204"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80017aac",
+        "prev_func_entry": "0x80017a78",
+        "next_func_entry": "0x80017bdc",
+        "cross_function_targets": [
+          "0x80017bdc"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "prev_func_entry": "0x800186b0",
+        "next_func_entry": "0x80018f88",
+        "cross_function_targets": [
+          "0x80017bcc",
+          "0x80017bdc",
+          "0x80018f88",
+          "0x800191e0",
+          "0x800191f0",
+          "0x800191f8",
+          "0x80019200",
+          "0x80019204",
+          "0x80019260",
+          "0x800193b0",
+          "0x800193b8",
+          "0x800193c0",
+          "0x800193c8",
+          "0x800193d0",
+          "0x800193d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "prev_func_entry": "0x800186b0",
+        "next_func_entry": "0x80018f88",
+        "cross_function_targets": [
+          "0x80018f88",
+          "0x800191e0",
+          "0x800191f0",
+          "0x800191f8",
+          "0x80019200",
+          "0x80019204",
+          "0x80019260",
+          "0x800193b0",
+          "0x800193b8",
+          "0x800193c0",
+          "0x800193c8",
+          "0x800193d0",
+          "0x800193d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "prev_func_entry": "0x800186b0",
+        "next_func_entry": "0x80018f88",
+        "cross_function_targets": [
+          "0x80018f88",
+          "0x800191e0",
+          "0x800191f0",
+          "0x800191f8",
+          "0x80019200",
+          "0x80019204",
+          "0x80019260",
+          "0x800193b0",
+          "0x800193b8",
+          "0x800193c0",
+          "0x800193c8",
+          "0x800193d0",
+          "0x800193d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "prev_func_entry": "0x800186b0",
+        "next_func_entry": "0x80018f88",
+        "cross_function_targets": [
+          "0x80018f88",
+          "0x800191e0",
+          "0x800191f0",
+          "0x800191f8",
+          "0x80019200",
+          "0x80019204",
+          "0x80019260",
+          "0x800193b0",
+          "0x800193b8",
+          "0x800193c0",
+          "0x800193c8",
+          "0x800193d0",
+          "0x800193d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "prev_func_entry": "0x80018f88",
+        "next_func_entry": "0x80019260",
+        "cross_function_targets": [
+          "0x80018c08",
+          "0x80019260",
+          "0x800193b0",
+          "0x800193b8",
+          "0x800193c0",
+          "0x800193c8",
+          "0x800193d0",
+          "0x800193d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "prev_func_entry": "0x80016840",
+        "next_func_entry": "0x80016904",
+        "cross_function_targets": [
+          "0x80016f28",
+          "0x80016f38",
+          "0x80016f84",
+          "0x80016fc4",
+          "0x80016fe4",
+          "0x80017088",
+          "0x800170ac",
+          "0x800170d0",
+          "0x80017360",
+          "0x80017c3c",
+          "0x80017c48",
+          "0x80017c50",
+          "0x80017c58",
+          "0x80017c60",
+          "0x80017c70",
+          "0x80017c80",
+          "0x80017c8c",
+          "0x80017c90",
+          "0x80017c9c",
+          "0x80017ca0",
+          "0x80017ca4",
+          "0x80017ccc",
+          "0x80017ce4",
+          "0x80017cfc",
+          "0x80017d64",
+          "0x80017d74",
+          "0x80017d8c",
+          "0x80017d9c",
+          "0x8001883c",
+          "0x8001897c",
+          "0x800189f4",
+          "0x80018a20",
+          "0x80018a90",
+          "0x80018ae8",
+          "0x80018bac",
+          "0x80018c34",
+          "0x80018d04",
+          "0x80018e0c",
+          "0x80018e14",
+          "0x80018e1c",
+          "0x80018e20",
+          "0x80018ebc",
+          "0x80018ecc",
+          "0x80018ed4",
+          "0x80018ed8",
+          "0x80018f34",
+          "0x80018f44",
+          "0x80018f54",
+          "0x80018f5c",
+          "0x80018f60",
+          "0x80018fbc",
+          "0x80019044",
+          "0x800190cc",
+          "0x80019108",
+          "0x8001912c"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "prev_func_entry": "0x800189a8",
+        "next_func_entry": "0x80019290",
+        "cross_function_targets": [
+          "0x80017f50",
+          "0x80017f60",
+          "0x80019290",
+          "0x800192cc",
+          "0x800192dc",
+          "0x800192e4",
+          "0x800192ec",
+          "0x800192f0",
+          "0x8001934c",
+          "0x80019418",
+          "0x80019420",
+          "0x80019428",
+          "0x80019430",
+          "0x80019438",
+          "0x8001943c"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "prev_func_entry": "0x800189a8",
+        "next_func_entry": "0x80019290",
+        "cross_function_targets": [
+          "0x80019290",
+          "0x80019318",
+          "0x80019464",
+          "0x80019474",
+          "0x8001947c",
+          "0x80019484",
+          "0x80019488",
+          "0x800194e4",
+          "0x800195b0",
+          "0x800195b8",
+          "0x800195c0",
+          "0x800195c8",
+          "0x800195d0",
+          "0x800195d4"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "prev_func_entry": "0x800189a8",
+        "next_func_entry": "0x80019290",
+        "cross_function_targets": [
+          "0x80019290",
+          "0x80019318",
+          "0x800193dc",
+          "0x800193ec",
+          "0x800193f4",
+          "0x800193fc",
+          "0x80019400",
+          "0x8001945c",
+          "0x80019528",
+          "0x80019530",
+          "0x80019538",
+          "0x80019540",
+          "0x80019548",
+          "0x8001954c"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "prev_func_entry": "0x80019290",
+        "next_func_entry": "0x8001956c",
+        "cross_function_targets": [
+          "0x80018f90",
+          "0x8001956c",
+          "0x80019638",
+          "0x80019640",
+          "0x80019648",
+          "0x80019650",
+          "0x80019658",
+          "0x8001965c"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32imac_clang_O2",
+        "site": "0x800109e6",
+        "prev_func_entry": "0x800109c2",
+        "next_func_entry": "0x80010aac",
+        "cross_function_targets": [
+          "0x80010aac"
+        ]
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "prev_func_entry": "0x80011b58",
+        "next_func_entry": "0x80011d5a",
+        "cross_function_targets": [
+          "0x80011930",
+          "0x80011d5a",
+          "0x80011dbe",
+          "0x80011dc4",
+          "0x80011dca",
+          "0x80011dd0",
+          "0x80011dd6",
+          "0x80011dda"
+        ]
+      }
+    ]
+  },
+  "dwarf_audit": {
+    "clean_tables_audited": 2315,
+    "clean_tables_with_cross_function_edges": 24,
+    "cross_function_edges": [
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800164d4",
+        "target_func": "reallymarkobject"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x8001651c",
+        "target_func": "reallymarkobject"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800165ec",
+        "target_func": "luaC_fix"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016cc0",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016cd0",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016d1c",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016d5c",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016d7c",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016e20",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016e44",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016e68",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800170f8",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800179f4",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a00",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a08",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a10",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a18",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a28",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a38",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a48",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a58",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a5c",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ab0",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017acc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017adc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017b0c",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017b24",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017b3c",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ba4",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017bb4",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017bcc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017bdc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018704",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018844",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800188bc",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800188e8",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018958",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800189b0",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018c08",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018c4c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018d54",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018d5c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018d64",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018d68",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f10",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f20",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f28",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f2c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f88",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800191e0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80019204",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80017bcc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80017bdc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80018f88",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800191e0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800191f0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800191f8",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80019200",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80019204",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80019260",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193b0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193b8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193c0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193c8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193d0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193d4",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x80018f88",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800191e0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800191f0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800191f8",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x80019200",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x80019204",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x80019260",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193b0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193b8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193c0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193c8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193d0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193d4",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x80018f88",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800191e0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800191f0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800191f8",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x80019200",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x80019204",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x80019260",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193b0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193b8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193c0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193c8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193d0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193d4",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x80018f88",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800191e0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800191f0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800191f8",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x80019200",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x80019204",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x80019260",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193b0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193b8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193c0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193c8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193d0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193d4",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x80018c08",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x80019260",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193b0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193b8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193c0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193c8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193d0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193d4",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800168d8",
+        "target_func": "luaC_fix"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016f28",
+        "target_func": "luaC_runtilstate"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016f38",
+        "target_func": "luaC_runtilstate"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016f84",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016fc4",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016fe4",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017088",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800170ac",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800170d0",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017360",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c3c",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c48",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c50",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c58",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c60",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c70",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c80",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c8c",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c90",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c9c",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ca0",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ca4",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ccc",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ce4",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017cfc",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017d64",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017d74",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017d8c",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017d9c",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x8001883c",
+        "target_func": "clearbyvalues"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x8001897c",
+        "target_func": "clearbyvalues"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800189f4",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018a20",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018a90",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018ae8",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018bac",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018c34",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018d04",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018e0c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018e14",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018e1c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018e20",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018ebc",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018ecc",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018ed4",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018ed8",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f34",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f44",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f54",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f5c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f60",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018fbc",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80019044",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800190cc",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80019108",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x8001912c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80017f50",
+        "target_func": "atomic"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80017f60",
+        "target_func": "atomic"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019290",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x800192cc",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x800192dc",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x800192e4",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x800192ec",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x800192f0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x8001934c",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019418",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019420",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019428",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019430",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019438",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x8001943c",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019290",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019318",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019464",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019474",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x8001947c",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019484",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019488",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800194e4",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195b0",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195b8",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195c0",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195c8",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195d0",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195d4",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019290",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019318",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x800193dc",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x800193ec",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x800193f4",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x800193fc",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019400",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x8001945c",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019528",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019530",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019538",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019540",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019548",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x8001954c",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80018f90",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x8001956c",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80019638",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80019640",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80019648",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80019650",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80019658",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x8001965c",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011930",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011d5a",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dbe",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dc4",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dca",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dd0",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dd6",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_switch",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dda",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800164d4",
+        "target_func": "reallymarkobject"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x8001651c",
+        "target_func": "reallymarkobject"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800165ec",
+        "target_func": "luaC_fix"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016cc0",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016cd0",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016d1c",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016d5c",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016d7c",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016e20",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016e44",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016e68",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800170f8",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800179f4",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a00",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a08",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a10",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a18",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a28",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a38",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a48",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a58",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017a5c",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ab0",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017acc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017adc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017b0c",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017b24",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017b3c",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ba4",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017bb4",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017bcc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017bdc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018704",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018844",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800188bc",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800188e8",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018958",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800189b0",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018c08",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018c4c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018d54",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018d5c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018d64",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018d68",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f10",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f20",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f28",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f2c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f88",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800191e0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800165a4",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80019204",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80017bcc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80017bdc",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80018f88",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800191e0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800191f0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800191f8",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80019200",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80019204",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x80019260",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193b0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193b8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193c0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193c8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193d0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018700",
+        "site_func": "propagatemark",
+        "target": "0x800193d4",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x80018f88",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800191e0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800191f0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800191f8",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x80019200",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x80019204",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x80019260",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193b0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193b8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193c0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193c8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193d0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c04",
+        "site_func": "propagatemark",
+        "target": "0x800193d4",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x80018f88",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800191e0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800191f0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800191f8",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x80019200",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x80019204",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x80019260",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193b0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193b8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193c0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193c8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193d0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018c48",
+        "site_func": "propagatemark",
+        "target": "0x800193d4",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x80018f88",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800191e0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800191f0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800191f8",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x80019200",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x80019204",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x80019260",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193b0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193b8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193c0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193c8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193d0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x80018f0c",
+        "site_func": "propagatemark",
+        "target": "0x800193d4",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x80018c08",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x80019260",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193b0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193b8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193c0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193c8",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193d0",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2",
+        "site": "0x800191dc",
+        "site_func": "traverseephemeron",
+        "target": "0x800193d4",
+        "target_func": "correctgraylist"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800168d8",
+        "target_func": "luaC_fix"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016f28",
+        "target_func": "luaC_runtilstate"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016f38",
+        "target_func": "luaC_runtilstate"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016f84",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016fc4",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80016fe4",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017088",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800170ac",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800170d0",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017360",
+        "target_func": "singlestep"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c3c",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c48",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c50",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c58",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c60",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c70",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c80",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c8c",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c90",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017c9c",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ca0",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ca4",
+        "target_func": "fullinc"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ccc",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017ce4",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017cfc",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017d64",
+        "target_func": "objsize"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017d74",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017d8c",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80017d9c",
+        "target_func": "freeobj"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x8001883c",
+        "target_func": "clearbyvalues"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x8001897c",
+        "target_func": "clearbyvalues"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800189f4",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018a20",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018a90",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018ae8",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018bac",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018c34",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018d04",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018e0c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018e14",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018e1c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018e20",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018ebc",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018ecc",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018ed4",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018ed8",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f34",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f44",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f54",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f5c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018f60",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80018fbc",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80019044",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x800190cc",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x80019108",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80016890",
+        "site_func": "luaC_barrierback_",
+        "target": "0x8001912c",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80017f50",
+        "target_func": "atomic"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80017f60",
+        "target_func": "atomic"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019290",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x800192cc",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x800192dc",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x800192e4",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x800192ec",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x800192f0",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x8001934c",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019418",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019420",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019428",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019430",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x80019438",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800189fc",
+        "site_func": "propagatemark",
+        "target": "0x8001943c",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019290",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019318",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019464",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019474",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x8001947c",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019484",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x80019488",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800194e4",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195b0",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195b8",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195c0",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195c8",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195d0",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80018f04",
+        "site_func": "propagatemark",
+        "target": "0x800195d4",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019290",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019318",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x800193dc",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x800193ec",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x800193f4",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x800193fc",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019400",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x8001945c",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019528",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019530",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019538",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019540",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x80019548",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x80019214",
+        "site_func": "propagatemark",
+        "target": "0x8001954c",
+        "target_func": "traverseephemeron"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80018f90",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x8001956c",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80019638",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80019640",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80019648",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80019650",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x80019658",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32i_clang_O2_pic",
+        "site": "0x800194e8",
+        "site_func": "traverseephemeron",
+        "target": "0x8001965c",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011930",
+        "target_func": "propagatemark"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011d5a",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dbe",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dc4",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dca",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dd0",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dd6",
+        "target_func": "finishgencycle"
+      },
+      {
+        "artifact_id": "lua_jumptable",
+        "cell_id": "rv32imac_clang_O2_pic",
+        "site": "0x80011d0a",
+        "site_func": "traverseephemeron",
+        "target": "0x80011dda",
+        "target_func": "finishgencycle"
+      }
+    ]
+  }
+}

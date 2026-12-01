@@ -1,0 +1,967 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-01T15:04:40.382454+00:00",
+  "baseline_run_dir": "D:\\BT\\Project_3\\benchmark\\runs\\corpus-survey-full-v1",
+  "out_dir": "D:\\BT\\Project_3\\benchmark\\runs\\direction-a-ablation-full-v2",
+  "evaluated_artifacts": 324,
+  "runner_health": {
+    "infra_only_status_counts": {
+      "OK": 324
+    },
+    "full_status_counts": {
+      "OK": 324
+    },
+    "failed_artifacts": [],
+    "symtab_errors": []
+  },
+  "class_0_1_overall": {
+    "total": 1386,
+    "baseline_clean": 1182,
+    "baseline_pct": 85.28,
+    "tier1_total_clean": 1315,
+    "tier1_total_pct": 94.88,
+    "tier2_total_clean": 1342,
+    "tier2_total_pct": 96.83
+  },
+  "class_0_1_non_clean": {
+    "total": 204,
+    "baseline": {
+      "clean_recovered": 0,
+      "pct": 0.0
+    },
+    "tier1_infra_only": {
+      "clean_recovered": 133,
+      "pct": 65.2
+    },
+    "tier2_full": {
+      "clean_recovered": 160,
+      "pct": 78.43,
+      "recovered_any": 171,
+      "cleaned_by_infra_part": 127,
+      "recovered_by_solver_part": 33
+    },
+    "delta_tier2_minus_tier1": {
+      "count": 27,
+      "pct_points": 13.23
+    }
+  },
+  "graph_source_breakdown_0_1": {
+    "cleaned_by_infra": {
+      "attempted": 127,
+      "recovered_clean": 127,
+      "recovered_any": 127,
+      "refused": 0
+    },
+    "high_pcode": {
+      "attempted": 53,
+      "recovered_clean": 17,
+      "recovered_any": 24,
+      "refused": 29
+    },
+    "raw_pcode": {
+      "attempted": 20,
+      "recovered_clean": 16,
+      "recovered_any": 20,
+      "refused": 0
+    },
+    "no_graph": {
+      "attempted": 4,
+      "recovered_clean": 0,
+      "recovered_any": 0,
+      "refused": 4
+    },
+    "runner_failed": {
+      "attempted": 0,
+      "recovered_clean": 0,
+      "recovered_any": 0,
+      "refused": 0
+    }
+  },
+  "by_baseline_ghidra_status_0_1": {
+    "DECOMPILER_FAILED": {
+      "total": 141,
+      "tier1_clean": 93,
+      "tier1_pct": 65.96,
+      "tier2_clean": 116,
+      "tier2_pct": 82.27,
+      "delta_count": 23,
+      "delta_pct_points": 16.31
+    },
+    "PARTIAL_PDB": {
+      "total": 63,
+      "tier1_clean": 40,
+      "tier1_pct": 63.49,
+      "tier2_clean": 44,
+      "tier2_pct": 69.84,
+      "delta_count": 4,
+      "delta_pct_points": 6.35
+    }
+  },
+  "by_baseline_high_opcode_0_1": {
+    "BRANCHIND": {
+      "total": 8,
+      "tier1_clean": 0,
+      "tier1_pct": 0.0,
+      "tier2_clean": 0,
+      "tier2_pct": 0.0,
+      "delta_count": 0,
+      "delta_pct_points": 0.0
+    },
+    "CALLIND": {
+      "total": 28,
+      "tier1_clean": 0,
+      "tier1_pct": 0.0,
+      "tier2_clean": 18,
+      "tier2_pct": 64.29,
+      "delta_count": 18,
+      "delta_pct_points": 64.29
+    },
+    "MISSING_HIGH": {
+      "total": 68,
+      "tier1_clean": 41,
+      "tier1_pct": 60.29,
+      "tier2_clean": 48,
+      "tier2_pct": 70.59,
+      "delta_count": 7,
+      "delta_pct_points": 10.3
+    },
+    "UNDISASSEMBLED": {
+      "total": 100,
+      "tier1_clean": 92,
+      "tier1_pct": 92.0,
+      "tier2_clean": 94,
+      "tier2_pct": 94.0,
+      "delta_count": 2,
+      "delta_pct_points": 2.0
+    }
+  },
+  "tier2_residual_reasons_0_1": {
+    "CROSS_FUNCTION_TARGET": 4,
+    "EMPTY_OR_DEGENERATE_TABLE": 3,
+    "RECOVERED_BY_SOLVER": 11,
+    "SKIPPED_BASELINE_CLEAN": 4,
+    "UNSAFE_MEMORY_LOAD": 7,
+    "UNSUPPORTED_INPUT": 15
+  },
+  "timing": {
+    "tier2_site_elapsed_ms_all_solver": {
+      "count": 2034,
+      "p50": 1.0,
+      "p95": 26.0,
+      "mean": 5.537,
+      "max": 143.0
+    },
+    "tier2_site_elapsed_ms_0_1_solver": {
+      "count": 73,
+      "p50": 6.0,
+      "p95": 35.8,
+      "mean": 10.575,
+      "max": 59.0
+    },
+    "tier1_elf_duration_sec": {
+      "count": 324,
+      "p50": 18.049,
+      "p95": 41.874,
+      "mean": 23.231,
+      "max": 130.463
+    },
+    "tier2_elf_duration_sec": {
+      "count": 324,
+      "p50": 17.684,
+      "p95": 39.683,
+      "mean": 23.26,
+      "max": 127.747
+    }
+  },
+  "dwarf_oracle": {
+    "tier1_cross_function_false_edges_count": 77,
+    "tier1_cross_function_false_edges": [
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001c154",
+        "target_func": "mg_dash_parse_field",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001c178",
+        "target_func": "mg_dash_parse_field",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001c198",
+        "target_func": "mg_dash_parse_field",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001c214",
+        "target_func": "mg_dash_parse_field",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001c2a0",
+        "target_func": "mg_dash_parse_field",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80025df8",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80025e48",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80025e74",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80025eb4",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80025ee0",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80025ef4",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80025f20",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80025f64",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80025f98",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80026184",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80026220",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2",
+        "site": "0x80010ca0",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80026330",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019a0c",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019a50",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019a88",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019aa0",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019ad8",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019af4",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001dea0",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001df54",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001dfb8",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001e054",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001e0dc",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014abc",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80028e04",
+        "target_func": null,
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019a4c",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019a90",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019ac8",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019ae0",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019b18",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80019b34",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001dee0",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001df94",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001dff8",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001e094",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001e11c",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_Os",
+        "site": "0x80014f00",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80028e44",
+        "target_func": null,
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x800236b4",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8002370c",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80023720",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80023738",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8002376c",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80023798",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x800237fc",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80023818",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80023834",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x800239f0",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80023a08",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32i_gcc_O2_pic",
+        "site": "0x8001cd64",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80023b0c",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012a0a",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012a38",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012a5c",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012a6c",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012a90",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012aa2",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80015e34",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80015ebc",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80015f12",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80015f86",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80015ff4",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000ed96",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001e1dc",
+        "target_func": null,
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012a4a",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012a78",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012a9c",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012aac",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012ad0",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80012ae2",
+        "target_func": "mg_send_mqtt_properties",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80015e74",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80015efc",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80015f52",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80015fc6",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x80016034",
+        "target_func": "mg_ws_cb",
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      },
+      {
+        "artifact_id": "mongoose",
+        "cell_id": "rv32imac_gcc_Os",
+        "site": "0x8000f0f6",
+        "site_func": "modbus_ev_handler",
+        "target": "0x8001e21c",
+        "target_func": null,
+        "taxonomy_class": "0",
+        "action": "CLEANED_BY_INFRA"
+      }
+    ],
+    "tier2_cross_function_false_edges_count": 0,
+    "tier2_cross_function_false_edges": []
+  },
+  "non_table_6b_leakage": {
+    "total_non_clean_6b": 294,
+    "tailcall_total": 218,
+    "other_total": 76,
+    "tier1_leaked": 0,
+    "tier2_leaked": 0,
+    "leakage_events": []
+  },
+  "clean_table_audits_summary": {
+    "plugin_clean_tables_audited": 2315,
+    "plugin_clean_tables_with_cross_function_edges": 30,
+    "dwarf_clean_tables_audited": 2315,
+    "dwarf_clean_tables_with_cross_function_edges": 24
+  }
+}

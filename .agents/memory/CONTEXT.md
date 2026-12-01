@@ -8,13 +8,11 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 ## Current overall state
 
-- Đã hiện thực **Finite-Set Backward Evaluator** trên High P-code SSA (`K=8`, `budget=200`, `max_depth=100`, 19 opcode gồm `INT_NOTEQUAL`/`INT_EQUAL`, căn chỉnh động RV32C 2/4-byte `CRIT-01`) kèm chốt chặn bộ nhớ chỉ đọc `.rodata` (`BlockMemory`) trong cả hai bản: Python (`project/src/riscv_recovery/finite_set.py`, 270 dòng) và Ghidra Java Script độc lập (`RV32IBPARecoveryPlugin.java`, 462 dòng, kế thừa `GhidraScript` chạy qua GUI hoặc `analyzeHeadless -postScript` với `SwitchOverride` và `ReferenceManager`). **Lưu ý bản chất:** các phép toán offset số học vẫn được tính chính xác; thuật toán block-abstraction / bỏ offset toàn phần kiểu BPA (NDSS 2021) **chưa** được hiện thực (`DE-09`). Hai dọn dẹp nhỏ còn tồn: `RV32IBPARecoveryPlugin.java` chưa kiểm tra `hf.getJumpTables()` trước khi gọi solver, và `_discover_elf_memory()` trong `finite_set.py` còn tự dò thư mục `benchmark/`. Tích hợp ngầm vào `AutoAnalysisManager` (`AbstractAnalyzer`) được tách sang hướng phát triển tiếp theo do vấn đề đồng bộ đa luồng trên `ProgramDB` (`INFO-01`).
-- Thuật toán BPA-Lite đạt 100% Goal Achievement Rate (12/12 ca) và 100% Target Recall (26/26 đích) trên bộ kiểm chuẩn có kiểm soát, khử cảnh báo *"Too many branches"* của decompiler.
-- Benchmark Manager v1.1 hợp nhất CLI, Streamlit UI, matrix jobs và wrapper tương thích qua `BenchmarkRunner.run(RunConfig) -> RunResult`, hỗ trợ cờ ELF RV32C (`EF_RISCV_RVC = 0x0001`) và căn chỉnh 2-byte (`WARN-01`).
-- Hệ thống kiểm chuẩn gồm 12 ca (7 micro-patterns, 3 safety refusals, 2 compiler/FSM drivers) đạt 12/12 valid manifests (`python -m benchmark.cli doctor`).
-- Báo cáo đồ án tốt nghiệp (`research/reports/DoAn_Report/DoAn.pdf`) đã hoàn thiện cả 6 chương (**106 trang**, 0 lỗi biên dịch `latexmk`), thay thế toàn bộ placeholder hành chính (`CRIT-02`), căn chỉnh mô tả plugin (`INFO-01`) và kèm 3 báo cáo phản biện Viva Voce (`2026-11-15`).
-- Hoàn tất đường ống khảo sát thực nghiệm corpus RV32I/RV32IC (`benchmark/corpus_survey/` và `CorpusSurveyScan.java`) qua 2 đợt trên ma trận `full` (9 repo dựng thành công, `mbedtls` kích hoạt Van S3 chuyển sang `mongoose`, 12 cấu hình biên dịch = 324/324 ELF quét sạch): thu `16,124` điểm nhảy thô, `9,896` site corpus (`0` rò rỉ newlib/CRT), `812` site trên cấu hình nền `rv32imac_gcc_O2`, `2,282` site nội hàm (`640` Ghidra chưa sạch, `204/640 = 31.87%` thuộc Lớp `0+1` micro / `46.31%` macro theo repo). Toàn bộ kết quả lưu tại [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md). Ngày `2026-11-28`, tại Trạm dừng `S4`, người dùng đã chốt đi theo **Hướng A (Mức A2 — nâng cấp bộ giải ghép 3 chặng BPA + Finite-Set kèm Raw P-code / Disassemble bù cho Lớp `0+1`)**, theo dõi tại nhiệm vụ mới `T-20261128-01` (`PLANNED` trong [TASK.md](TASK.md); chưa sửa `project/src/` hay `DoAn_Report/`).
-- Toàn bộ **83/83 tests** của hệ thống (**10/10** project unit tests, **35/35** legacy benchmark tests và **38/38** corpus survey tests) đạt trạng thái pass.
+- Đã hiện thực **Hướng A (Mức A2) — Bộ giải ghép 3 chặng (Hybrid BPA + Finite-Set v2)** trong cả Python ([finite_set.py](../../project/src/riscv_recovery/finite_set.py), JSON prototype) lẫn Ghidra Java Extension ([RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java) + package `riscv.recovery`), kèm **Disassemble bù, Raw P-code fallback, Dual-Staking + `CallStakeScanner` Pass-D audit gate** và **Table Boundary Oracle 3 tầng**.
+- Toàn bộ **Spec `#1` (`T01`..`T09`, 9/9 tickets)** và **M4 (Corpus Re-evaluation)** đã hoàn tất: trên `full-v1` (`324/324` ELF `OK`), nhóm Lớp `0+1` non-clean (`204` sites) tăng từ `0/204` (Baseline) -> `133/204` (`65.20%`, Tier 1 `infra-only`, kèm **77 DWARF false edges** trên 6 site `mongoose`) -> **`160/204` (`78.43%`, `171` any, tổng Class `0+1` `1342/1386 = 96.83%`, net $\Delta = +27 / +13.23\text{ pp}$)** ở Tier 2 `full`, với **`0` DWARF cross-function false edges** và **`0/294` `6b` non-table leakage**. Chi tiết lưu tại [ABLATION_REPORT.md](../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md).
+- Thuật toán giữ vững 100% Goal Achievement Rate (12/12 ca kiểm chuẩn) và 100% Target Recall (26/26 đích), vượt qua `62/62` JUnit 5 tests, `36/36` project Python tests và `78/78` benchmark Python tests.
+- Benchmark Manager v1.1 hợp nhất CLI, Streamlit UI, matrix jobs và đường ống `corpus_survey` (`scan` + `ablate`) qua một lõi điều phối sạch sẽ; hỗ trợ cờ ELF RV32C (`EF_RISCV_RVC = 0x0001`).
+- Báo cáo đồ án tốt nghiệp (`research/reports/DoAn_Report/DoAn.pdf`, 106 trang hiện hữu từ trước M2–M4) đang chờ cập nhật đồng bộ tại mốc **M5**.
 
 ## Project-wide decisions and invariants
 
@@ -52,15 +50,15 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 | Scope | Task ID | Status | Task context | Short summary |
 |---|---|---|---|---|
-| `/` | T-20261128-01 | IN_PROGRESS | [TASK.md](TASK.md) | Đang thực hiện **Hướng A (Mức A2)**: đã xong **M1**, **M2** (`T01`..`T05`) và **M3** (`T06`..`T08`: tích hợp hoàn chỉnh Hybrid 3-Stage Evaluator v2 + `--audit-clean-tables` vào `RV32IBPARecoveryPlugin.java`, pass 12/12 fixture & stripped ELF); sẵn sàng sang `#11` (`T09`, M4). |
+| `/` | T-20261128-01 | IN_PROGRESS | [TASK.md](TASK.md) | Đã hoàn tất toàn bộ **Spec `#1` (M1–M4, `T01`..`T09`)**: `160/204 (78.43%)` Lớp `0+1` non-clean (`1342/1386 = 96.83%` tổng Lớp `0+1`, $\Delta = +27 / +13.23\text{ pp}$), **`0` DWARF false edges**, **`0/294` `6b` leakage**; còn lại **M5** đồng bộ `DoAn_Report/` & bảng điểm. |
 
 ## Directory context map
 
 | Path | Responsibility | Context file | Current durable state |
 |---|---|---|---|
-| `project/` | Thesis implementation | [domains/project/CONTEXT.md](domains/project/CONTEXT.md) | **M2 & M3 hoàn tất** (`T01`..`T08`): Python (`finite_set.py`, 36/36 tests) + Ghidra Extension (`riscv.recovery` 59/59 JUnit 5 tests; `--mode=infra-only|full`, `--audit-clean-tables`, ghi đè `JumpTable` hai chiều, vượt qua 12/12 fixture & stripped corpus ELF). |
-| `benchmark/` | Evaluation infrastructure | [domains/benchmark/CONTEXT.md](domains/benchmark/CONTEXT.md) | Manager v1.1 + đường ống `corpus_survey` (`35` legacy + `38` corpus_survey tests = `73/73`), 12 valid manifests, hoàn tất `pilot-b1` & `full-v1`. |
-| `research/` | Evidence, thesis and validation | [domains/research/CONTEXT.md](domains/research/CONTEXT.md) | Đồ án 6 chương (`DoAn.pdf` 106 trang), 3 báo cáo phản biện Viva Voce, bằng chứng khảo sát corpus `pilot-b1` & `full-v1`. |
+| `project/` | Thesis implementation | [domains/project/CONTEXT.md](domains/project/CONTEXT.md) | **M2–M4 hoàn tất** (`T01`..`T09` + Pass-D `CallStakeScanner` audit gate `286dfcd`): Python (`finite_set.py`, 36/36 tests) + Ghidra Extension (`riscv.recovery` **62/62** JUnit 5 tests; `--mode=infra-only|full`, `--audit-clean-tables`, `0` DWARF false edges trên 324 ELF). |
+| `benchmark/` | Evaluation infrastructure | [domains/benchmark/CONTEXT.md](domains/benchmark/CONTEXT.md) | Manager v1.1 + `corpus_survey` (`scan` + `ablate` + DWARF `.symtab` oracle; `78/78` benchmark tests), 12 valid manifests, hoàn tất `pilot-b1` & `full-v1` survey + 2-tier ablation. |
+| `research/` | Evidence, thesis and validation | [domains/research/CONTEXT.md](domains/research/CONTEXT.md) | Đồ án 6 chương (`DoAn.pdf`, chờ sync M5), bằng chứng khảo sát `corpus-survey/{pilot-b1,full-v1}` và bóc tách 2 tầng `direction-a-ablation-full-v1/`. |
 | `research/reports/` | Thesis LaTeX projects | [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md) | Hoàn thiện 6 chương (`DoAn.pdf` 106 trang), 2 project cô lập hoàn toàn. |
 | `.agents/` | AI harness & memory | [CONTEXT.md](CONTEXT.md) | Toàn bộ skills (`../skills/`), plugins (`../plugins/`) và memory tập trung tại `.agents/memory/`. |
 | `scripts/` | Active maintenance scripts | — | `package_benchmark.py`, `check_research_layout.py`, `verify_workspace.py` (snapshot 2026-10-18, xem `DE-05`). |
@@ -88,6 +86,6 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 ## Navigation / handoff
 
-- Highest-priority active task: `T-20261128-01` (`IN_PROGRESS` — đã hoàn tất **M1**, **M2** & **M3** (`T01`..`T08`), sẵn sàng triển khai `#11` `T09` để hoàn tất **M4** & Spec `#1`).
+- Highest-priority active task: `T-20261128-01` (`IN_PROGRESS` — đã hoàn tất trọn vẹn **M1**, **M2**, **M3** & **M4** (`T01`..`T09`, Spec `#1` đóng); chuyển sang **M5** đồng bộ `DoAn_Report/` & bảng điểm).
 - Authoritative TASK.md: [TASK.md](TASK.md)
-- Context scopes to read next: [DEAD_ENDS.md](DEAD_ENDS.md), [domains/project/CONTEXT.md](domains/project/CONTEXT.md), [research/notes/architecture/project-synthesis.md](../../research/notes/architecture/project-synthesis.md), [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
+- Context scopes to read next: [DEAD_ENDS.md](DEAD_ENDS.md), [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md), [research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md](../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md)

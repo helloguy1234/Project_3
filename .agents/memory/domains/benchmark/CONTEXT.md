@@ -1,6 +1,6 @@
 # Context — benchmark/
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 Parent context: [../../CONTEXT.md](../../CONTEXT.md)
 
 ## Scope responsibility
@@ -25,7 +25,8 @@ Sở hữu hạ tầng đánh giá artifact: testcase registry, generator/oracle
 - Replay chỉ áp dụng cho fixture/reference đã khóa; source case cần fresh analysis.
 - Native và WSL compiler backend được hỗ trợ. Cấu hình repository mặc định vẫn là native; cấu hình máy hiện chọn WSL (`kali-linux` với GCC 15.2.0, Clang 21.1.8).
 - Streamlit UI là frontend của cùng runner, không có pipeline phân tích riêng.
-- **73/73 benchmark tests** trong `benchmark/tests/` pass hoàn toàn (**35** legacy benchmark tests + **38** tests trong `test_corpus_survey.py`).
+- **78/78 benchmark tests** trong `benchmark/tests/` pass hoàn toàn (**35** legacy benchmark tests + **38** tests trong `test_corpus_survey.py` + **5** tests trong `test_ablation_eval.py`).
+- Đã hoàn tất đường ống đo bóc tách 2 tầng Hướng A (`benchmark/corpus_survey/ablation_eval.py`, CLI `ablate`) đối chứng `Baseline` vs `Tier 1: --mode=infra-only` vs `Tier 2: --mode=full` kèm hậu kiểm DWARF `.symtab` độc lập và kiểm toán `--audit-clean-tables` tách riêng, xác minh 0 lỗi runner trên `pilot-b1` (`126/126 OK`) và `full-v1` (`324/324 OK`).
 
 ## Architecture / important concepts
 
@@ -75,12 +76,13 @@ CLI / Streamlit / matrix / compatibility wrapper
 - [research/evidence/evaluations/wsl-toolchain/validation.json](../../../../research/evidence/evaluations/wsl-toolchain/validation.json)
 - [corpus_survey/](../../../../benchmark/corpus_survey/) & [ghidra_scripts/CorpusSurveyScan.java](../../../../benchmark/ghidra_scripts/CorpusSurveyScan.java)
 - [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../../../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
+- [research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md](../../../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md)
 
 ## Active work
 
 - Task ID: T-20261128-01
 - Status: IN_PROGRESS
-- Authoritative task context: [../../TASK.md](../../TASK.md) (`T-20261128-01` đang ở M1a -> sắp chạy đánh giá hậu kiểm Lớp `0+1` ở M4)
+- Authoritative task context: [../../TASK.md](../../TASK.md) (**M4 hoàn tất**; đã xuất báo cáo bóc tách 2 tầng `full-v1` sang `research/evidence/evaluations/direction-a-ablation-full-v1/`)
 
 ## Child scopes
 
