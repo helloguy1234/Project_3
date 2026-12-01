@@ -79,7 +79,7 @@ public final class FiniteSetEvaluator {
                 totalVisits = session.visits;
             } catch (RefuseException exactErr) {
                 totalVisits = session.visits;
-                if (!FALLBACK_REASONS.contains(exactErr.getReason()) || graph.localGuard == null) {
+                if (!FALLBACK_REASONS.contains(exactErr.getReason()) || !canActivateTableFallback(graph)) {
                     throw exactErr;
                 }
                 FallbackOutcome outcome = evalStage3(
@@ -203,7 +203,7 @@ public final class FiniteSetEvaluator {
                 case "MULTIEQUAL" -> evalStage3Multiequal(
                         graph, mem, node, outerProjection, origErr, active, totalVisits);
                 case "LOAD" -> {
-                    Set<Long> scanned = scanGuardedTable(graph, mem, node, outerProjection);
+                    Set<Long> scanned = scanTable(graph, mem, node, outerProjection);
                     yield new FallbackOutcome(new EvalSet(Set.copyOf(scanned), true), totalVisits);
                 }
                 default -> throw origErr;
@@ -378,7 +378,23 @@ public final class FiniteSetEvaluator {
         return new FallbackOutcome(new EvalSet(Set.copyOf(combined), true), visitsAcc);
     }
 
-    private Set<Long> scanGuardedTable(
+    private enum TargetVerdict {
+        ACCEPT,
+        SKIP,
+        STOP
+    }
+
+    private static boolean canActivateTableFallback(UnifiedGraph graph) {
+        if (graph.localGuard != null) {
+            return true;
+        }
+        OracleContext oracle = graph.oracleContext;
+        return oracle != null
+                && (!oracle.validTextRanges().isEmpty()
+                        || Long.compareUnsigned(oracle.prevFuncEntry(), oracle.nextFuncEntry()) < 0);
+    }
+
+    private Set<Long> scanTable(
             UnifiedGraph graph, RodataMemory mem, Node loadNode, Stage3Projection stage3Project) {
         if (loadNode.size != 1 && loadNode.size != 2 && loadNode.size != 4) {
             throw new RefuseException("UNSUPPORTED_LOAD_SIZE");
@@ -386,10 +402,19 @@ public final class FiniteSetEvaluator {
         if (loadNode.inputs.isEmpty()) {
             throw new RefuseException("UNSAFE_MEMORY_LOAD");
         }
-        int maxEntries = Math.min(graph.localGuard.upperBound(), kTable);
+        boolean guarded = graph.localGuard != null;
         long anchorCard = stage3Project.constCardinality();
-        if (anchorCard > 1L && maxEntries > (long) kTable / anchorCard) {
-            throw new RefuseException("SET_LIMIT");
+        int maxEntries;
+        if (guarded) {
+            maxEntries = Math.min(graph.localGuard.upperBound(), kTable);
+            if (anchorCard > 1L && maxEntries > (long) kTable / anchorCard) {
+                throw new RefuseException("SET_LIMIT");
+            }
+        } else {
+            if (anchorCard > kTable) {
+                throw new RefuseException("SET_LIMIT");
+            }
+            maxEntries = (anchorCard > 1L) ? (int) (kTable / anchorCard) : kTable;
         }
 
         int ptrNodeId = loadNode.inputs.size() > 1 ? loadNode.inputs.get(1) : loadNode.inputs.get(0);
@@ -406,25 +431,114 @@ public final class FiniteSetEvaluator {
         Set<Long> validTargets = new HashSet<>();
 
         for (TablePointerInfo info : pointerInfos) {
-            long startAddr = info.effectiveBase();
+            long startAddr = resolveStartAddr(
+                    graph, mem, loadNode.size, mask, info, stage3Project, oracle, guarded);
             Long rodataStop = findNextRodataStop(oracle, startAddr);
+            int zeroStreak = 0;
             for (int i = 0; i < maxEntries; i++) {
                 long entryAddr = (startAddr + (long) i * info.stride()) & 0xFFFFFFFFL;
                 long entryEnd = entryAddr + loadNode.size;
                 if (rodataStop != null && Long.compareUnsigned(entryEnd, rodataStop) > 0) {
                     break;
                 }
-                long rawVal = mem.readEntry(entryAddr, loadNode.size) & mask;
-                for (long target : stage3Project.apply(rawVal)) {
-                    validateTableTarget(graph, oracle, target);
+                long rawVal;
+                try {
+                    rawVal = mem.readEntry(entryAddr, loadNode.size) & mask;
+                } catch (RefuseException readErr) {
+                    if (!guarded
+                            && ("UNSAFE_MEMORY_LOAD".equals(readErr.getReason())
+                                    || "RV32_ALIGNMENT".equals(readErr.getReason()))) {
+                        break;
+                    }
+                    throw readErr;
+                }
+
+                Set<Long> projected = stage3Project.apply(rawVal);
+                if (!guarded) {
+                    if (rawVal == 0L) {
+                        zeroStreak++;
+                        if (zeroStreak >= 2) {
+                            break;
+                        }
+                        if (oracle != null
+                                && oracle.siteAddr() != 0L
+                                && projected.contains(oracle.siteAddr())) {
+                            break;
+                        }
+                    } else {
+                        zeroStreak = 0;
+                    }
+                }
+
+                List<Long> accepted = new ArrayList<>(projected.size());
+                boolean stopTable = false;
+                for (long target : projected) {
+                    TargetVerdict verdict = classifyTableTarget(graph, oracle, target, guarded);
+                    if (verdict == TargetVerdict.STOP) {
+                        stopTable = true;
+                        break;
+                    }
+                    if (verdict == TargetVerdict.ACCEPT) {
+                        accepted.add(target);
+                    }
+                }
+                if (stopTable) {
+                    break;
+                }
+                for (long target : accepted) {
                     Session.addBounded(validTargets, target, kTable);
                 }
             }
         }
-        if (validTargets.isEmpty()) {
+        int minTargets = guarded ? 1 : 2;
+        if (validTargets.size() < minTargets) {
             throw new RefuseException("EMPTY_OR_DEGENERATE_TABLE");
         }
         return validTargets;
+    }
+
+    private static long resolveStartAddr(
+            UnifiedGraph graph,
+            RodataMemory mem,
+            int entrySize,
+            long mask,
+            TablePointerInfo info,
+            Stage3Projection stage3Project,
+            OracleContext oracle,
+            boolean guarded) {
+        if (guarded || info.dispOffset() >= 0) {
+            return info.effectiveBase();
+        }
+        long probeRaw;
+        try {
+            probeRaw = mem.readEntry(info.effectiveBase(), entrySize) & mask;
+        } catch (RefuseException e) {
+            return info.pabBase();
+        }
+        Set<Long> probeTargets = stage3Project.apply(probeRaw);
+        if (probeTargets.isEmpty()) {
+            return info.pabBase();
+        }
+        for (long target : probeTargets) {
+            if (Long.remainderUnsigned(target, graph.alignment) != 0) {
+                return info.pabBase();
+            }
+            if (oracle != null
+                    && !oracle.validTextRanges().isEmpty()
+                    && !DualStakingIndex.isInRanges(target, oracle.validTextRanges())) {
+                return info.pabBase();
+            }
+            if (oracle != null) {
+                long prev = oracle.prevFuncEntry();
+                long next = oracle.nextFuncEntry();
+                if (Long.compareUnsigned(prev, next) < 0
+                        && (Long.compareUnsigned(target, prev) < 0
+                                || Long.compareUnsigned(target, next) >= 0)) {
+                    return info.pabBase();
+                }
+            }
+        }
+        return info.effectiveBase();
     }
 
     private static Long findNextRodataStop(OracleContext oracle, long startAddr) {
@@ -441,22 +555,37 @@ public final class FiniteSetEvaluator {
         return minStop;
     }
 
-    private static void validateTableTarget(UnifiedGraph graph, OracleContext oracle, long target) {
+    private static TargetVerdict classifyTableTarget(
+            UnifiedGraph graph, OracleContext oracle, long target, boolean guarded) {
         if (Long.remainderUnsigned(target, graph.alignment) != 0) {
-            throw new RefuseException("INVALID_TABLE_TARGET");
+            if (guarded) {
+                throw new RefuseException("INVALID_TABLE_TARGET");
+            }
+            return TargetVerdict.STOP;
         }
         if (oracle != null && !oracle.validTextRanges().isEmpty()
                 && !DualStakingIndex.isInRanges(target, oracle.validTextRanges())) {
-            throw new RefuseException("INVALID_TABLE_TARGET");
+            if (guarded) {
+                throw new RefuseException("INVALID_TABLE_TARGET");
+            }
+            return TargetVerdict.STOP;
         }
         if (oracle != null) {
             long prev = oracle.prevFuncEntry();
             long next = oracle.nextFuncEntry();
-            if (Long.compareUnsigned(prev, next) < 0
-                    && (Long.compareUnsigned(target, prev) < 0 || Long.compareUnsigned(target, next) >= 0)) {
-                throw new RefuseException("CROSS_FUNCTION_TARGET");
+            if (Long.compareUnsigned(prev, next) < 0) {
+                if (target == next) {
+                    return TargetVerdict.SKIP;
+                }
+                if (Long.compareUnsigned(target, prev) < 0 || Long.compareUnsigned(target, next) > 0) {
+                    if (guarded) {
+                        throw new RefuseException("CROSS_FUNCTION_TARGET");
+                    }
+                    return TargetVerdict.STOP;
+                }
             }
         }
+        return TargetVerdict.ACCEPT;
     }
 
     private OptionalLong evalSingleConst(UnifiedGraph graph, RodataMemory mem, int nodeId) {

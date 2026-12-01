@@ -433,7 +433,7 @@ class FiniteSetT04Stage3Test {
 
         ByteBuffer crossFuncBuf = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN);
         crossFuncBuf.putShort((short) -0x20); // 0x10060
-        crossFuncBuf.putShort((short) 0x80);  // 0x10100 (== nextFuncEntry -> CROSS_FUNCTION_TARGET)
+        crossFuncBuf.putShort((short) 0x84);  // 0x10104 (> nextFuncEntry -> CROSS_FUNCTION_TARGET)
 
         InMemoryRodata mem = InMemoryRodata.builder()
                 .rodataBlock(0x11000L, badAlignBuf.array())
@@ -473,8 +473,8 @@ class FiniteSetT04Stage3Test {
         assertEquals(EvaluationStatus.REFUSED, crossRes.status);
         assertEquals("CROSS_FUNCTION_TARGET", crossRes.reason);
 
-        // 4. localGuard == null still re-raises original refusal (T04 does not scan unguarded)
-        UnifiedGraph unguarded = build2BRelGraph(4, 0x11000L, 0x10080L, null, oracle);
+        // 4. localGuard == null AND oracle == null still re-raises original refusal (safety gate)
+        UnifiedGraph unguarded = build2BRelGraph(4, 0x11000L, 0x10080L, null, null);
         EvaluationResult unguardedRes = evaluator.evaluate(unguarded, mem);
         assertEquals(EvaluationStatus.REFUSED, unguardedRes.status);
         assertEquals("UNSUPPORTED_INPUT", unguardedRes.reason);

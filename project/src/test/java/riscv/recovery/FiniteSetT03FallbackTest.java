@@ -399,7 +399,7 @@ class FiniteSetT03FallbackTest {
         InMemoryRodata memBadAlign = tableMemory(0x11000L, 0x10060L, 0x10062L);
         InMemoryRodata memOutsideText = tableMemory(0x11000L, 0x10060L, 0x20080L);
         InMemoryRodata memCrossFuncLow = tableMemory(0x11000L, 0x10060L, 0x10010L);
-        InMemoryRodata memCrossFuncHigh = tableMemory(0x11000L, 0x10060L, 0x10100L);
+        InMemoryRodata memCrossFuncHigh = tableMemory(0x11000L, 0x10060L, 0x10104L);
 
         List<Node> nodes = List.of(
                 Node.constant(0, 4, 0L),
