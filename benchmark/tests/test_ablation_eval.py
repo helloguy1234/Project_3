@@ -115,6 +115,20 @@ class AblationCommandAndWorkspaceTests(unittest.TestCase):
             self.assertIn("--audit-clean-tables", cmd_full)
             self.assertIn(f"--json-out={out_full.resolve()}", cmd_full)
 
+            rel_work = Path("relative/work_rel")
+            cmd_rel = build_ablation_command(
+                home=ghidra_home,
+                stripped_elf=elf_path,
+                work_dir=rel_work,
+                json_out=Path("relative/out.json"),
+                log_prefix=Path("relative/logs/sample"),
+                mode="infra-only",
+                script_path=script_dir,
+            )
+            self.assertIn(f"-Dapplication.settingsdir={rel_work.resolve() / 'settings'}", cmd_rel)
+            self.assertIn(f"-Dapplication.cachedir={rel_work.resolve() / 'cache'}", cmd_rel)
+            self.assertIn(f"-Dapplication.tempdir={rel_work.resolve() / 'temp'}", cmd_rel)
+
     def test_runner_preserves_structured_failures_and_supports_resume_and_limit(self):
         from benchmark.core.models import BenchmarkError
         from benchmark.corpus_survey.ablation_eval import run_ablation_corpus

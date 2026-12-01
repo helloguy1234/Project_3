@@ -148,13 +148,17 @@ def build_ablation_command(
     if mode not in {"infra-only", "full"}:
         raise ValueError(f"Unsupported plugin mode: {mode}")
 
-    home = Path(home)
-    stripped_elf = Path(stripped_elf)
-    work_dir = Path(work_dir)
-    json_out = Path(json_out)
-    log_prefix = Path(log_prefix)
+    home = Path(home).resolve()
+    stripped_elf = Path(stripped_elf).resolve()
+    work_dir = Path(work_dir).resolve()
+    json_out = Path(json_out).resolve()
+    log_prefix = Path(log_prefix).resolve()
 
-    effective_script_path = script_path if script_path is not None else (ROOT / "project" / "src" / "riscv_recovery")
+    effective_script_path = (
+        Path(script_path).resolve()
+        if script_path is not None
+        else (ROOT / "project" / "src" / "riscv_recovery").resolve()
+    )
     java_bin = shutil.which("java") or "java"
 
     command = [
@@ -291,8 +295,8 @@ def run_plugin_pass(
             error=f"Stripped ELF does not exist: {stripped_raw}",
         )
 
-    stripped_elf = Path(stripped_raw)
-    out_dir = Path(out_dir)
+    stripped_elf = Path(stripped_raw).resolve()
+    out_dir = Path(out_dir).resolve()
     logs_dir = out_dir / "logs"
     logs_dir.mkdir(parents=True, exist_ok=True)
 
@@ -414,8 +418,8 @@ def run_ablation_corpus(
     cell_filter: set[str] | None = None,
 ) -> list[dict]:
     """Execute 2-tier (infra-only + full) ablation scans for OK artifacts in build_manifest.json."""
-    baseline_run_dir = Path(baseline_run_dir)
-    out_dir = Path(out_dir)
+    baseline_run_dir = Path(baseline_run_dir).resolve()
+    out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "logs").mkdir(exist_ok=True)
 
@@ -767,8 +771,8 @@ def aggregate_ablation(
     status_records: list[dict] | None = None,
 ) -> tuple[dict, dict, list[dict]]:
     """Join baseline sites.jsonl with 2-tier plugin outputs and run ELF32 .symtab DWARF audit."""
-    baseline_run_dir = Path(baseline_run_dir)
-    out_dir = Path(out_dir)
+    baseline_run_dir = Path(baseline_run_dir).resolve()
+    out_dir = Path(out_dir).resolve()
 
     manifest_path = baseline_run_dir / "build_manifest.json"
     sites_path = baseline_run_dir / "sites.jsonl"
