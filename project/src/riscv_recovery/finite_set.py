@@ -614,12 +614,48 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                 infos.append(info)
         return infos
 
-    def _scan_guarded_table(ptr_info, entry_size, stage3_project=None, anchor_card=1):
+    def _has_valid_unguarded_oracle():
+        return oracle_ctx is not None and (
+            bool(oracle_ctx.valid_text_ranges)
+            or oracle_ctx.prev_func_entry < oracle_ctx.next_func_entry
+        )
+
+    def _probe_entry_strict(addr, entry_size, stage3_project, mask):
+        try:
+            raw_val = block_model.read_entry(addr, entry_size)
+        except Refuse:
+            return False
+        projected = stage3_project(raw_val) if stage3_project is not None else [raw_val & mask]
+        if not projected:
+            return False
+        for target in projected:
+            if target % req_align != 0:
+                return False
+            if oracle_ctx is not None and oracle_ctx.valid_text_ranges:
+                if not any(start <= target < end for start, end in oracle_ctx.valid_text_ranges):
+                    return False
+            if oracle_ctx is not None and oracle_ctx.prev_func_entry < oracle_ctx.next_func_entry:
+                if not (oracle_ctx.prev_func_entry <= target < oracle_ctx.next_func_entry):
+                    return False
+        return True
+
+    def _scan_table(ptr_info, entry_size, stage3_project=None, anchor_card=1):
         mask = (1 << (entry_size * 8)) - 1
-        start_addr = ptr_info.effective_base
-        max_entries = min(local_guard.upper_bound, k_table)
-        if anchor_card > 1 and max_entries * anchor_card > k_table:
-            raise Refuse("SET_LIMIT")
+        if local_guard is None and ptr_info.disp_offset < 0:
+            if _probe_entry_strict(ptr_info.effective_base, entry_size, stage3_project, mask):
+                start_addr = ptr_info.effective_base
+            else:
+                start_addr = ptr_info.pab_base
+        else:
+            start_addr = ptr_info.effective_base
+        if local_guard is not None:
+            max_entries = min(local_guard.upper_bound, k_table)
+            if anchor_card > 1 and max_entries * anchor_card > k_table:
+                raise Refuse("SET_LIMIT")
+        else:
+            if anchor_card > k_table:
+                raise Refuse("SET_LIMIT")
+            max_entries = k_table // max(1, anchor_card)
         rodata_stop = None
         if oracle_ctx is not None and oracle_ctx.rodata_stakes:
             after = [s for s in oracle_ctx.rodata_stakes if s > start_addr]
@@ -627,26 +663,59 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                 rodata_stop = min(after)
 
         valid_targets = set()
+        zero_streak = 0
         for i in range(max_entries):
             entry_addr = (start_addr + i * ptr_info.stride) & U32_MASK
             if rodata_stop is not None and entry_addr + entry_size > rodata_stop:
                 break
-            raw_val = block_model.read_entry(entry_addr, entry_size)
+            try:
+                raw_val = block_model.read_entry(entry_addr, entry_size)
+            except Refuse as read_exc:
+                if local_guard is None and str(read_exc) in {"UNSAFE_MEMORY_LOAD", "RV32_ALIGNMENT"}:
+                    break
+                raise
             projected = stage3_project(raw_val) if stage3_project is not None else [raw_val & mask]
+            if local_guard is None:
+                if raw_val == 0:
+                    zero_streak += 1
+                    if zero_streak >= 2:
+                        break
+                    if oracle_ctx is not None and oracle_ctx.site_addr != 0 and any(t == oracle_ctx.site_addr for t in projected):
+                        break
+                else:
+                    zero_streak = 0
+            entry_targets = []
+            stop_scan = False
             for target in projected:
                 if target % req_align != 0:
-                    raise Refuse("INVALID_TABLE_TARGET")
+                    if local_guard is not None:
+                        raise Refuse("INVALID_TABLE_TARGET")
+                    stop_scan = True
+                    break
                 if oracle_ctx is not None and oracle_ctx.valid_text_ranges:
                     if not any(start <= target < end for start, end in oracle_ctx.valid_text_ranges):
-                        raise Refuse("INVALID_TABLE_TARGET")
+                        if local_guard is not None:
+                            raise Refuse("INVALID_TABLE_TARGET")
+                        stop_scan = True
+                        break
                 if oracle_ctx is not None and oracle_ctx.prev_func_entry < oracle_ctx.next_func_entry:
-                    if not (oracle_ctx.prev_func_entry <= target < oracle_ctx.next_func_entry):
-                        raise Refuse("CROSS_FUNCTION_TARGET")
+                    if target == oracle_ctx.next_func_entry:
+                        continue
+                    if target < oracle_ctx.prev_func_entry or target > oracle_ctx.next_func_entry:
+                        if local_guard is not None:
+                            raise Refuse("CROSS_FUNCTION_TARGET")
+                        stop_scan = True
+                        break
+                entry_targets.append(target)
+            if stop_scan:
+                break
+            for target in entry_targets:
                 valid_targets.add(target)
                 if len(valid_targets) > k_table:
                     raise Refuse("SET_LIMIT")
 
-        if not valid_targets:
+        min_targets = 1 if local_guard is not None else 2
+        if len(valid_targets) < min_targets:
             raise Refuse("EMPTY_OR_DEGENERATE_TABLE")
         return valid_targets
 
@@ -735,13 +804,16 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
             if ptr_idx >= len(inputs):
                 raise Refuse("UNSAFE_MEMORY_LOAD")
             ptr_infos = _extract_table_pointers(inputs[ptr_idx], n["size"])
-            max_entries = min(local_guard.upper_bound, k_table)
-            if factor_card > 1 and len(ptr_infos) * max_entries * factor_card > k_table:
+            if local_guard is not None:
+                max_entries = min(local_guard.upper_bound, k_table)
+                if factor_card > 1 and len(ptr_infos) * max_entries * factor_card > k_table:
+                    raise Refuse("SET_LIMIT")
+            elif factor_card > k_table:
                 raise Refuse("SET_LIMIT")
             stage3_proj = lambda raw, lm=out_mask, st=steps: _apply_stage3_steps([raw & lm], st)
             targets = set()
             for info in ptr_infos:
-                targets.update(_scan_guarded_table(info, n["size"], stage3_project=stage3_proj, anchor_card=factor_card))
+                targets.update(_scan_table(info, n["size"], stage3_project=stage3_proj, anchor_card=factor_card))
                 if len(targets) > k_table:
                     raise Refuse("SET_LIMIT")
             return (targets, True)
@@ -825,7 +897,8 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
                 raise Refuse("RV32_ALIGNMENT")
             return {"status": "FINITE_UNDER_MODEL", "targets": [hex(v) for v in sorted(result)], "visited": primary_state.visits}
         except Refuse as exc:
-            if local_guard is None or str(exc) not in FALLBACK_REASONS:
+            can_fallback = (local_guard is not None) or _has_valid_unguarded_oracle()
+            if not can_fallback or str(exc) not in FALLBACK_REASONS:
                 raise
             fb_res = _resolve_stage3(graph["root"])
             if fb_res is None:
@@ -834,3 +907,28 @@ def evaluate(graph, k=8, budget=200, max_depth=100, memory=None, alignment=None,
             return {"status": "FINITE_UNDER_MODEL", "targets": [hex(v) for v in sorted(fb_result)], "visited": primary_state.visits}
     except Refuse as exc:
         return {"status": "REFUSED", "reason": str(exc), "targets": [], "visited": primary_state.visits}
+
+
+def audit_jump_table_targets(targets, oracle_ctx):
+    """Cross-Function False Edge Audit Gate.
+
+    Classifies each target against [prev_func_entry, next_func_entry) from oracle_ctx.
+    Any target with t < prev_func_entry or t >= next_func_entry is a Cross-Function False Edge.
+    """
+    ctx = _parse_oracle_ctx(oracle_ctx)
+    if ctx is None:
+        raise ValueError("oracle_ctx is required for audit_jump_table_targets")
+    parsed = sorted({_parse_u32(t) for t in targets})
+    has_bounds = ctx.prev_func_entry < ctx.next_func_entry
+    in_function = []
+    cross_function = []
+    for t in parsed:
+        if not has_bounds or (ctx.prev_func_entry <= t < ctx.next_func_entry):
+            in_function.append(t)
+        else:
+            cross_function.append(t)
+    return {
+        "clean": len(cross_function) == 0,
+        "in_function_targets": [hex(t) for t in in_function],
+        "cross_function_targets": [hex(t) for t in cross_function],
+    }

@@ -754,9 +754,10 @@ class FiniteSetArtifact(unittest.TestCase):
         # 1. UNSUPPORTED_INPUT
         g_input = make_graph([{'id': 0, 'size': 4, 'opcode': 'INPUT', 'storage': '(register, 0x2028, 4)'}], 0)
         self.assertEqual(evaluate(g_input, memory=mem)['targets'], expected)
-        # Without local_guard -> re-raises original UNSUPPORTED_INPUT
+        # Without local_guard and oracle_ctx -> re-raises original UNSUPPORTED_INPUT
         g_input_noguard = dict(g_input)
         del g_input_noguard['local_guard']
+        del g_input_noguard['oracle_ctx']
         self.assertEqual(evaluate(g_input_noguard, memory=mem)['reason'], 'UNSUPPORTED_INPUT')
 
         # 2. UNSUPPORTED_CALL
@@ -1132,9 +1133,10 @@ class FiniteSetArtifact(unittest.TestCase):
         self.assertEqual(res_1b['status'], 'FINITE_UNDER_MODEL')
         self.assertEqual(res_1b['targets'], ['0x10fc0', '0x10fe0', '0x10ff0'])
 
-        # Unguarded (local_guard is None) still re-raises original refusal in T04
+        # Without local_guard and oracle_ctx -> re-raises original refusal (safety gate)
         g_1b_unguarded = dict(g_1b)
         del g_1b_unguarded['local_guard']
+        del g_1b_unguarded['oracle_ctx']
         self.assertEqual(evaluate(g_1b_unguarded, memory=mem)['reason'], 'UNSUPPORTED_INPUT')
 
         # 2B Class-0 with INT_ZEXT + INT_LEFT(1) + PTRSUB(anchor, scaled) + COPY/CAST
@@ -1589,6 +1591,252 @@ class FiniteSetArtifact(unittest.TestCase):
         res_align2 = evaluate(make_rel_graph(0x11020), memory=mem, alignment=2)
         self.assertEqual(res_align2['status'], 'FINITE_UNDER_MODEL')
         self.assertEqual(res_align2['targets'], ['0x10042', '0x10044'])
+
+    def test_t05_unguarded_adjacent_tables_stake_stop_safety_gate_and_min_threshold(self):
+        # picojpeg pattern: two adjacent tables in the same function [0x10000, 0x10300)
+        # Table 1 at 0x11000 (3 entries), Table 2 at 0x1100c (3 entries) marked by rodata_stakes=[0x11000, 0x1100c]
+        ro_t1 = struct.pack('<3I', 0x10060, 0x10080, 0x100a0)
+        ro_t2 = struct.pack('<3I', 0x10120, 0x10140, 0x10160)
+        ro_single = struct.pack('<1I', 0x10060)
+        mem = BlockMemory(rodata_blocks=[
+            (0x11000, ro_t1 + ro_t2),
+            (0x11100, ro_single),
+        ])
+        oracle = {
+            'site_addr': '0x10040',
+            'prev_func_entry': '0x10000',
+            'next_func_entry': '0x10300',
+            'rodata_stakes': ['0x11000', '0x1100c', '0x11018', '0x11100', '0x11104'],
+            'valid_text_ranges': [['0x10000', '0x10400']],
+        }
+
+        def make_unguarded_abs(base_addr, include_oracle=True):
+            g = {
+                'alignment': 4,
+                'root': 6,
+                'nodes': [
+                    {'id': 0, 'size': 4, 'constant': str(base_addr)},
+                    {'id': 1, 'size': 4, 'opcode': 'INPUT', 'storage': '(register, 0x2028, 4)'},
+                    {'id': 2, 'size': 4, 'constant': '2'},
+                    {'id': 3, 'size': 4, 'opcode': 'INT_LEFT', 'inputs': [1, 2]},
+                    {'id': 4, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 3]},
+                    {'id': 5, 'size': 4, 'constant': '0'},
+                    {'id': 6, 'size': 4, 'opcode': 'LOAD', 'inputs': [5, 4]},
+                ],
+            }
+            if include_oracle:
+                g['oracle_ctx'] = oracle
+            return g
+
+        # Unguarded scan of Table 1 stops cleanly at 0x1100c without bleeding into Table 2
+        res_t1 = evaluate(make_unguarded_abs(0x11000), memory=mem)
+        self.assertEqual(res_t1['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_t1['targets'], ['0x10060', '0x10080', '0x100a0'])
+
+        # Safety gate: local_guard is None AND oracle_ctx is None -> re-raises UNSUPPORTED_INPUT
+        res_no_ctx = evaluate(make_unguarded_abs(0x11000, include_oracle=False), memory=mem)
+        self.assertEqual(res_no_ctx['status'], 'REFUSED')
+        self.assertEqual(res_no_ctx['reason'], 'UNSUPPORTED_INPUT')
+
+        # EMPTY_OR_DEGENERATE_TABLE: unguarded with < 2 targets (1 target or 0 targets) -> refused
+        res_single = evaluate(make_unguarded_abs(0x11100), memory=mem)
+        self.assertEqual(res_single['status'], 'REFUSED')
+        self.assertEqual(res_single['reason'], 'EMPTY_OR_DEGENERATE_TABLE')
+
+        ro_zero_valid = struct.pack('<2I', 0xdeadbeef, 0x10060)
+        mem_zero = BlockMemory(rodata_blocks=mem.rodata_blocks + [(0x11200, ro_zero_valid)])
+        res_zero = evaluate(make_unguarded_abs(0x11200), memory=mem_zero)
+        self.assertEqual(res_zero['status'], 'REFUSED')
+        self.assertEqual(res_zero['reason'], 'EMPTY_OR_DEGENERATE_TABLE')
+
+        # Guarded with 1 target still passes (min_targets=1 when local_guard is not None)
+        g_single_guarded = make_unguarded_abs(0x11100)
+        g_single_guarded['local_guard'] = {'upper_bound': 1, 'cond_addr': '0x10030', 'op': 'BLTU'}
+        res_single_guarded = evaluate(g_single_guarded, memory=mem)
+        self.assertEqual(res_single_guarded['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_single_guarded['targets'], ['0x10060'])
+
+    def test_t05_propagatemark_backward_clamp_and_unreachable_hole_skip(self):
+        # propagatemark (lgc.c): lw -20(a1) where pab_base = 0x11020, disp_offset = -20 -> effective_base = 0x1100c
+        # Upper function freeobj occupies [0x10000, 0x10100); propagatemark occupies [0x10100, 0x10200);
+        # Next function occupies [0x10200, 0x10300).
+        # At 0x1100c..0x1101f (5 words before pab_base): entries point into freeobj (0x10040..0x10050 < prev_func_entry=0x10100)
+        # At 0x11020 (pab_base): valid case 0x10120, Unreachable Hole 0x10200 (== next_func_entry -> SKIP!),
+        #   valid case 0x10140, Unreachable Hole 0x10200 (SKIP!), valid case 0x10180, then next function body 0x10240 (> next -> STOP!)
+        ro_freeobj_tail = struct.pack('<5I', 0x10040, 0x10044, 0x10048, 0x1004c, 0x10050)
+        ro_propagatemark = struct.pack('<6I', 0x10120, 0x10200, 0x10140, 0x10200, 0x10180, 0x10240)
+        # Second table at 0x1110c..0x11128 where effective_base (0x1110c) IS a valid entry inside [0x10100, 0x10200)
+        ro_valid_neg_disp = struct.pack('<4I', 0x10110, 0x10130, 0x10150, 0x10240)
+        mem = BlockMemory(rodata_blocks=[
+            (0x1100c, ro_freeobj_tail + ro_propagatemark),
+            (0x1110c, ro_valid_neg_disp),
+        ])
+        oracle = {
+            'site_addr': '0x10118',
+            'prev_func_entry': '0x10100',
+            'next_func_entry': '0x10200',
+            'rodata_stakes': ['0x1100c', '0x11020', '0x1110c'],
+            'valid_text_ranges': [['0x10000', '0x10400']],
+        }
+
+        def make_neg_disp_graph(pab_base, disp_neg=20):
+            return {
+                'alignment': 4,
+                'root': 8,
+                'oracle_ctx': oracle,
+                'nodes': [
+                    {'id': 0, 'size': 4, 'constant': str(pab_base)},
+                    {'id': 1, 'size': 4, 'constant': str(disp_neg)},
+                    {'id': 2, 'size': 4, 'opcode': 'INT_SUB', 'inputs': [0, 1]},  # effective_base = pab_base - disp_neg
+                    {'id': 3, 'size': 4, 'opcode': 'INPUT', 'storage': '(register, 0x2028, 4)'},
+                    {'id': 4, 'size': 4, 'constant': '2'},
+                    {'id': 5, 'size': 4, 'opcode': 'INT_LEFT', 'inputs': [3, 4]},
+                    {'id': 6, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [2, 5]},
+                    {'id': 7, 'size': 4, 'constant': '0'},
+                    {'id': 8, 'size': 4, 'opcode': 'LOAD', 'inputs': [7, 6]},
+                ],
+            }
+
+        # Clamps to pab_base=0x11020, skips 0x10200 holes, recovers 0x10120/0x10140/0x10180, stops at 0x10240
+        res_clamp = evaluate(make_neg_disp_graph(0x11020, 20), memory=mem)
+        self.assertEqual(res_clamp['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_clamp['targets'], ['0x10120', '0x10140', '0x10180'])
+        audit_clamp = finite_set.audit_jump_table_targets(res_clamp['targets'], oracle)
+        self.assertTrue(audit_clamp['clean'])
+        self.assertEqual(audit_clamp['cross_function_targets'], [])
+
+        # When effective_base probe SUCCEEDS (strictly inside [prev, next)), starts at effective_base without clamping
+        res_noclamp = evaluate(make_neg_disp_graph(0x11114, 8), memory=mem)  # effective_base = 0x1110c
+        self.assertEqual(res_noclamp['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_noclamp['targets'], ['0x10110', '0x10130', '0x10150'])
+
+        # Guarded mode also SKIPs target == next_func_entry (Unreachable Hole) without raising CROSS_FUNCTION_TARGET
+        g_guarded_hole = make_neg_disp_graph(0x11020, 0)
+        g_guarded_hole['local_guard'] = {'upper_bound': 5, 'cond_addr': '0x10110', 'op': 'BLTU'}
+        res_guarded_hole = evaluate(g_guarded_hole, memory=mem)
+        self.assertEqual(res_guarded_hole['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_guarded_hole['targets'], ['0x10120', '0x10140', '0x10180'])
+
+    def test_t05_zero_tail_padding_defense_and_rodata_eof_stop(self):
+        # 1) Class 0 (anchor == pab_base = 0x11000 in .rodata): 3 valid 1B signed offsets + 0x00 tail padding + trailing byte
+        #    0x11000 + [-0x40, -0x20, -0x10] = [0x10fc0, 0x10fe0, 0x10ff0]; then 0x00 -> 0x11000 (outside .text -> STOP)
+        ro_class0 = struct.pack('<5b', -0x40, -0x20, -0x10, 0, -0x30)
+        # 2) Class 1 (absolute 4B table): 2 valid targets + 0x00000000 tail padding + trailing valid target
+        ro_class1 = struct.pack('<4I', 0x10060, 0x10080, 0x0, 0x100a0)
+        # 3) Hand-written .text anchor (0x10080): [0, +4, +8, 0, 0, +16] -> single 0 at idx 0 is valid (0x10080),
+        #    two consecutive 0x00 at idx 3..4 MUST STOP before idx 5 (+16 -> 0x10090)!
+        ro_text_streak = struct.pack('<6b', 0, 4, 8, 0, 0, 16)
+        # 4) Hand-written .text anchor == site_addr (0x10040): [+4, +8, 0, +16] -> 0 projects to site_addr -> STOP before +16!
+        ro_text_site = struct.pack('<4b', 4, 8, 0, 16)
+        # 5) Exact-size .rodata block with NO stakes after it (hits end of .rodata block cleanly -> STOP)
+        ro_eof = struct.pack('<3I', 0x10060, 0x10080, 0x100a0)
+
+        mem = BlockMemory(rodata_blocks=[
+            (0x11000, ro_class0),
+            (0x11020, ro_class1),
+            (0x11040, ro_text_streak),
+            (0x11060, ro_text_site),
+            (0x11080, ro_eof),
+        ])
+        oracle = {
+            'site_addr': '0x10040',
+            'prev_func_entry': '0x10000',
+            'next_func_entry': '0x11000',
+            'rodata_stakes': [],
+            'valid_text_ranges': [['0x10000', '0x11000']],
+        }
+
+        def make_rel_1b(base_addr, anchor_addr):
+            return {
+                'alignment': 4,
+                'root': 7,
+                'oracle_ctx': oracle,
+                'nodes': [
+                    {'id': 0, 'size': 4, 'constant': str(base_addr)},
+                    {'id': 1, 'size': 4, 'opcode': 'INPUT'},
+                    {'id': 2, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 1]},
+                    {'id': 3, 'size': 4, 'constant': '0'},
+                    {'id': 4, 'size': 1, 'opcode': 'LOAD', 'inputs': [3, 2]},
+                    {'id': 5, 'size': 4, 'opcode': 'INT_SEXT', 'inputs': [4]},
+                    {'id': 6, 'size': 4, 'constant': str(anchor_addr)},
+                    {'id': 7, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [6, 5]},
+                ],
+            }
+
+        def make_abs_4b(base_addr):
+            return {
+                'alignment': 4,
+                'root': 6,
+                'oracle_ctx': oracle,
+                'nodes': [
+                    {'id': 0, 'size': 4, 'constant': str(base_addr)},
+                    {'id': 1, 'size': 4, 'opcode': 'INPUT'},
+                    {'id': 2, 'size': 4, 'constant': '2'},
+                    {'id': 3, 'size': 4, 'opcode': 'INT_LEFT', 'inputs': [1, 2]},
+                    {'id': 4, 'size': 4, 'opcode': 'INT_ADD', 'inputs': [0, 3]},
+                    {'id': 5, 'size': 4, 'constant': '0'},
+                    {'id': 6, 'size': 4, 'opcode': 'LOAD', 'inputs': [5, 4]},
+                ],
+            }
+
+        # 1) Class 0 stops at 0x00 (does not read -0x30 after 0x00)
+        res_c0 = evaluate(make_rel_1b(0x11000, 0x11000), memory=mem)
+        self.assertEqual(res_c0['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_c0['targets'], ['0x10fc0', '0x10fe0', '0x10ff0'])
+
+        # 2) Class 1 stops at 0x00000000 (does not read 0x100a0 after 0x0)
+        res_c1 = evaluate(make_abs_4b(0x11020), memory=mem)
+        self.assertEqual(res_c1['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_c1['targets'], ['0x10060', '0x10080'])
+
+        # 3) Hand-written .text anchor stops at 0x00, 0x00 streak (does not read +16 -> 0x10090)
+        res_streak = evaluate(make_rel_1b(0x11040, 0x10080), memory=mem)
+        self.assertEqual(res_streak['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_streak['targets'], ['0x10080', '0x10084', '0x10088'])
+
+        # 4) Hand-written .text anchor == site_addr stops on first raw_val == 0 (does not include site_addr or +16)
+        res_site = evaluate(make_rel_1b(0x11060, 0x10040), memory=mem)
+        self.assertEqual(res_site['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_site['targets'], ['0x10044', '0x10048'])
+
+        # 5) Clean STOP at end of .rodata block (without rodata_stakes) instead of UNSAFE_MEMORY_LOAD
+        res_eof = evaluate(make_abs_4b(0x11080), memory=mem)
+        self.assertEqual(res_eof['status'], 'FINITE_UNDER_MODEL')
+        self.assertEqual(res_eof['targets'], ['0x10060', '0x10080', '0x100a0'])
+
+    def test_t05_audit_jump_table_targets_gate(self):
+        oracle_dict = {
+            'site_addr': '0x10118',
+            'prev_func_entry': '0x10100',
+            'next_func_entry': '0x10200',
+            'rodata_stakes': ['0x11020'],
+            'valid_text_ranges': [['0x10000', '0x10400']],
+        }
+        oracle_obj = finite_set.OracleContext(
+            site_addr=0x10118,
+            prev_func_entry=0x10100,
+            next_func_entry=0x10200,
+            rodata_stakes=(0x11020,),
+            valid_text_ranges=((0x10000, 0x10400),),
+        )
+
+        # Clean: all targets inside [0x10100, 0x10200), mixed int/str, duplicates and unsorted
+        clean_res = finite_set.audit_jump_table_targets(
+            ['0x10180', 0x10100, '0x10140', 0x10140, 0x101fc],
+            oracle_dict,
+        )
+        self.assertTrue(clean_res['clean'])
+        self.assertEqual(clean_res['in_function_targets'], ['0x10100', '0x10140', '0x10180', '0x101fc'])
+        self.assertEqual(clean_res['cross_function_targets'], [])
+
+        # Dirty: includes < prev_func_entry (0x100fc), == next_func_entry (0x10200), and > next_func_entry (0x10240)
+        dirty_res = finite_set.audit_jump_table_targets(
+            [0x10240, '0x10120', 0x100fc, '0x10200', '0x10120', '0x100fc'],
+            oracle_obj,
+        )
+        self.assertFalse(dirty_res['clean'])
+        self.assertEqual(dirty_res['in_function_targets'], ['0x10120'])
+        self.assertEqual(dirty_res['cross_function_targets'], ['0x100fc', '0x10200', '0x10240'])
 
 
 if __name__ == '__main__':
