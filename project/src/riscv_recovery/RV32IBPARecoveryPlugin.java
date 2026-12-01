@@ -655,6 +655,18 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         }
     }
 
+    private void removeComputedJumpReferences(SiteState site) {
+        if (site.instr == null) {
+            return;
+        }
+        var rm = currentProgram.getReferenceManager();
+        for (Reference ref : rm.getReferencesFrom(site.addr)) {
+            if (ref.getReferenceType() == RefType.COMPUTED_JUMP) {
+                rm.delete(ref);
+            }
+        }
+    }
+
     private void addComputedJumpReferences(SiteState site, List<Address> destList) {
         if (site.instr == null) {
             return;
@@ -754,7 +766,8 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
             // 2. Ensure the site belongs to a valid Function before applying the JumpTable override
             Function targetFunc = (func != null) ? func : ensureFunctionForSiteInTransaction(site, memory, fm);
 
-            // 3. Add COMPUTED_JUMP (USER_DEFINED) references from site.instr to every target
+            // 3. Replace COMPUTED_JUMP (USER_DEFINED) references from site.instr with verified targets
+            removeComputedJumpReferences(site);
             addComputedJumpReferences(site, destList);
 
             // 4. Write JumpTable override and fix up function body
@@ -1181,8 +1194,14 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                     List<Long> jtOffsets = view.jumpTableOffsetsBySite.getOrDefault(site.offset, List.of());
                     String scopedC = scopeDecompilerOutputForSite(
                             view.cCode, site.offset, allFuncOffsets, view.branchOpsBySite);
-                    boolean cleanAfterInfra = (view.hf != null)
+                    boolean ghidraLooksClean = (view.hf != null)
                             && JumpTableDeferral.shouldDeferCleanSite(!jtOffsets.isEmpty(), scopedC);
+                    OracleContext infraAuditCtx = (ghidraLooksClean && options.mode() == Mode.FULL)
+                            ? dualStakingIndex.buildContextForSite(site.offset)
+                            : null;
+                    boolean cleanAfterInfra = (view.hf != null)
+                            && JumpTableDeferral.shouldAcceptInfraCleanSite(
+                                    options.mode(), jtOffsets, scopedC, infraAuditCtx);
                     if (cleanAfterInfra) {
                         sitesCleanedByInfraOnly++;
                         site.ghidraCleanAfter = true;
@@ -1193,6 +1212,16 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                                 + " became clean via default Ghidra after infra recovery ("
                                 + jtOffsets.size() + " targets)");
                     } else {
+                        if (ghidraLooksClean && options.mode() == Mode.FULL) {
+                            JumpTableAuditResult auditRes = JumpTableAuditor.audit(jtOffsets, infraAuditCtx);
+                            println("[RV32I-BPA] [INFRA-REJECTED] Site " + site.addr
+                                    + " has " + auditRes.crossFunctionTargets().size()
+                                    + " cross-function target(s) outside ["
+                                    + formatHexAddr(infraAuditCtx.prevFuncEntry()) + ", "
+                                    + formatHexAddr(infraAuditCtx.nextFuncEntry()) + "): "
+                                    + formatHexTargets(auditRes.crossFunctionTargets())
+                                    + "; routing to BPA-Lite solver");
+                        }
                         residualNonCleanSites++;
                         residualByFunc.computeIfAbsent(func, k -> new ArrayList<>()).add(site);
                     }

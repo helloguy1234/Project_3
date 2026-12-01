@@ -1,5 +1,6 @@
 package riscv.recovery;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -38,5 +39,27 @@ public final class JumpTableDeferral {
      */
     public static boolean shouldDeferCleanSite(boolean hasNonEmptyJumpTable, String decompilerOutput) {
         return hasNonEmptyJumpTable && decompilerOutput != null && !hasJumpTableWarning(decompilerOutput);
+    }
+
+    /**
+     * Decides whether a site that became clean after Pass B/C infra recovery should be accepted as
+     * {@code CLEANED_BY_INFRA}. In {@link RecoveryOptions.Mode#INFRA_ONLY}, preserves baseline
+     * Ghidra deferral behavior; in {@link RecoveryOptions.Mode#FULL}, rejects any newly
+     * synthesized table containing targets outside {@code oracleContext}'s function bounds so
+     * it falls through to Stage 2/3 recovery and {@code CrossFunctionGuard}.
+     */
+    public static boolean shouldAcceptInfraCleanSite(
+            RecoveryOptions.Mode mode,
+            Collection<Long> jumpTableTargets,
+            String decompilerOutput,
+            OracleContext oracleContext) {
+        boolean hasTargets = jumpTableTargets != null && !jumpTableTargets.isEmpty();
+        if (!shouldDeferCleanSite(hasTargets, decompilerOutput)) {
+            return false;
+        }
+        if (mode != RecoveryOptions.Mode.FULL) {
+            return true;
+        }
+        return JumpTableAuditor.audit(jumpTableTargets, oracleContext).clean();
     }
 }
