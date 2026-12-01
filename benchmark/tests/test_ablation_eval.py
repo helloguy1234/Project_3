@@ -1,6 +1,7 @@
 """Unit tests for 2-tier Direction A ablation evaluation and DWARF oracle."""
 from __future__ import annotations
 
+import getpass
 import json
 from pathlib import Path
 import struct
@@ -57,17 +58,52 @@ class AblationCommandAndWorkspaceTests(unittest.TestCase):
 
             work_dir = tmp / "work_0"
             script_dir = prepare_worker_workspace(work_dir, new_zip, home=ghidra_home)
+            settings_resolved = (work_dir / "settings").resolve()
+            expected_user_dir = (
+                "ghidra"
+                if settings_resolved == Path.home().resolve()
+                or settings_resolved.is_relative_to(Path.home().resolve())
+                else f"{getpass.getuser()}-ghidra"
+            )
             self.assertTrue(
                 (
                     work_dir
                     / "settings"
-                    / "ghidra"
+                    / expected_user_dir
                     / "ghidra_12.1.4_PUBLIC"
                     / "Extensions"
                     / "rv32i_hybrid_recovery"
                     / "Module.manifest"
                 ).is_file()
             )
+            with patch("pathlib.Path.home", return_value=tmp.resolve()), patch("getpass.getuser", return_value="alice"):
+                inside_work = tmp / "inside_work"
+                prepare_worker_workspace(inside_work, new_zip, home=ghidra_home)
+                self.assertTrue(
+                    (
+                        inside_work
+                        / "settings"
+                        / "ghidra"
+                        / "ghidra_12.1.4_PUBLIC"
+                        / "Extensions"
+                        / "rv32i_hybrid_recovery"
+                        / "Module.manifest"
+                    ).is_file()
+                )
+            with patch("pathlib.Path.home", return_value=Path("Z:/nonexistent_home")), patch("getpass.getuser", return_value="alice"):
+                outside_work = tmp / "outside_work"
+                prepare_worker_workspace(outside_work, new_zip, home=ghidra_home)
+                self.assertTrue(
+                    (
+                        outside_work
+                        / "settings"
+                        / "alice-ghidra"
+                        / "ghidra_12.1.4_PUBLIC"
+                        / "Extensions"
+                        / "rv32i_hybrid_recovery"
+                        / "Module.manifest"
+                    ).is_file()
+                )
             self.assertTrue((script_dir / "RV32IBPARecoveryPlugin.java").is_file())
             for sub in ("project", "settings", "cache", "temp"):
                 self.assertTrue((work_dir / sub).is_dir())

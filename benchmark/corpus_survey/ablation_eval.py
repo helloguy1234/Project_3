@@ -5,8 +5,10 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import getpass
 import json
 import math
+import os
 from pathlib import Path
 import re
 import shutil
@@ -97,18 +99,29 @@ def _resolve_ghidra_app_id(home: Path | None) -> str:
     return Path(home).name or "ghidra_12.1.4_PUBLIC"
 
 
+def _ghidra_user_dir_name(settings_dir: Path) -> str:
+    """Mirror Ghidra ApplicationUtilities.getUserSpecificDirName for application.settingsdir."""
+    resolved = Path(settings_dir).resolve()
+    home_dir = Path.home().resolve()
+    if resolved == home_dir or resolved.is_relative_to(home_dir):
+        return "ghidra"
+    user = getpass.getuser() or os.environ.get("USERNAME") or os.environ.get("USER") or "user"
+    return f"{user}-ghidra"
+
+
 def prepare_worker_workspace(
     work_dir: Path,
     extension_zip: Path,
     home: Path | None = None,
 ) -> Path:
     """Create isolated Ghidra dirs and extract extension zip into userSettingsDir/Extensions."""
-    work_dir = Path(work_dir)
+    work_dir = Path(work_dir).resolve()
     for sub in ("project", "settings", "cache", "temp"):
         (work_dir / sub).mkdir(parents=True, exist_ok=True)
 
     app_id = _resolve_ghidra_app_id(home)
-    ext_root = work_dir / "settings" / "ghidra" / app_id / "Extensions"
+    user_dir_name = _ghidra_user_dir_name(work_dir / "settings")
+    ext_root = work_dir / "settings" / user_dir_name / app_id / "Extensions"
     ext_root.mkdir(parents=True, exist_ok=True)
     ext_root_resolved = ext_root.resolve()
 
