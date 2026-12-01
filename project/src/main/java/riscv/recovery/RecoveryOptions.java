@@ -34,18 +34,22 @@ public final class RecoveryOptions {
 
     private static final String MODE_PREFIX = "--mode=";
     private static final String JSON_OUT_PREFIX = "--json-out=";
+    private static final String AUDIT_CLEAN_TABLES_FLAG = "--audit-clean-tables";
 
     private final Mode mode;
     private final Path jsonOut;
+    private final boolean auditCleanTables;
 
-    private RecoveryOptions(Mode mode, Path jsonOut) {
+    private RecoveryOptions(Mode mode, Path jsonOut, boolean auditCleanTables) {
         this.mode = mode;
         this.jsonOut = jsonOut;
+        this.auditCleanTables = auditCleanTables;
     }
 
     public static RecoveryOptions parse(String[] args) {
         Mode mode = Mode.FULL;
         Path jsonOut = null;
+        boolean auditCleanTables = false;
         if (args != null) {
             for (String arg : args) {
                 if (arg == null) {
@@ -67,12 +71,14 @@ public final class RecoveryOptions {
                     jsonOut = Path.of(value);
                 } else if ("--json-out".equals(arg)) {
                     throw new IllegalArgumentException("Missing value for --json-out (expected --json-out=<path>)");
+                } else if (AUDIT_CLEAN_TABLES_FLAG.equals(arg)) {
+                    auditCleanTables = true;
                 } else {
                     throw new IllegalArgumentException("Unknown argument: " + arg);
                 }
             }
         }
-        return new RecoveryOptions(mode, jsonOut);
+        return new RecoveryOptions(mode, jsonOut, auditCleanTables);
     }
 
     public Mode mode() {
@@ -81,5 +87,9 @@ public final class RecoveryOptions {
 
     public Optional<Path> jsonOut() {
         return Optional.ofNullable(jsonOut);
+    }
+
+    public boolean auditCleanTables() {
+        return auditCleanTables;
     }
 }

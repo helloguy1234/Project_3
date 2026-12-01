@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import riscv.recovery.RecoveryReport.CleanTableAuditTelemetry;
 import riscv.recovery.RecoveryReport.SiteTelemetry;
 
 class RecoveryReportTest {
@@ -86,6 +87,106 @@ class RecoveryReportTest {
         assertEquals("INFRA_ONLY_DEFERRED", s1.get("action"));
         assertEquals(List.of(), s1.get("targets"));
         assertEquals("line1\"q\"\\b\f\r\n\t", s1.get("reason"));
+        assertTrue(s0.containsKey("graph_source"));
+        assertNull(s0.get("graph_source"));
+        assertEquals(0L, s0.get("elapsed_ms"));
+        assertEquals(0L, parsed.get("total_elapsed_ms"));
+        assertEquals(Boolean.FALSE, parsed.get("audit_clean_tables"));
+        assertEquals(0L, parsed.get("clean_tables_audited"));
+        assertEquals(0L, parsed.get("clean_tables_with_cross_function_edges"));
+        assertEquals(List.of(), parsed.get("clean_table_audits"));
+    }
+
+    @Test
+    void serializesTimingGraphSourceAndCleanTableAuditTelemetry() {
+        RecoveryReport report = new RecoveryReport(
+                "lua_switch.stripped.elf",
+                "full",
+                4,
+                2,
+                10,
+                1,
+                1,
+                0,
+                2,
+                1,
+                List.of(
+                        new SiteTelemetry(
+                                "0x10100",
+                                "baseline",
+                                false,
+                                true,
+                                "RECOVERED_BY_SOLVER",
+                                List.of("0x10120", "0x10140"),
+                                null,
+                                "high_pcode",
+                                17L),
+                        new SiteTelemetry(
+                                "0x10200",
+                                "orphan_disassembled",
+                                false,
+                                false,
+                                "REFUSED_BY_SOLVER",
+                                List.of(),
+                                "UNKNOWN_INPUT",
+                                "raw_pcode",
+                                5L)),
+                1234L,
+                true,
+                2,
+                1,
+                List.of(
+                        new CleanTableAuditTelemetry(
+                                "0x10040",
+                                0x10000L,
+                                0x10080L,
+                                true,
+                                List.of("0x10050", "0x10060"),
+                                List.of()),
+                        new CleanTableAuditTelemetry(
+                                "0x10300",
+                                "0x10280",
+                                "0x10380",
+                                false,
+                                List.of("0x10320", "0x10400"),
+                                List.of("0x10400"))));
+
+        String json = report.toJson();
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> parsed = (Map<String, Object>) parseJson(json);
+
+        assertEquals(1234L, parsed.get("total_elapsed_ms"));
+        assertEquals(Boolean.TRUE, parsed.get("audit_clean_tables"));
+        assertEquals(2L, parsed.get("clean_tables_audited"));
+        assertEquals(1L, parsed.get("clean_tables_with_cross_function_edges"));
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> sites = (List<Map<String, Object>>) parsed.get("sites");
+        assertEquals("high_pcode", sites.get(0).get("graph_source"));
+        assertEquals(17L, sites.get(0).get("elapsed_ms"));
+        assertEquals("raw_pcode", sites.get(1).get("graph_source"));
+        assertEquals(5L, sites.get(1).get("elapsed_ms"));
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> audits = (List<Map<String, Object>>) parsed.get("clean_table_audits");
+        assertEquals(2, audits.size());
+
+        Map<String, Object> a0 = audits.get(0);
+        assertEquals("0x10040", a0.get("address"));
+        assertEquals("0x10000", a0.get("prev_func_entry"));
+        assertEquals("0x10080", a0.get("next_func_entry"));
+        assertEquals(Boolean.TRUE, a0.get("clean"));
+        assertEquals(List.of("0x10050", "0x10060"), a0.get("targets"));
+        assertEquals(List.of(), a0.get("cross_function_targets"));
+
+        Map<String, Object> a1 = audits.get(1);
+        assertEquals("0x10300", a1.get("address"));
+        assertEquals("0x10280", a1.get("prev_func_entry"));
+        assertEquals("0x10380", a1.get("next_func_entry"));
+        assertEquals(Boolean.FALSE, a1.get("clean"));
+        assertEquals(List.of("0x10320", "0x10400"), a1.get("targets"));
+        assertEquals(List.of("0x10400"), a1.get("cross_function_targets"));
     }
 
     private static Object parseJson(String json) {

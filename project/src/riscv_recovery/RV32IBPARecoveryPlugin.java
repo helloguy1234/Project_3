@@ -13,6 +13,7 @@ import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressRange;
 import ghidra.program.model.address.AddressSet;
+import ghidra.program.model.lang.Register;
 import ghidra.program.model.listing.CodeUnit;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.FunctionManager;
@@ -37,6 +38,8 @@ import riscv.recovery.EvaluationStatus;
 import riscv.recovery.FiniteSetEvaluator;
 import riscv.recovery.GhidraDualStakingCollector;
 import riscv.recovery.HighPcodeGraphBuilder;
+import riscv.recovery.JumpTableAuditResult;
+import riscv.recovery.JumpTableAuditor;
 import riscv.recovery.JumpTableDeferral;
 import riscv.recovery.LocalGuard;
 import riscv.recovery.LocalGuardDetector;
@@ -45,6 +48,7 @@ import riscv.recovery.RawPcodeGraphBuilder;
 import riscv.recovery.RecoveryOptions;
 import riscv.recovery.RecoveryOptions.Mode;
 import riscv.recovery.RecoveryReport;
+import riscv.recovery.RecoveryReport.CleanTableAuditTelemetry;
 import riscv.recovery.RecoveryReport.SiteTelemetry;
 import riscv.recovery.RefuseException;
 import riscv.recovery.RiscvInstructionFilter;
@@ -72,6 +76,7 @@ import java.util.regex.Pattern;
 public class RV32IBPARecoveryPlugin extends GhidraScript {
 
     private static final int DECOMPILE_TIMEOUT_SEC = 60;
+    private static final int AUIPC_BACKWARD_LIMIT = 4;
     private static final Pattern WARNING_ADDR_PATTERN = Pattern.compile("\\bat\\s+0x([0-9a-fA-F]+)\\b");
 
     private static final class SiteState {
@@ -83,7 +88,10 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         boolean ghidraCleanAfter;
         String action;
         List<String> targets = List.of();
+        List<Long> baselineTargetOffsets = List.of();
         String reason;
+        String graphSource;
+        long elapsedMs = 0L;
 
         SiteState(Address addr, Instruction instr, String source) {
             this.addr = addr;
@@ -100,7 +108,19 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                     ghidraCleanAfter,
                     action,
                     targets,
-                    reason);
+                    reason,
+                    graphSource,
+                    elapsedMs);
+        }
+    }
+
+    private static final class OverrideApplyResult {
+        final boolean applied;
+        final Function function;
+
+        OverrideApplyResult(boolean applied, Function function) {
+            this.applied = applied;
+            this.function = function;
         }
     }
 
@@ -117,17 +137,17 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
     private static final class DecompiledFunctionView {
         final HighFunction hf;
         final String cCode;
-        final Map<Long, List<String>> jumpTablesBySite;
+        final Map<Long, List<Long>> jumpTableOffsetsBySite;
         final Map<Long, PcodeOpAST> branchOpsBySite;
 
         DecompiledFunctionView(
                 HighFunction hf,
                 String cCode,
-                Map<Long, List<String>> jumpTablesBySite,
+                Map<Long, List<Long>> jumpTableOffsetsBySite,
                 Map<Long, PcodeOpAST> branchOpsBySite) {
             this.hf = hf;
             this.cCode = cCode;
-            this.jumpTablesBySite = jumpTablesBySite;
+            this.jumpTableOffsetsBySite = jumpTableOffsetsBySite;
             this.branchOpsBySite = branchOpsBySite;
         }
     }
@@ -178,6 +198,24 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         return "0x" + Long.toHexString(offset);
     }
 
+    private static List<Long> collectComputedJumpTargetOffsets(Instruction ins) {
+        if (ins == null) {
+            return List.of();
+        }
+        Set<Long> seen = new LinkedHashSet<>();
+        List<Long> sorted = new ArrayList<>();
+        for (Reference ref : ins.getReferencesFrom()) {
+            if (ref.getReferenceType() == RefType.COMPUTED_JUMP) {
+                Address toAddr = ref.getToAddress();
+                if (toAddr != null && seen.add(toAddr.getOffset())) {
+                    sorted.add(toAddr.getOffset());
+                }
+            }
+        }
+        sorted.sort(Long::compareUnsigned);
+        return sorted.isEmpty() ? List.of() : List.copyOf(sorted);
+    }
+
     private static List<String> formatHexTargets(List<Long> targets) {
         List<String> out = new ArrayList<>(targets.size());
         for (Long target : targets) {
@@ -194,6 +232,63 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
             if (raw.getOpcode() == PcodeOp.BRANCHIND) {
                 return true;
             }
+        }
+        return false;
+    }
+
+    private static boolean isZeroRegister(Register reg) {
+        if (reg == null) {
+            return false;
+        }
+        String name = reg.getName();
+        return "zero".equalsIgnoreCase(name) || "x0".equalsIgnoreCase(name);
+    }
+
+    private static Register extractBaseInputRegister(Instruction ins) {
+        for (Object obj : ins.getInputObjects()) {
+            if (obj instanceof Register reg && !isZeroRegister(reg)) {
+                return reg;
+            }
+        }
+        return null;
+    }
+
+    private static boolean writesRegister(Instruction ins, Register targetReg) {
+        for (Object obj : ins.getResultObjects()) {
+            if (obj instanceof Register reg
+                    && (reg.equals(targetReg)
+                            || reg.getBaseRegister().equals(targetReg.getBaseRegister()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Detects RV32I PC-relative long-jump / tail-call pairs ({@code auipc rd, hi; jalr zero, lo(rd)})
+     * which emit raw {@code BRANCHIND} P-code but are direct control transfers, not jump tables.
+     */
+    private static boolean isDirectAuipcJr(Instruction ins) {
+        Register baseReg = extractBaseInputRegister(ins);
+        if (baseReg == null || isZeroRegister(baseReg)) {
+            return false;
+        }
+        Address expectedNext = ins.getAddress();
+        Instruction prev = ins.getPrevious();
+        for (int step = 0; step < AUIPC_BACKWARD_LIMIT && prev != null; step++) {
+            Address ft = prev.getFallThrough();
+            if (ft == null || !ft.equals(expectedNext)) {
+                break;
+            }
+            FlowType flow = prev.getFlowType();
+            if (flow.isJump() || flow.isCall() || flow.isTerminal()) {
+                break;
+            }
+            if (writesRegister(prev, baseReg)) {
+                return "auipc".equalsIgnoreCase(prev.getMnemonicString());
+            }
+            expectedNext = prev.getAddress();
+            prev = prev.getPrevious();
         }
         return false;
     }
@@ -223,13 +318,13 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
             return new DecompiledFunctionView(null, cCode, Map.of(), Map.of());
         }
 
-        Map<Long, List<String>> jtMap = extractJumpTablesBySite(hf);
+        Map<Long, List<Long>> jtMap = extractJumpTablesBySite(hf);
         Map<Long, PcodeOpAST> matchedOps = matchBranchOps(hf, wantedOffsets);
         return new DecompiledFunctionView(hf, cCode, jtMap, matchedOps);
     }
 
-    private Map<Long, List<String>> extractJumpTablesBySite(HighFunction hf) {
-        Map<Long, List<String>> jtMap = new HashMap<>();
+    private Map<Long, List<Long>> extractJumpTablesBySite(HighFunction hf) {
+        Map<Long, List<Long>> jtMap = new HashMap<>();
         for (JumpTable jt : hf.getJumpTables()) {
             Address swAddr = jt.getSwitchAddress();
             Address[] cases = jt.getCases();
@@ -245,7 +340,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
             }
             if (!sorted.isEmpty()) {
                 sorted.sort(Long::compareUnsigned);
-                jtMap.put(swAddr.getOffset(), formatHexTargets(sorted));
+                jtMap.put(swAddr.getOffset(), List.copyOf(sorted));
             }
         }
         return jtMap;
@@ -285,8 +380,8 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
             long siteOffset,
             Set<Long> funcSiteOffsets,
             Map<Long, PcodeOpAST> matchedOps) {
-        if (cCode == null || funcSiteOffsets == null || funcSiteOffsets.size() <= 1) {
-            return cCode;
+        if (cCode == null) {
+            return null;
         }
         boolean otherCallIndExists = false;
         if (matchedOps != null) {
@@ -310,16 +405,14 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                 try {
                     long parsed = Long.parseUnsignedLong(m.group(1), 16);
                     lastAddressedSite = parsed;
-                    if (funcSiteOffsets.contains(parsed) && parsed != siteOffset) {
+                    if (parsed != siteOffset) {
                         continue;
                     }
                 } catch (NumberFormatException ignored) {
                     lastAddressedSite = null;
                 }
             } else if (line.contains("Treating indirect jump as call")) {
-                if (lastAddressedSite != null
-                        && funcSiteOffsets.contains(lastAddressedSite)
-                        && lastAddressedSite != siteOffset) {
+                if (lastAddressedSite != null && lastAddressedSite != siteOffset) {
                     continue;
                 }
                 if (lastAddressedSite == null && !selfIsCallInd && otherCallIndExists) {
@@ -580,60 +673,192 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         }
     }
 
-    private boolean applyComputedJumpRefsOnly(SiteState site, List<Long> targets) {
-        ArrayList<Address> destList = new ArrayList<>(targets.size());
-        for (Long t : targets) {
-            destList.add(toAddr(t));
+    private Function ensureFunctionForSiteInTransaction(
+            SiteState site, Memory memory, FunctionManager fm) throws CancelledException {
+        Function existing = fm.getFunctionContaining(site.addr);
+        if (existing != null) {
+            return existing;
         }
-        int txId = currentProgram.startTransaction("RV32I BPA Computed Jump Refs");
-        boolean commit = false;
-        try {
-            addComputedJumpReferences(site, destList);
-            commit = true;
-            return true;
-        } catch (Exception e) {
-            printerr("[RV32I-BPA] -> Error adding references at " + site.addr + ": " + e.getMessage());
-            site.ghidraCleanAfter = false;
-            site.action = "OVERRIDE_FAILED";
-            site.reason = e.getMessage();
-            return false;
-        } finally {
-            currentProgram.endTransaction(txId, commit);
+        MemoryBlock block = memory.getBlock(site.addr);
+        if (block == null || !block.isExecute()) {
+            return null;
         }
+        BackwardWalkResult walk = walkBackwardToFunctionEntry(site.instr, block, memory, fm);
+        if (walk.adjacentFallthroughFunc != null) {
+            CreateFunctionCmd.fixupFunctionBody(currentProgram, walk.adjacentFallthroughFunc, monitor);
+        }
+        existing = fm.getFunctionContaining(site.addr);
+        if (existing != null) {
+            return existing;
+        }
+        Function refFunc = findIncomingFlowFunction(walk.entryAddr, fm);
+        if (refFunc == null) {
+            refFunc = findIncomingFlowFunction(site.addr, fm);
+        }
+        if (refFunc != null) {
+            CreateFunctionCmd.fixupFunctionBody(currentProgram, refFunc, monitor);
+        }
+        existing = fm.getFunctionContaining(site.addr);
+        if (existing != null) {
+            return existing;
+        }
+        CreateFunctionCmd cmd = new CreateFunctionCmd(walk.entryAddr, true);
+        cmd.applyTo(currentProgram, monitor);
+        Function created = fm.getFunctionContaining(walk.entryAddr);
+        if (created != null && fm.getFunctionContaining(site.addr) == null) {
+            CreateFunctionCmd.fixupFunctionBody(currentProgram, created, monitor);
+        }
+        existing = fm.getFunctionContaining(site.addr);
+        if (existing != null) {
+            println("[RV32I-BPA] -> Created orphan function at " + walk.entryAddr
+                    + " during override for site " + site.addr);
+            return existing;
+        }
+        CreateFunctionCmd siteCmd = new CreateFunctionCmd(site.addr, true);
+        siteCmd.applyTo(currentProgram, monitor);
+        existing = fm.getFunctionContaining(site.addr);
+        if (existing != null) {
+            println("[RV32I-BPA] -> Created fallback function at " + site.addr
+                    + " during override for orphan site " + site.addr);
+        }
+        return existing;
     }
 
-    private boolean applyJumpTableOverride(Function func, SiteState site, List<Long> targets) {
+    private OverrideApplyResult applyJumpTableOverride(Function func, SiteState site, List<Long> targets) {
         ArrayList<Address> destList = new ArrayList<>(targets.size());
         for (Long t : targets) {
             destList.add(toAddr(t));
         }
+
+        Listing listing = currentProgram.getListing();
+        Memory memory = currentProgram.getMemory();
+        FunctionManager fm = currentProgram.getFunctionManager();
 
         int txId = currentProgram.startTransaction("RV32I BPA JumpTable Override");
         boolean commit = false;
         try {
+            // 1. Disassemble any newly exposed target inside an initialized executable block
+            for (Address destAddr : destList) {
+                if (listing.getInstructionContaining(destAddr) == null) {
+                    MemoryBlock targetBlock = memory.getBlock(destAddr);
+                    if (targetBlock != null && targetBlock.isExecute() && targetBlock.isInitialized()) {
+                        AddressSet execBlockSet = new AddressSet(targetBlock.getStart(), targetBlock.getEnd());
+                        DisassembleCommand disCmd = new DisassembleCommand(destAddr, execBlockSet, true);
+                        disCmd.enableCodeAnalysis(false);
+                        disCmd.applyTo(currentProgram, monitor);
+                        println("[RV32I-BPA] -> Disassembled newly exposed target at " + destAddr);
+                    }
+                }
+            }
+
+            // 2. Ensure the site belongs to a valid Function before applying the JumpTable override
+            Function targetFunc = (func != null) ? func : ensureFunctionForSiteInTransaction(site, memory, fm);
+
+            // 3. Add COMPUTED_JUMP (USER_DEFINED) references from site.instr to every target
             addComputedJumpReferences(site, destList);
 
-            JumpTable jumpTab = new JumpTable(site.addr, destList, true, 0);
-            jumpTab.writeOverride(func);
-            println("[RV32I-BPA] -> Wrote JumpTable override for switch at " + site.addr);
+            // 4. Write JumpTable override and fix up function body
+            if (targetFunc != null) {
+                JumpTable jumpTab = new JumpTable(site.addr, destList, true, 0);
+                jumpTab.writeOverride(targetFunc);
+                println("[RV32I-BPA] -> Wrote JumpTable override for switch at " + site.addr);
 
-            CreateFunctionCmd.fixupFunctionBody(currentProgram, func, monitor);
-            println("[RV32I-BPA] -> Executed fixupFunctionBody for " + func.getName());
+                CreateFunctionCmd.fixupFunctionBody(currentProgram, targetFunc, monitor);
+                println("[RV32I-BPA] -> Executed fixupFunctionBody for " + targetFunc.getName());
+            } else {
+                println("[RV32I-BPA] -> No containing function could be resolved for " + site.addr
+                        + "; retained COMPUTED_JUMP references only");
+            }
 
             commit = true;
-            return true;
+            return new OverrideApplyResult(true, targetFunc);
         } catch (Exception e) {
             printerr("[RV32I-BPA] -> Error applying override at " + site.addr + ": " + e.getMessage());
             site.ghidraCleanAfter = false;
             site.action = "OVERRIDE_FAILED";
             site.reason = e.getMessage();
-            return false;
+            return new OverrideApplyResult(false, func);
         } finally {
             currentProgram.endTransaction(txId, commit);
         }
     }
 
-    private boolean evaluateAndRecoverSite(
+    private void verifyPass2Decompile(
+            DecompInterface decomp,
+            Function func,
+            Set<Long> allFuncOffsets,
+            List<SiteState> recoveredSites) {
+        decomp.flushCache();
+        DecompiledFunctionView pass2 = decompileFunctionView(decomp, func, allFuncOffsets);
+        if (pass2.cCode != null) {
+            println("--------------------------------------------------------------------------------");
+            println("[RV32I-BPA] Decompiled C code after BPA recovery (pass 2):");
+            println("--------------------------------------------------------------------------------");
+            println(pass2.cCode);
+            println("--------------------------------------------------------------------------------");
+        }
+        for (SiteState site : recoveredSites) {
+            List<Long> jt2 = pass2.jumpTableOffsetsBySite.getOrDefault(site.offset, List.of());
+            String scopedC2 = scopeDecompilerOutputForSite(
+                    pass2.cCode, site.offset, allFuncOffsets, pass2.branchOpsBySite);
+            boolean clean2 = (pass2.hf != null)
+                    && JumpTableDeferral.shouldDeferCleanSite(!jt2.isEmpty(), scopedC2);
+            site.ghidraCleanAfter = clean2;
+            if (clean2) {
+                println("[RV32I-BPA] [VERIFIED] Clean decompiler output for " + site.addr
+                        + ": jump-table warnings eliminated!");
+            } else {
+                printerr("[RV32I-BPA] [WARNING] Decompiler output still contains warnings for "
+                        + site.addr + "!");
+            }
+        }
+    }
+
+    private static UnifiedGraph unwrapJalrLsbMask(UnifiedGraph graph) {
+        if (graph == null) {
+            return null;
+        }
+        UnifiedGraph.Node root = graph.node(graph.root);
+        if (root == null || !"INT_AND".equals(root.opcode) || root.inputs.size() != 2) {
+            return graph;
+        }
+        int in0 = root.inputs.get(0);
+        int in1 = root.inputs.get(1);
+        if (isJalrLsbMaskNode(graph, in1)) {
+            return new UnifiedGraph(
+                    graph.alignment, in0, graph.nodes, graph.localGuard, graph.oracleContext);
+        }
+        if (isJalrLsbMaskNode(graph, in0)) {
+            return new UnifiedGraph(
+                    graph.alignment, in1, graph.nodes, graph.localGuard, graph.oracleContext);
+        }
+        return graph;
+    }
+
+    private static boolean isJalrLsbMaskNode(UnifiedGraph graph, int nodeId) {
+        UnifiedGraph.Node node = graph.node(nodeId);
+        if (node == null) {
+            return false;
+        }
+        if (node.constant != null) {
+            return (node.constant & 0xFFFFFFFFL) == 0xFFFFFFFEL;
+        }
+        if ("INT_NEGATE".equals(node.opcode) && node.inputs.size() == 1) {
+            UnifiedGraph.Node inner = graph.node(node.inputs.get(0));
+            return inner != null && inner.constant != null && inner.constant == 1L;
+        }
+        return false;
+    }
+
+    private static boolean shouldRetryWithRawPcode(String highRefusalReason) {
+        if (highRefusalReason == null) {
+            return false;
+        }
+        return !("SET_LIMIT".equals(highRefusalReason)
+                || "UNSAFE_MEMORY_LOAD".equals(highRefusalReason));
+    }
+
+    private OverrideApplyResult evaluateAndRecoverSite(
             Function func,
             SiteState site,
             DecompiledFunctionView view,
@@ -641,6 +866,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
             int requiredAlignment,
             FiniteSetEvaluator evaluator,
             RodataMemory rodataMemory) throws CancelledException {
+        long siteStartNanos = System.nanoTime();
         OracleContext oracleCtx = dualStakingIndex.buildContextForSite(site.offset);
         LocalGuard localGuard = LocalGuardDetector
                 .detectFromGhidra(site.instr, oracleCtx.prevFuncEntry())
@@ -649,18 +875,45 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
         PcodeOpAST highOp = (view != null && view.hf != null)
                 ? view.branchOpsBySite.get(site.offset)
                 : null;
-        String graphSource;
-        UnifiedGraph graph;
+        String guardSummary = (localGuard != null)
+                ? (localGuard.op() + "(" + localGuard.upperBound() + "@" + formatHexAddr(localGuard.condAddr()) + ")")
+                : "none";
+
+        String graphSource = null;
+        EvaluationResult eval = null;
 
         if (view != null && view.hf != null && highOp != null && highOp.getInput(0) != null) {
             graphSource = "high_pcode";
-            graph = HighPcodeGraphBuilder.build(
+            UnifiedGraph highGraph = HighPcodeGraphBuilder.build(
                     highOp.getInput(0), requiredAlignment, localGuard, oracleCtx);
+            println("[RV32I-BPA] Inspecting site " + site.addr
+                    + " (graph=high_pcode"
+                    + ", guard=" + guardSummary
+                    + ", funcBounds=[" + formatHexAddr(oracleCtx.prevFuncEntry())
+                    + ", " + formatHexAddr(oracleCtx.nextFuncEntry()) + "))");
+            eval = evaluator.evaluate(highGraph, rodataMemory);
+
+            if (eval.status != EvaluationStatus.FINITE_UNDER_MODEL
+                    && shouldRetryWithRawPcode(eval.reason)) {
+                Optional<UnifiedGraph> rawGraphOpt = RawPcodeGraphBuilder.build(
+                        currentProgram, site.instr, func, requiredAlignment, localGuard, oracleCtx, monitor);
+                if (rawGraphOpt.isPresent()) {
+                    UnifiedGraph rawGraph = unwrapJalrLsbMask(rawGraphOpt.get());
+                    EvaluationResult rawEval = evaluator.evaluate(rawGraph, rodataMemory);
+                    if (rawEval.status == EvaluationStatus.FINITE_UNDER_MODEL) {
+                        println("[RV32I-BPA] High P-code refused (" + eval.reason
+                                + ") at " + site.addr + "; recovered via raw_pcode fallback");
+                        graphSource = "raw_pcode";
+                        eval = rawEval;
+                    }
+                }
+            }
         } else {
-            graphSource = "raw_pcode";
-            Optional<UnifiedGraph> rawGraph = RawPcodeGraphBuilder.build(
+            Optional<UnifiedGraph> rawGraphOpt = RawPcodeGraphBuilder.build(
                     currentProgram, site.instr, func, requiredAlignment, localGuard, oracleCtx, monitor);
-            if (rawGraph.isEmpty()) {
+            if (rawGraphOpt.isEmpty()) {
+                site.elapsedMs = Math.max(0L, (System.nanoTime() - siteStartNanos) / 1_000_000L);
+                site.graphSource = null;
                 site.ghidraCleanAfter = false;
                 if (func == null) {
                     site.action = "NO_FUNCTION";
@@ -671,47 +924,46 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                             ? "DECOMPILE_FAILED"
                             : "NO_BRANCHIND_OP";
                 }
-                return false;
+                return new OverrideApplyResult(false, func);
             }
-            graph = rawGraph.get();
+            graphSource = "raw_pcode";
+            UnifiedGraph rawGraph = unwrapJalrLsbMask(rawGraphOpt.get());
+            println("[RV32I-BPA] Inspecting site " + site.addr
+                    + " (graph=raw_pcode"
+                    + ", guard=" + guardSummary
+                    + ", funcBounds=[" + formatHexAddr(oracleCtx.prevFuncEntry())
+                    + ", " + formatHexAddr(oracleCtx.nextFuncEntry()) + "))");
+            eval = evaluator.evaluate(rawGraph, rodataMemory);
         }
 
-        String guardSummary = (localGuard != null)
-                ? (localGuard.op() + "(" + localGuard.upperBound() + "@" + formatHexAddr(localGuard.condAddr()) + ")")
-                : "none";
-        println("[RV32I-BPA] Inspecting site " + site.addr
-                + " (graph=" + graphSource
-                + ", guard=" + guardSummary
-                + ", funcBounds=[" + formatHexAddr(oracleCtx.prevFuncEntry())
-                + ", " + formatHexAddr(oracleCtx.nextFuncEntry()) + "))");
+        site.graphSource = graphSource;
+        site.elapsedMs = Math.max(0L, (System.nanoTime() - siteStartNanos) / 1_000_000L);
 
-        EvaluationResult eval = evaluator.evaluate(graph, rodataMemory);
         if (eval.status == EvaluationStatus.FINITE_UNDER_MODEL) {
             println("[RV32I-BPA] [RECOVERED] BPA-Lite recovered " + eval.targets.size()
                     + " target(s) for site " + site.addr + " via " + graphSource
-                    + ": " + eval.formatTargets() + " (visited=" + eval.visited + " nodes)");
-            boolean applied = (func != null)
-                    ? applyJumpTableOverride(func, site, eval.targets)
-                    : applyComputedJumpRefsOnly(site, eval.targets);
-            if (applied) {
+                    + ": " + eval.formatTargets() + " (visited=" + eval.visited
+                    + " nodes, elapsed=" + site.elapsedMs + " ms)");
+            OverrideApplyResult applied = applyJumpTableOverride(func, site, eval.targets);
+            if (applied.applied) {
                 site.action = "RECOVERED_BY_SOLVER";
                 site.targets = formatHexTargets(eval.targets);
                 site.reason = null;
-                if (func == null) {
+                if (applied.function == null) {
                     site.ghidraCleanAfter = false;
                 }
-                return true;
+                return applied;
             }
-            return false;
+            return new OverrideApplyResult(false, applied.function);
         }
 
         println("[RV32I-BPA] [REFUSED] BPA-Lite refused site " + site.addr
                 + " (" + graphSource + "): reason=" + eval.reason
-                + " (visited=" + eval.visited + " nodes)");
+                + " (visited=" + eval.visited + " nodes, elapsed=" + site.elapsedMs + " ms)");
         site.ghidraCleanAfter = false;
         site.action = "REFUSED_BY_SOLVER";
         site.reason = eval.reason;
-        return false;
+        return new OverrideApplyResult(false, func);
     }
 
     private void writeReportIfRequested(RecoveryOptions options, RecoveryReport report) throws IOException {
@@ -729,13 +981,16 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
 
     @Override
     public void run() throws Exception {
+        long scriptStartNanos = System.nanoTime();
         RecoveryOptions options = RecoveryOptions.parse(getScriptArgs());
         int minAlignment = currentProgram.getLanguage().getInstructionAlignment();
         int requiredAlignment = (minAlignment <= 2) ? 2 : 4;
 
         println("================================================================================");
         println("[RV32I-BPA] Starting RV32I BPA-Lite Recovery Plugin on: " + currentProgram.getName()
-                + " (mode=" + options.mode().cliValue() + ", alignment=" + requiredAlignment + ")");
+                + " (mode=" + options.mode().cliValue()
+                + ", audit_clean_tables=" + options.auditCleanTables()
+                + ", alignment=" + requiredAlignment + ")");
         println("================================================================================");
 
         Listing listing = currentProgram.getListing();
@@ -757,7 +1012,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
             }
             Address addr = ins.getAddress();
             baselineInstructionAddrs.add(addr.getOffset());
-            if (!hasRawBranchInd(ins)) {
+            if (!hasRawBranchInd(ins) || isDirectAuipcJr(ins)) {
                 continue;
             }
             Function func = fm.getFunctionContaining(addr);
@@ -785,19 +1040,22 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                 DecompiledFunctionView view = decompileFunctionView(decomp, func, funcOffsets);
 
                 for (SiteState site : funcSites) {
-                    List<String> jtTargets = view.jumpTablesBySite.getOrDefault(site.offset, List.of());
+                    List<Long> jtOffsets = view.jumpTableOffsetsBySite.getOrDefault(site.offset, List.of());
                     String scopedC = scopeDecompilerOutputForSite(
                             view.cCode, site.offset, funcOffsets, view.branchOpsBySite);
                     boolean isClean = (view.hf != null)
-                            && JumpTableDeferral.shouldDeferCleanSite(!jtTargets.isEmpty(), scopedC);
+                            && JumpTableDeferral.shouldDeferCleanSite(!jtOffsets.isEmpty(), scopedC);
                     site.ghidraCleanBefore = isClean;
                     if (isClean) {
+                        List<Long> pdbTargets = collectComputedJumpTargetOffsets(site.instr);
+                        List<Long> reportedTargets = pdbTargets.isEmpty() ? jtOffsets : pdbTargets;
                         site.ghidraCleanAfter = true;
                         site.action = "SKIPPED_BASELINE_CLEAN";
-                        site.targets = jtTargets;
+                        site.baselineTargetOffsets = reportedTargets;
+                        site.targets = formatHexTargets(reportedTargets);
                         baselineCleanSitesSkipped++;
                         println("[RV32I-BPA] [SKIP] Baseline clean jump table at "
-                                + site.addr + " (" + jtTargets.size() + " targets)");
+                                + site.addr + " (" + reportedTargets.size() + " targets)");
                     }
                 }
             }
@@ -819,7 +1077,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                     continue;
                 }
                 orphanInstructionsDisassembled++;
-                if (hasRawBranchInd(ins)) {
+                if (hasRawBranchInd(ins) && !isDirectAuipcJr(ins)) {
                     orphanSitesDisassembled++;
                     sitesByAddr.computeIfAbsent(
                             addr, k -> new SiteState(addr, ins, "orphan_disassembled"));
@@ -838,6 +1096,43 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
             println("[RV32I-BPA] Built DualStakingIndex: F_stakes=" + dualStakingIndex.fStakes().length
                     + ", R_stakes=" + dualStakingIndex.rStakes().length
                     + ", text_ranges=" + dualStakingIndex.validTextRanges().size());
+
+            // Separate --audit-clean-tables pass: read-only audit of baseline-clean sites against F_stakes
+            List<CleanTableAuditTelemetry> cleanTableAudits = new ArrayList<>();
+            int cleanTablesAudited = 0;
+            int cleanTablesWithCrossFunctionEdges = 0;
+            if (options.auditCleanTables()) {
+                for (SiteState site : allSites) {
+                    if (monitor.isCancelled()) {
+                        break;
+                    }
+                    if (!site.ghidraCleanBefore) {
+                        continue;
+                    }
+                    OracleContext auditCtx = dualStakingIndex.buildContextForSite(site.offset);
+                    JumpTableAuditResult auditRes =
+                            JumpTableAuditor.audit(site.baselineTargetOffsets, auditCtx);
+                    cleanTablesAudited++;
+                    if (!auditRes.clean()) {
+                        cleanTablesWithCrossFunctionEdges++;
+                        println("[RV32I-BPA] [AUDIT-WARN] Baseline clean table at " + site.addr
+                                + " has " + auditRes.crossFunctionTargets().size()
+                                + " cross-function edge(s) outside ["
+                                + formatHexAddr(auditCtx.prevFuncEntry()) + ", "
+                                + formatHexAddr(auditCtx.nextFuncEntry()) + "): "
+                                + formatHexTargets(auditRes.crossFunctionTargets()));
+                    }
+                    cleanTableAudits.add(new CleanTableAuditTelemetry(
+                            formatHexAddr(site.offset),
+                            auditCtx.prevFuncEntry(),
+                            auditCtx.nextFuncEntry(),
+                            auditRes.clean(),
+                            site.targets,
+                            formatHexTargets(auditRes.crossFunctionTargets())));
+                }
+                println("[RV32I-BPA] Clean-table audit finished: audited=" + cleanTablesAudited
+                        + ", with_cross_function_edges=" + cleanTablesWithCrossFunctionEdges);
+            }
 
             // Pass D (Default Ghidra Re-decompile & Mode Switch)
             decomp.flushCache();
@@ -883,20 +1178,20 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                 passDViews.put(func, view);
 
                 for (SiteState site : funcSites) {
-                    List<String> jtTargets = view.jumpTablesBySite.getOrDefault(site.offset, List.of());
+                    List<Long> jtOffsets = view.jumpTableOffsetsBySite.getOrDefault(site.offset, List.of());
                     String scopedC = scopeDecompilerOutputForSite(
                             view.cCode, site.offset, allFuncOffsets, view.branchOpsBySite);
                     boolean cleanAfterInfra = (view.hf != null)
-                            && JumpTableDeferral.shouldDeferCleanSite(!jtTargets.isEmpty(), scopedC);
+                            && JumpTableDeferral.shouldDeferCleanSite(!jtOffsets.isEmpty(), scopedC);
                     if (cleanAfterInfra) {
                         sitesCleanedByInfraOnly++;
                         site.ghidraCleanAfter = true;
                         site.action = "CLEANED_BY_INFRA";
-                        site.targets = jtTargets;
+                        site.targets = formatHexTargets(jtOffsets);
                         site.reason = null;
                         println("[RV32I-BPA] [INFRA-CLEAN] Site " + site.addr
                                 + " became clean via default Ghidra after infra recovery ("
-                                + jtTargets.size() + " targets)");
+                                + jtOffsets.size() + " targets)");
                     } else {
                         residualNonCleanSites++;
                         residualByFunc.computeIfAbsent(func, k -> new ArrayList<>()).add(site);
@@ -932,66 +1227,58 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                     DecompiledFunctionView view = passDViews.get(func);
                     Set<Long> allFuncOffsets = collectOffsets(allSitesByFunc.getOrDefault(func, residualSites));
 
-                    boolean functionModified = false;
                     List<SiteState> recoveredInFunc = new ArrayList<>();
 
                     for (SiteState site : residualSites) {
-                        if (evaluateAndRecoverSite(
+                        OverrideApplyResult res = evaluateAndRecoverSite(
                                 func,
                                 site,
                                 view,
                                 dualStakingIndex,
                                 requiredAlignment,
                                 evaluator,
-                                rodataMemory)) {
-                            functionModified = true;
+                                rodataMemory);
+                        if (res.applied) {
                             sitesRecoveredBySolver++;
                             recoveredInFunc.add(site);
                         }
                     }
 
-                    if (functionModified) {
-                        decomp.flushCache();
-                        DecompiledFunctionView pass2 = decompileFunctionView(decomp, func, allFuncOffsets);
-                        if (pass2.cCode != null) {
-                            println("--------------------------------------------------------------------------------");
-                            println("[RV32I-BPA] Decompiled C code after BPA recovery (pass 2):");
-                            println("--------------------------------------------------------------------------------");
-                            println(pass2.cCode);
-                            println("--------------------------------------------------------------------------------");
-                        }
-                        for (SiteState site : recoveredInFunc) {
-                            List<String> jt2 = pass2.jumpTablesBySite.getOrDefault(site.offset, List.of());
-                            String scopedC2 = scopeDecompilerOutputForSite(
-                                    pass2.cCode, site.offset, allFuncOffsets, pass2.branchOpsBySite);
-                            boolean clean2 = (pass2.hf != null)
-                                    && JumpTableDeferral.shouldDeferCleanSite(!jt2.isEmpty(), scopedC2);
-                            site.ghidraCleanAfter = clean2;
-                            if (clean2) {
-                                println("[RV32I-BPA] [VERIFIED] Clean decompiler output for " + site.addr
-                                        + ": jump-table warnings eliminated!");
-                            } else {
-                                printerr("[RV32I-BPA] [WARNING] Decompiler output still contains warnings for "
-                                        + site.addr + "!");
-                            }
-                        }
+                    if (!recoveredInFunc.isEmpty()) {
+                        verifyPass2Decompile(decomp, func, allFuncOffsets, recoveredInFunc);
                     }
                 }
 
+                Map<Function, List<SiteState>> recoveredOrphansByFunc = new LinkedHashMap<>();
                 for (SiteState site : residualNoFuncSites) {
                     if (monitor.isCancelled()) {
                         break;
                     }
-                    if (evaluateAndRecoverSite(
+                    OverrideApplyResult res = evaluateAndRecoverSite(
                             null,
                             site,
                             null,
                             dualStakingIndex,
                             requiredAlignment,
                             evaluator,
-                            rodataMemory)) {
+                            rodataMemory);
+                    if (res.applied) {
                         sitesRecoveredBySolver++;
+                        if (res.function != null) {
+                            allSitesByFunc.computeIfAbsent(res.function, k -> new ArrayList<>()).add(site);
+                            recoveredOrphansByFunc.computeIfAbsent(res.function, k -> new ArrayList<>()).add(site);
+                        }
                     }
+                }
+
+                for (Map.Entry<Function, List<SiteState>> entry : recoveredOrphansByFunc.entrySet()) {
+                    if (monitor.isCancelled()) {
+                        break;
+                    }
+                    Function func = entry.getKey();
+                    List<SiteState> recoveredSites = entry.getValue();
+                    Set<Long> allFuncOffsets = collectOffsets(allSitesByFunc.getOrDefault(func, recoveredSites));
+                    verifyPass2Decompile(decomp, func, allFuncOffsets, recoveredSites);
                 }
             }
 
@@ -1000,6 +1287,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                 siteTelemetries.add(site.toTelemetry());
             }
 
+            long totalElapsedMs = Math.max(0L, (System.nanoTime() - scriptStartNanos) / 1_000_000L);
             RecoveryReport report = new RecoveryReport(
                     currentProgram.getName(),
                     options.mode().cliValue(),
@@ -1011,19 +1299,28 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                     sitesCleanedByInfraOnly,
                     residualNonCleanSites,
                     sitesRecoveredBySolver,
-                    siteTelemetries);
+                    siteTelemetries,
+                    totalElapsedMs,
+                    options.auditCleanTables(),
+                    cleanTablesAudited,
+                    cleanTablesWithCrossFunctionEdges,
+                    cleanTableAudits);
 
             writeReportIfRequested(options, report);
 
             println("================================================================================");
             println("[RV32I-BPA] Finished recovery plugin (mode=" + options.mode().cliValue()
+                    + ", audit_clean_tables=" + options.auditCleanTables()
+                    + ", elapsed_ms=" + totalElapsedMs
                     + "): baseline_clean_skipped=" + baselineCleanSitesSkipped
                     + ", orphan_insns=" + orphanInstructionsDisassembled
                     + ", orphan_sites=" + orphanSitesDisassembled
                     + ", orphan_funcs=" + orphanFunctionsCreated
                     + ", infra_cleaned=" + sitesCleanedByInfraOnly
                     + ", residual=" + residualNonCleanSites
-                    + ", solver_recovered=" + sitesRecoveredBySolver);
+                    + ", solver_recovered=" + sitesRecoveredBySolver
+                    + ", clean_audited=" + cleanTablesAudited
+                    + ", clean_cross_func=" + cleanTablesWithCrossFunctionEdges);
             println("================================================================================");
         } finally {
             decomp.dispose();

@@ -1,6 +1,7 @@
 package riscv.recovery;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,6 +31,32 @@ class RecoveryOptionsTest {
         RecoveryOptions explicitFull = RecoveryOptions.parse(new String[] {"--mode=full"});
         assertEquals(Mode.FULL, explicitFull.mode());
         assertTrue(explicitFull.jsonOut().isEmpty());
+        assertFalse(defaults.auditCleanTables());
+        assertFalse(nullArgs.auditCleanTables());
+        assertFalse(infraOnly.auditCleanTables());
+        assertFalse(explicitFull.auditCleanTables());
+    }
+
+    @Test
+    void parsesAuditCleanTablesFlagAloneAndCombinedWithOtherFlags() {
+        RecoveryOptions auditOnly = RecoveryOptions.parse(new String[] {"--audit-clean-tables"});
+        assertEquals(Mode.FULL, auditOnly.mode());
+        assertTrue(auditOnly.jsonOut().isEmpty());
+        assertTrue(auditOnly.auditCleanTables());
+
+        RecoveryOptions combinedFull = RecoveryOptions.parse(new String[] {
+                "--mode=full", "--json-out=out/full.json", "--audit-clean-tables"
+        });
+        assertEquals(Mode.FULL, combinedFull.mode());
+        assertEquals(Path.of("out/full.json"), combinedFull.jsonOut().orElseThrow());
+        assertTrue(combinedFull.auditCleanTables());
+
+        RecoveryOptions combinedInfra = RecoveryOptions.parse(new String[] {
+                "--audit-clean-tables", "--mode=infra-only", "--json-out=out/infra.json"
+        });
+        assertEquals(Mode.INFRA_ONLY, combinedInfra.mode());
+        assertEquals(Path.of("out/infra.json"), combinedInfra.jsonOut().orElseThrow());
+        assertTrue(combinedInfra.auditCleanTables());
     }
 
     @Test
@@ -44,6 +71,8 @@ class RecoveryOptionsTest {
                 () -> RecoveryOptions.parse(new String[] {"--json-out="}));
         assertThrows(IllegalArgumentException.class,
                 () -> RecoveryOptions.parse(new String[] {"--json-out"}));
+        assertThrows(IllegalArgumentException.class,
+                () -> RecoveryOptions.parse(new String[] {"--audit-clean-tables=true"}));
         assertThrows(IllegalArgumentException.class,
                 () -> RecoveryOptions.parse(new String[] {"--unknown-flag"}));
     }
