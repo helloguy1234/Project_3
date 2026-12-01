@@ -1107,6 +1107,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
             // Build Dual-Staking Index once per program after Pass C (no func.getBody() truncation)
             DualStakingIndex dualStakingIndex = GhidraDualStakingCollector.collect(currentProgram, monitor);
             println("[RV32I-BPA] Built DualStakingIndex: F_stakes=" + dualStakingIndex.fStakes().length
+                    + ", call_F_stakes=" + dualStakingIndex.callFStakes().length
                     + ", R_stakes=" + dualStakingIndex.rStakes().length
                     + ", text_ranges=" + dualStakingIndex.validTextRanges().size());
 
@@ -1197,7 +1198,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                     boolean ghidraLooksClean = (view.hf != null)
                             && JumpTableDeferral.shouldDeferCleanSite(!jtOffsets.isEmpty(), scopedC);
                     OracleContext infraAuditCtx = (ghidraLooksClean && options.mode() == Mode.FULL)
-                            ? dualStakingIndex.buildContextForSite(site.offset)
+                            ? dualStakingIndex.buildCallStakedContextForSite(site.offset)
                             : null;
                     boolean cleanAfterInfra = (view.hf != null)
                             && JumpTableDeferral.shouldAcceptInfraCleanSite(

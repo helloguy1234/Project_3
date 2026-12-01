@@ -52,6 +52,7 @@ public final class GhidraDualStakingCollector {
         AddressSet rodataSet = new AddressSet();
 
         List<Long> fStakes = new ArrayList<>();
+        List<Long> callFStakes = new ArrayList<>();
         List<Long> rStakes = new ArrayList<>();
 
         for (MemoryBlock block : memory.getBlocks()) {
@@ -68,6 +69,8 @@ public final class GhidraDualStakingCollector {
                 textSet.add(block.getStart(), block.getEnd());
                 fStakes.add(start);
                 fStakes.add(endExcl);
+                callFStakes.add(start);
+                callFStakes.add(endExcl);
             } else if (block.isRead() && !block.isWrite()) {
                 rodataRanges.add(new TextRange(start, endExcl));
                 rodataSet.add(block.getStart(), block.getEnd());
@@ -129,6 +132,11 @@ public final class GhidraDualStakingCollector {
             }
         }
 
+        // callFStakes: ISA-proven direct-CALL destinations across .text
+        if (!textInsns.isEmpty()) {
+            callFStakes.addAll(CallStakeScanner.scanRawInstructions(textInsns, validTextRanges));
+        }
+
         // R_stakes: PAB-folded .rodata addresses
         if (!rodataRanges.isEmpty() && !textInsns.isEmpty()) {
             rStakes.addAll(PabFoldScanner.scanRawInstructions(textInsns, rodataRanges));
@@ -171,7 +179,7 @@ public final class GhidraDualStakingCollector {
             }
         }
 
-        return DualStakingIndex.of(fStakes, rStakes, validTextRanges);
+        return DualStakingIndex.of(fStakes, callFStakes, rStakes, validTextRanges);
     }
 
     private static long exclusiveEnd(long inclusiveEndOffset) {

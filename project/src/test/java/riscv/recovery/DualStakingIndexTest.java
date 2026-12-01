@@ -108,6 +108,25 @@ class DualStakingIndexTest {
         assertEquals(List.of(0x800047a0L, 0x80004f00L), folded);
     }
 
+    @Test
+    void buildCallStakedContextUsesCallFStakesIgnoringHeuristicEntries() {
+        DualStakingIndex index = DualStakingIndex.of(
+                List.of(0x80001000L, 0x80001120L, 0x80001138L, 0x80002000L),
+                List.of(0x80001000L, 0x80002000L),
+                List.of(0x80004000L),
+                List.of(new TextRange(0x80001000L, 0x80003000L)));
+
+        assertArrayEquals(new long[] {0x80001000L, 0x80002000L}, index.callFStakes());
+
+        OracleContext heuristicCtx = index.buildContextForSite(0x8000112cL);
+        assertEquals(0x80001120L, heuristicCtx.prevFuncEntry());
+        assertEquals(0x80001138L, heuristicCtx.nextFuncEntry());
+
+        OracleContext callCtx = index.buildCallStakedContextForSite(0x8000112cL);
+        assertEquals(0x80001000L, callCtx.prevFuncEntry());
+        assertEquals(0x80002000L, callCtx.nextFuncEntry());
+    }
+
     private static byte[] le32(int insn) {
         return new byte[] {
                 (byte) (insn & 0xFF),

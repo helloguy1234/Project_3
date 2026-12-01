@@ -17,6 +17,7 @@ public final class DualStakingIndex {
     private static final long MAX_U32_EXCLUSIVE = 1L << 32;
 
     private final long[] fStakes;
+    private final long[] callFStakes;
     private final long[] rStakes;
     private final List<Long> rStakesList;
     private final List<TextRange> validTextRanges;
@@ -25,7 +26,16 @@ public final class DualStakingIndex {
             long[] fStakes,
             long[] rStakes,
             List<TextRange> validTextRanges) {
+        this(fStakes, fStakes, rStakes, validTextRanges);
+    }
+
+    public DualStakingIndex(
+            long[] fStakes,
+            long[] callFStakes,
+            long[] rStakes,
+            List<TextRange> validTextRanges) {
         this.fStakes = dedupUnsignedSort(fStakes);
+        this.callFStakes = dedupUnsignedSort(callFStakes);
         this.rStakes = dedupUnsignedSort(rStakes);
         List<Long> rList = new ArrayList<>(this.rStakes.length);
         for (long r : this.rStakes) {
@@ -39,7 +49,16 @@ public final class DualStakingIndex {
             List<Long> fStakes,
             List<Long> rStakes,
             List<TextRange> validTextRanges) {
-        return new DualStakingIndex(toArray(fStakes), toArray(rStakes), validTextRanges);
+        return of(fStakes, fStakes, rStakes, validTextRanges);
+    }
+
+    public static DualStakingIndex of(
+            List<Long> fStakes,
+            List<Long> callFStakes,
+            List<Long> rStakes,
+            List<TextRange> validTextRanges) {
+        return new DualStakingIndex(
+                toArray(fStakes), toArray(callFStakes), toArray(rStakes), validTextRanges);
     }
 
     /**
@@ -48,10 +67,23 @@ public final class DualStakingIndex {
      * {@code nextFuncEntry = min { f > siteAddr }}.
      */
     public OracleContext buildContextForSite(long siteAddr) {
+        return buildContextForSite(siteAddr, fStakes);
+    }
+
+    /**
+     * Builds an {@link OracleContext} bounded strictly by ISA-proven {@code callFStakes} (direct
+     * {@code JAL}/{@code C.JAL}/{@code AUIPC+JALR} targets and executable section bounds),
+     * excluding heuristic {@code FunctionManager} entries that can fragment stripped functions.
+     */
+    public OracleContext buildCallStakedContextForSite(long siteAddr) {
+        return buildContextForSite(siteAddr, callFStakes);
+    }
+
+    private OracleContext buildContextForSite(long siteAddr, long[] stakes) {
         long site = siteAddr & 0xFFFFFFFFL;
-        int upperIdx = upperBoundUnsigned(fStakes, site);
-        long prevFuncEntry = (upperIdx > 0) ? fStakes[upperIdx - 1] : 0L;
-        long nextFuncEntry = (upperIdx < fStakes.length) ? fStakes[upperIdx] : MAX_U32_EXCLUSIVE;
+        int upperIdx = upperBoundUnsigned(stakes, site);
+        long prevFuncEntry = (upperIdx > 0) ? stakes[upperIdx - 1] : 0L;
+        long nextFuncEntry = (upperIdx < stakes.length) ? stakes[upperIdx] : MAX_U32_EXCLUSIVE;
         return new OracleContext(site, prevFuncEntry, nextFuncEntry, rStakesList, validTextRanges);
     }
 
@@ -69,6 +101,10 @@ public final class DualStakingIndex {
 
     public long[] fStakes() {
         return fStakes.clone();
+    }
+
+    public long[] callFStakes() {
+        return callFStakes.clone();
     }
 
     public long[] rStakes() {
