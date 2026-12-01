@@ -1287,3 +1287,28 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Triển khai **`#10` (`[T08]`)**: ghép hoàn chỉnh Hybrid 3-Stage Evaluator (v2) + `--audit-clean-tables` vào [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java) và kiểm chứng đầu cuối trên Ghidra 12.1.4 Headless (hoàn tất **M3**).
+
+
+
+## 2026-12-01 — T-20261128-01 — Hoàn tất Ticket #10 (`[T08]`) & đóng cột mốc M3: Tích hợp hoàn chỉnh Ghidra Extension
+
+Status at end: IN_PROGRESS (**M3 DONE**; `#10` `[T08]` DONE & closed; unblocked frontier `#11` `[T09]`)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Thực thi qua `/swarm` (`t08-author`, `t08-verifier`, `monitor`) theo Red-Green TDD (`/mp-implement`) và bình duyệt hai trục (`Standards` + `Spec`), cherry-pick về `main` (`ca96ae1` từ `991f40f`):
+  - **`RecoveryOptions` & `RecoveryReport`:** Bổ sung cờ `--audit-clean-tables` (`auditCleanTables()`), trường `graph_source` / `elapsed_ms` trên `SiteTelemetry`, `total_elapsed_ms`, `CleanTableAuditTelemetry` và thống kê `clean_tables_audited` / `clean_tables_with_cross_function_edges` / `clean_table_audits` giữ tương thích ngược hoàn toàn.
+  - **Chiều ghi hai chiều & kiểm định trên [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java):** Trong `applyJumpTableOverride`, giải mã đích mới trong block thực thi đã khởi tạo (`DisassembleCommand`), dựng khung hàm khi gặp orphan site (`func == null`), thêm tham chiếu `COMPUTED_JUMP`, ghi `JumpTable.writeOverride` + `fixupFunctionBody` và re-decompile Pass 2 xác minh sạch cảnh báo; giữ nguyên `ProgramDB` khi `REFUSED`; mở rộng mở mặt nạ `jalr` (`INT_AND(expr, ~1)`) + dự phòng `high_pcode -> raw_pcode`, lọc `auipc+jr` và chạy riêng lượt `--audit-clean-tables` dùng `JumpTableAuditor.audit(...)`.
+- Đánh dấu hoàn thành `[x]` cột mốc **M3** trong [TASK.md](TASK.md).
+
+### Validation
+
+- `project\gradlew.bat -p project test buildExtension --rerun-tasks --console=plain`: `59/59` JUnit 5 tests pass qua 17 suite (`BUILD SUCCESSFUL`), `.zip` chứa `0` file `.py` và có `ghidra_scripts/RV32IBPARecoveryPlugin.java`.
+- `python -m unittest discover -s project/tests -v` (`36/36 OK`), `python -m unittest discover -s benchmark/tests` (`73/73 OK`).
+- Ghidra 12.1.4 Headless (`--mode=full --audit-clean-tables`): trên `main` (`T3_nested.elf` `3/3`, `graph_source=high_pcode`, `elapsed_ms=5`); trên worktree `991f40f` (`t08-author` & `t08-verifier`) đã kiểm 12/12 fixture (`T0..T9`, `C1`, `S3` đều 100% đúng ground truth / Sound Refusal) + 4 stripped corpus ELF (`picojpeg` `clang_O2` & `gcc_O2_pic`, `mongoose` `gcc_Os`, `lua_switch` `clang_O2` nơi `--audit-clean-tables` phát hiện `7/52` bảng Ghidra tự nhận sạch có cạnh tràn hàm gồm `propagatemark` `0x80017aac -> 0x80017bdc`).
+- `python scripts/check_research_layout.py` và `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` (`Exit Code 0`, `0` broken links).
+
+### Exact next step
+
+Triển khai **`#11` (`[T09]`)**: đường ống đánh giá bóc tách 2 tầng (`infra-only` vs `full` + `--audit-clean-tables`) và hậu kiểm DWARF tự động từ `pilot-b1` sang `full-v1` (324 ELF) để hoàn tất **M4** và đóng Spec `#1`.

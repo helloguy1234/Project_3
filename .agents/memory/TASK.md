@@ -23,7 +23,7 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 - [x] **M1 (Spec & Plan):** Thiết kế chi tiết mô hình 3 chặng, định dạng đồ thị chung (`high_graph`/`raw_graph`), thuật toán **Table Boundary Oracle** và lộ trình kiểm thử được người dùng duyệt trước khi sửa `project/src/` (`docs/GLOSSARY.md`, `docs/architecture-decisions/`, Spec Issue `#1`, và 9 Scrum sub-issues `#2`, `#4..#11` trên GitHub).
 - [x] **M2 (Core Evaluator & Unit Tests):** Nâng cấp `project/src/riscv_recovery/finite_set.py` (tách `k_phi=8` và `k_table=256`, đọc `.rodata` `1/2/4` byte, mô hình 3 chặng BPA-table + Finite-Set code-offset, Boundary Oracle 3 tầng, hỗ trợ `raw_graph` fallback, gỡ `_discover_elf_memory` phụ thuộc `benchmark/`). Toàn bộ unit tests cũ + mới pass, giữ 12/12 ca chuẩn cũ (`T01`..`T05`: `36/36` Python, `57/57` JUnit 5, `73/73` benchmark).
-- [ ] **M3 (Ghidra Plugin Integration):** Đồng bộ sang `RV32IBPARecoveryPlugin.java` (kiểm tra `hf.getJumpTables()` trước khi giải, `DisassembleCommand` bù cho vùng mồ côi, trích `raw_graph` khi thiếu `HighFunction`, ghi `JumpTable.writeOverride` + disassemble đích mới + `fixupFunctionBody` + re-decompile lượt 2).
+- [x] **M3 (Ghidra Plugin Integration):** Đồng bộ sang `RV32IBPARecoveryPlugin.java` (kiểm tra `hf.getJumpTables()` trước khi giải, `DisassembleCommand` bù cho vùng mồ côi, trích `raw_graph` khi thiếu `HighFunction`, ghi `JumpTable.writeOverride` + disassemble đích mới + `fixupFunctionBody` + re-decompile lượt 2 + `--audit-clean-tables`; `T06`..`T08` hoàn tất với `59/59` JUnit 5 và 12/12 fixture + stripped corpus ELF Headless).
 - [ ] **M4 (Corpus Re-evaluation):** Đo kiểm lại trên `pilot-b1` -> `full-v1`, nâng kết quả Lớp `0+1` từ `0/204` lên số lượng phục hồi thực dương rõ rệt với **0 cạnh giả nhảy xuyên hàm** (đối chiếu DWARF), giữ từ chối an toàn trên `6b`.
 - [ ] **M5 (Thesis & Scorecards Sync):** Cập nhật `DoAn_Report/` (Chương 3, 4, 5, 6) và `BANG_DIEM_*` theo kiến trúc 3 chặng + kết quả Before/After, biên dịch `DoAn.pdf` sạch lỗi.
 
@@ -38,17 +38,17 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã hoàn thành trọn vẹn **M1** và **M2** (7/9 ticket: `#2` `T01`, `#4` `T02`, `#5` `T03`, `#6` `T04`, `#7` `T05`, `#8` `T06`, `#9` `T07`): cả bản mẫu Python (`finite_set.py`) lẫn lõi Java (`riscv.recovery`) đã tích hợp đầy đủ Hybrid 3-Stage Evaluator v2, gồm đọc `.rodata` 1/2/4 byte & `-fPIC`, Exact-First Block-Fallback, Stage-3 Projection một biến, bộ dò biên bảng 3 tầng không guard (chống tràn lùi `disp_offset < 0`, dừng cọc `.rodata` + padding `0x00`, `SKIP` cho `next_func_entry` vs `STOP`, `EMPTY_OR_DEGENERATE_TABLE`) và cổng kiểm định tràn hàm (`audit_jump_table_targets` / `JumpTableAuditor`). Chưa triển khai `T08`, `T09`, chưa sửa `DoAn_Report/`.
+Đã hoàn thành trọn vẹn **M1**, **M2** và **M3** (8/9 ticket: `#2` `T01`, `#4` `T02`, `#5` `T03`, `#6` `T04`, `#7` `T05`, `#8` `T06`, `#9` `T07`, `#10` `T08`): [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java) đã khép kín luồng hai chiều ghi đè `JumpTable` vào Ghidra (`--mode=infra-only|full`, `--audit-clean-tables`, giải mã đích mới, dựng khung hàm mồ côi, Pass-2 sạch cảnh báo và `RecoveryReport` JSON). Chưa triển khai `T09` (M4) và chưa sửa `DoAn_Report/` (M5).
 
 ## Current working point
 
-Sau khi đóng `#7` (`[T05]`) và hoàn tất **M2**, biên không bị chặn duy nhất sẵn sàng cho bước tiếp theo là:
-- **`[T08]` (`#10`):** Ghép hoàn chỉnh Hybrid 3-Stage Evaluator (v2) vào [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java) (ghi đè `JumpTable.writeOverride` + disassemble đích mới + `fixupFunctionBody` + re-decompile lượt 2 + cờ `--audit-clean-tables`), khép lại **M3**.
+Sau khi đóng `#10` (`[T08]`) và hoàn tất **M3**, biên không bị chặn duy nhất còn lại của Spec `#1` là:
+- **`[T09]` (`#11`):** Đường ống đánh giá bóc tách 2 tầng (`infra-only` vs `full` + `--audit-clean-tables`) và hậu kiểm DWARF tự động từ `pilot-b1` sang toàn bộ `324` ELF của `full-v1` (M4).
 
 ## Exact next actions
 
-1. Triển khai **`#10` (`[T08]`)** theo chu trình Red-Green TDD và kiểm chứng Ghidra 12.1.4 Headless trên cả 12 fixture lẫn Stripped ELF thực tế (`picojpeg`, `lua_switch` `propagatemark`), hoàn tất **M3**.
-2. Chạy đo kiểm lại corpus ở **`#11` (`[T09]`, M4)** rồi đồng bộ `DoAn_Report/` (**M5**).
+1. Triển khai **`#11` (`[T09]`)** trong `benchmark/corpus_survey/` (`ablation_eval.py` + `test_ablation_eval.py`), chạy kiểm chứng `pilot-b1` rồi `full-v1` (xuất kết quả đối chứng sang thư mục mới, không đụng dữ liệu gốc `full-v1`) để hoàn tất **M4** và đóng Spec `#1`.
+2. Đồng bộ luận văn `DoAn_Report/` và bảng điểm (**M5**).
 
 ## Files currently involved
 
@@ -61,7 +61,7 @@ Sau khi đóng `#7` (`[T05]`) và hoàn tất **M2**, biên không bị chặn d
 
 ## Open questions / Blockers
 
-- Không còn blocker nào; `#10` (`T08`) đã thông đường chạy ngay.
+- Không còn blocker nào; `#11` (`T09`) đã thông đường chạy ngay.
 
 ## Do not redo
 

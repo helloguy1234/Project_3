@@ -52,13 +52,13 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 | Scope | Task ID | Status | Task context | Short summary |
 |---|---|---|---|---|
-| `/` | T-20261128-01 | IN_PROGRESS | [TASK.md](TASK.md) | Đang thực hiện **Hướng A (Mức A2)**: đã xong **M1**, **M2** (`T01`..`T05`), **`#8` (`T06`)** và **`#9` (`T07`)** (Hybrid 3-Stage Evaluator v2 + 3-tier Table Boundary Oracle + `JumpTableAuditor`); sẵn sàng sang `#10` (`T08`, hoàn tất M3). |
+| `/` | T-20261128-01 | IN_PROGRESS | [TASK.md](TASK.md) | Đang thực hiện **Hướng A (Mức A2)**: đã xong **M1**, **M2** (`T01`..`T05`) và **M3** (`T06`..`T08`: tích hợp hoàn chỉnh Hybrid 3-Stage Evaluator v2 + `--audit-clean-tables` vào `RV32IBPARecoveryPlugin.java`, pass 12/12 fixture & stripped ELF); sẵn sàng sang `#11` (`T09`, M4). |
 
 ## Directory context map
 
 | Path | Responsibility | Context file | Current durable state |
 |---|---|---|---|
-| `project/` | Thesis implementation | [domains/project/CONTEXT.md](domains/project/CONTEXT.md) | **M2 hoàn tất** (`T01`..`T05` + `T06`..`T07`): Python (`finite_set.py`, 36/36 tests) + Java Extension (`riscv.recovery`, 57/57 JUnit 5 tests; Hybrid 3-Stage Evaluator v2, 3-tier Table Boundary Oracle, `JumpTableAuditor`, Dual Staking, High/Raw P-code). |
+| `project/` | Thesis implementation | [domains/project/CONTEXT.md](domains/project/CONTEXT.md) | **M2 & M3 hoàn tất** (`T01`..`T08`): Python (`finite_set.py`, 36/36 tests) + Ghidra Extension (`riscv.recovery` 59/59 JUnit 5 tests; `--mode=infra-only|full`, `--audit-clean-tables`, ghi đè `JumpTable` hai chiều, vượt qua 12/12 fixture & stripped corpus ELF). |
 | `benchmark/` | Evaluation infrastructure | [domains/benchmark/CONTEXT.md](domains/benchmark/CONTEXT.md) | Manager v1.1 + đường ống `corpus_survey` (`35` legacy + `38` corpus_survey tests = `73/73`), 12 valid manifests, hoàn tất `pilot-b1` & `full-v1`. |
 | `research/` | Evidence, thesis and validation | [domains/research/CONTEXT.md](domains/research/CONTEXT.md) | Đồ án 6 chương (`DoAn.pdf` 106 trang), 3 báo cáo phản biện Viva Voce, bằng chứng khảo sát corpus `pilot-b1` & `full-v1`. |
 | `research/reports/` | Thesis LaTeX projects | [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md) | Hoàn thiện 6 chương (`DoAn.pdf` 106 trang), 2 project cô lập hoàn toàn. |
@@ -88,6 +88,6 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 ## Navigation / handoff
 
-- Highest-priority active task: `T-20261128-01` (`IN_PROGRESS` — đã hoàn tất **M1** & **M2** cùng `T06`/`T07`, sẵn sàng triển khai `#10` `T08` để hoàn tất **M3**).
+- Highest-priority active task: `T-20261128-01` (`IN_PROGRESS` — đã hoàn tất **M1**, **M2** & **M3** (`T01`..`T08`), sẵn sàng triển khai `#11` `T09` để hoàn tất **M4** & Spec `#1`).
 - Authoritative TASK.md: [TASK.md](TASK.md)
 - Context scopes to read next: [DEAD_ENDS.md](DEAD_ENDS.md), [domains/project/CONTEXT.md](domains/project/CONTEXT.md), [research/notes/architecture/project-synthesis.md](../../research/notes/architecture/project-synthesis.md), [research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md](../../research/evidence/evaluations/corpus-survey/full-v1/SURVEY_REPORT.md)
