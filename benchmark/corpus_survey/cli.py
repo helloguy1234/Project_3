@@ -14,6 +14,7 @@ from benchmark.core.paths import ROOT
 from benchmark.core.storage import read_json, write_json
 from benchmark.core.toolchain import backend, wsl_path
 
+from .ablation_eval import run_ablate_pipeline
 from .aggregator import generate_report
 from .builder import _repo_dir_name_for, build_cell
 from .classifier import classify_site, extract_rodata_ranges, write_spot_check_sample
@@ -533,6 +534,27 @@ def build_parser() -> argparse.ArgumentParser:
     report_cmd.add_argument("--lock-file", help="Optional manifest.lock.json path (defaults to .local/corpus/manifest.lock.json)")
     report_cmd.add_argument("--spot-check-max", type=int, default=30, help="Max stratified samples in report/spot_check_sample.md")
 
+    ablate_cmd = commands.add_parser(
+        "ablate",
+        aliases=["ablation"],
+        help="Run 2-tier Direction A ablation (infra-only vs full) and DWARF audit",
+    )
+    ablate_cmd.add_argument(
+        "--baseline-run",
+        required=True,
+        help="Baseline run directory path or run-id under benchmark/runs/",
+    )
+    ablate_cmd.add_argument("--out-dir", required=True, help="Output directory for ablation artifacts and report")
+    ablate_cmd.add_argument("--workers", type=int, default=4, help="ThreadPoolExecutor worker count (default: 4)")
+    ablate_cmd.add_argument("--timeout", type=int, default=300, help="Per-ELF Ghidra timeout in seconds")
+    ablate_cmd.add_argument("--resume", action="store_true", help="Skip already-valid per-ELF tier JSON outputs")
+    ablate_cmd.add_argument("--limit", type=int, default=None, help="Optional limit on OK artifacts for smoke testing")
+    ablate_cmd.add_argument("--repos", help="Comma-separated repo_id or artifact_id filter")
+    ablate_cmd.add_argument("--configs", help="Comma-separated cell_id filter")
+    ablate_cmd.add_argument("--extension-zip", default=None, help="Optional path to built rv32i_hybrid_recovery zip")
+    ablate_cmd.add_argument("--ghidra-home", default=None, help="Optional Ghidra installation directory")
+    ablate_cmd.add_argument("--export-dir", default=None, help="Optional export directory for summary files")
+
     return main
 
 
@@ -701,6 +723,33 @@ def main(argv: list[str] | None = None) -> int:
             )
             print(json.dumps(summary, ensure_ascii=False, indent=2))
             return 0
+
+        if args.command in {"ablate", "ablation"}:
+            raw_base = Path(args.baseline_run)
+            if raw_base.is_dir():
+                baseline_dir = raw_base
+            elif (ROOT / "benchmark/runs" / args.baseline_run).is_dir():
+                baseline_dir = ROOT / "benchmark/runs" / args.baseline_run
+            else:
+                baseline_dir = ROOT / "benchmark/runs" / f"corpus-survey-{args.baseline_run}"
+
+            summary = run_ablate_pipeline(
+                config=config,
+                baseline_run_dir=baseline_dir,
+                out_dir=Path(args.out_dir),
+                extension_zip=Path(args.extension_zip) if args.extension_zip else None,
+                ghidra_home_override=args.ghidra_home,
+                workers=args.workers,
+                timeout=args.timeout,
+                resume=args.resume,
+                limit=args.limit,
+                repo_filter=_parse_csv_filter(args.repos),
+                cell_filter=_parse_csv_filter(args.configs),
+                export_dir=Path(args.export_dir) if args.export_dir else None,
+            )
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+            has_failures = bool(summary["runner_health"]["failed_artifacts"])
+            return 0 if summary["evaluated_artifacts"] > 0 and not has_failures else 1
 
         return 1
     except (BenchmarkError, FileNotFoundError, OSError, ValueError, KeyError, NotImplementedError) as exc:
