@@ -1257,3 +1257,33 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Triển khai **`#7` (`[T05]`)**: bộ dò biên bảng không guard (**Table Boundary Oracle** 3 tầng: chống tràn lùi `disp_offset < 0`, cọc `.rodata`, `SKIP` cho **Unreachable Hole** tại `next_func_entry` vs `STOP` khi tràn hàm, `EMPTY_OR_DEGENERATE_TABLE`) và cổng kiểm định **Cross-Function False Edge** (`--audit-clean-tables`), hoàn tất **M2**.
+
+
+
+## 2026-12-01 — T-20261128-01 — Hoàn tất Ticket #7 (`[T05]`) & đóng cột mốc M2: Table Boundary Oracle 3 tầng không guard và cổng kiểm định tràn hàm
+
+Status at end: IN_PROGRESS (**M2 DONE**; `#7` `[T05]` DONE & closed; unblocked frontier `#10` `[T08]`)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- Thực thi song song qua `/swarm` (`t05-python`, `t05-java`, `t05-verifier`, `monitor`) theo Red-Green TDD (`/mp-implement`) và bình duyệt hai trục + đối chiếu tương đồng Python–Java, cherry-pick về `main` (`c6d5727` Python, `4c5f265` Java):
+  - **Table Boundary Oracle 3 tầng không guard (`finite_set.py`, `FiniteSetEvaluator.java`):**
+    - Giữ cổng an toàn khi thiếu cả `LocalGuard` lẫn `OracleContext` (trả lại lỗi gốc, không quét mù).
+    - Chống tràn lùi `disp_offset < 0` (`propagatemark` `lw -20(a1)`): thăm dò nghiêm ngặt ô đầu tại `effective_base`; nếu trượt rào chắn hàm thì neo thẳng `start_addr = pab_base`.
+    - Tầng 2 dừng tại cọc `rodata_stakes`, mép block `.rodata` không đọc được, hoặc chuỗi đệm `0x00` (`zero_streak >= 2` / `target == site_addr` khi `raw_val == 0`).
+    - Tầng 3 phân biệt `target == next_func_entry` (**Unreachable Hole** -> `SKIP`, tiếp tục đọc các nhánh phía sau) với đích lệch `.text` / rơi vào thân hàm khác (`STOP` khi không guard, `INVALID_TABLE_TARGET` / `CROSS_FUNCTION_TARGET` khi có guard).
+    - Thực thi `EMPTY_OR_DEGENERATE_TABLE` với ngưỡng tối thiểu `1` (có guard) và `2` (không guard).
+  - **Cổng kiểm định Cross-Function False Edge (`audit_jump_table_targets` trên Python, `JumpTableAuditor` & `JumpTableAuditResult` trên Java):** Phát hiện mọi đích nằm ngoài `[prev_func_entry, next_func_entry)` (`< prev` hoặc `>= next`) làm **Cross-Function False Edge**, sẵn sàng cho `--audit-clean-tables` ở `T08`.
+- Đánh dấu hoàn thành `[x]` cột mốc **M2** trong [TASK.md](TASK.md).
+
+### Validation
+
+- `project\gradlew.bat -p project test buildExtension --rerun-tasks --console=plain`: `57/57` JUnit 5 tests pass qua 17 suite (`BUILD SUCCESSFUL`), `.zip` (`ghidra_12.1.4_PUBLIC_20261201_rv32i_hybrid_recovery.zip`) chứa `0` file `.py` và có `ghidra_scripts/RV32IBPARecoveryPlugin.java`.
+- `python -m unittest discover -s project/tests -v` (`36/36 OK`), `python -m unittest discover -s benchmark/tests` (`73/73 OK`).
+- Ghidra 12.1.4 Headless trên `main` (`T3_nested.elf --mode=full`): `solver_recovered=1`, `3/3` đích (`0x10060`, `0x10080`, `0x100a0`), pass 2 sạch cảnh báo (`t05-verifier` cũng đã kiểm trên `T0_table`).
+- `python scripts/check_research_layout.py` và `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py` (`Exit Code 0`, `0` broken links).
+
+### Exact next step
+
+Triển khai **`#10` (`[T08]`)**: ghép hoàn chỉnh Hybrid 3-Stage Evaluator (v2) + `--audit-clean-tables` vào [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java) và kiểm chứng đầu cuối trên Ghidra 12.1.4 Headless (hoàn tất **M3**).

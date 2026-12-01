@@ -15,12 +15,12 @@ Chứa phần triển khai được xem là đóng góp phần mềm của đồ
 
 ## Current durable state
 
-- **Bản chất triển khai (`T01`..`T04` hoàn tất `2026-12-01`):** Cả bản mẫu Python (`src/riscv_recovery/finite_set.py`) lẫn cổng thuần Java (`src/main/java/riscv/recovery/` — gồm `UnifiedGraph`, `LocalGuard`, `OracleContext`, `RodataMemory`, `InMemoryRodata`, `TablePointerExtractor`, `FiniteSetEvaluator`) đã hiện thực **Finite-Set Backward Evaluator**, đọc phần tử `.rodata` `1/2/4` byte kèm nhận diện `-fPIC`, tách 2 tầng căn chỉnh và `k_phi=8`/`k_table=256`, chiến lược **Exact-First Block-Fallback** tại `LOAD(.rodata)` có `LocalGuard`, và hàm chiếu đệ quy một biến **Stage-3 Projection** cho bảng độ lệch tương đối Lớp `0` (`1/2/4` byte) cùng gộp đa bảng `MULTIEQUAL` (từ chối ngay `STAGE3_MULTI_DYNAMIC` với `0` lần đọc bảng khi có hai ẩn động ở Chặng 3). **Table Boundary Oracle** không guard (`T05`) đang chuẩn bị triển khai kế tiếp.
-- **Evaluator Python (`src/riscv_recovery/finite_set.py`):** Không phụ thuộc `benchmark/`, hỗ trợ `SUBPIECE`, `local_guard` / `oracle_ctx`, `read_entry(addr, size)` 1/2/4 byte, ELF32 Section Header `-fPIC`, `k_phi` / `k_table`, Exact-First Block-Fallback và Stage-3 Projection Lớp 0/1; đạt **32/32 unit tests** trong `tests/test_finite_set.py`.
-- **Ghidra Java Extension (`src/main/java/riscv/recovery/` + `src/riscv_recovery/RV32IBPARecoveryPlugin.java`, `T06`, `T07`, `T02`..`T04` hoàn tất `2026-12-01`):** Bổ sung `RecoveryOptions`, `RiscvInstructionFilter`, `JumpTableDeferral`, `RecoveryReport`, `DualStakingIndex`, `PabFoldScanner`, `GhidraDualStakingCollector`, `LocalGuardDetector`, `HighPcodeGraphBuilder`, `RawPcodeGraphBuilder`, `TablePointerExtractor`, `Stage3Projection` trong `FiniteSetEvaluator`, `isRodataAddr` và `readEntry(addr, size)`; đóng gói cả JAR lẫn `ghidra_scripts/RV32IBPARecoveryPlugin.java` (0 `.py` lọt vào `.zip`), pass **48/48 JUnit 5 tests** không cần Ghidra Headless.
+- **Bản chất triển khai (**M2 hoàn tất** `T01`..`T05`, `2026-12-01`):** Cả bản mẫu Python (`src/riscv_recovery/finite_set.py`) lẫn cổng thuần Java (`src/main/java/riscv/recovery/` — gồm `UnifiedGraph`, `LocalGuard`, `OracleContext`, `RodataMemory`, `InMemoryRodata`, `TablePointerExtractor`, `FiniteSetEvaluator`, `JumpTableAuditor`, `JumpTableAuditResult`) đã hiện thực trọn vẹn **Hybrid 3-Stage Evaluator (v2)**: đọc phần tử `.rodata` `1/2/4` byte kèm `-fPIC`, tách 2 tầng căn chỉnh và `k_phi=8`/`k_table=256`, **Exact-First Block-Fallback**, **Stage-3 Projection** một biến cho Lớp `0/1` & đa bảng, **Table Boundary Oracle** 3 tầng không guard (chống tràn lùi `disp_offset < 0`, dừng cọc `.rodata` + padding `0x00`, `SKIP` cho `next_func_entry` vs `STOP`, `EMPTY_OR_DEGENERATE_TABLE`) và cổng kiểm định **Cross-Function False Edge**.
+- **Evaluator Python (`src/riscv_recovery/finite_set.py`):** Không phụ thuộc `benchmark/`, hiện thực tương đồng 1:1 với bản Java (`evaluate`, `BlockMemory`, `audit_jump_table_targets`); đạt **36/36 unit tests** trong `tests/test_finite_set.py`.
+- **Ghidra Java Extension (`src/main/java/riscv/recovery/` + `src/riscv_recovery/RV32IBPARecoveryPlugin.java`, `T01`..`T07` hoàn tất `2026-12-01`):** Đóng gói cả JAR lẫn `ghidra_scripts/RV32IBPARecoveryPlugin.java` (0 `.py` lọt vào `.zip`), pass **57/57 JUnit 5 tests** qua 17 suite không cần Ghidra Headless; sẵn sàng nối hoàn chỉnh ở `T08` (`#10`).
 - Khung build Ghidra Extension (`2026-11-30`): cấu hình Gradle `8.13` chuẩn Ghidra 12.1.4 bên trong `project/` (`settings.gradle`, `build.gradle`, `extension.properties`, `Module.manifest`, `gradlew.bat`, JUnit 5) kèm `includeBuild('project')` ở gốc workspace.
 - Việc chuyển đổi từ standalone `GhidraScript` sang `AbstractAnalyzer` chạy ngầm trong `AutoAnalysisManager` được xếp vào hướng phát triển tiếp theo do bài toán đồng bộ đa luồng và khóa giao tác trên `ProgramDB` (`b6b5b25`).
-- **32/32 Python unit tests** trong `tests/test_finite_set.py` và **48/48 JUnit 5 tests** trong `src/test/java/riscv/recovery/` pass hoàn toàn không cần Ghidra hay benchmark harness.
+- **36/36 Python unit tests** trong `tests/test_finite_set.py` và **57/57 JUnit 5 tests** trong `src/test/java/riscv/recovery/` pass hoàn toàn không cần Ghidra hay benchmark harness.
 
 ## Architecture / important concepts
 
@@ -53,7 +53,7 @@ API chính là `evaluate(graph, k=8, budget=200, max_depth=100, memory=None, ali
 
 - Task ID: T-20261128-01
 - Status: IN_PROGRESS
-- Authoritative task context: [../../TASK.md](../../TASK.md) (`T01` `#2`, `T06` `#8`, `T07` `#9`, `T02` `#4`, `T03` `#5` & `T04` `#6` đã hoàn tất; sẵn sàng triển khai `T05` `#7` theo Red-Green TDD)
+- Authoritative task context: [../../TASK.md](../../TASK.md) (**M2 hoàn tất** `T01`..`T05` cùng `T06`..`T07`; sẵn sàng triển khai `T08` `#10` để hoàn tất **M3**)
 
 ## Child scopes
 

@@ -22,7 +22,7 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 ## Acceptance criteria
 
 - [x] **M1 (Spec & Plan):** Thiết kế chi tiết mô hình 3 chặng, định dạng đồ thị chung (`high_graph`/`raw_graph`), thuật toán **Table Boundary Oracle** và lộ trình kiểm thử được người dùng duyệt trước khi sửa `project/src/` (`docs/GLOSSARY.md`, `docs/architecture-decisions/`, Spec Issue `#1`, và 9 Scrum sub-issues `#2`, `#4..#11` trên GitHub).
-- [ ] **M2 (Core Evaluator & Unit Tests):** Nâng cấp `project/src/riscv_recovery/finite_set.py` (tách `k_phi=8` và `k_table=256`, đọc `.rodata` `1/2/4` byte, mô hình 3 chặng BPA-table + Finite-Set code-offset, Boundary Oracle 3 tầng, hỗ trợ `raw_graph` fallback, gỡ `_discover_elf_memory` phụ thuộc `benchmark/`). Toàn bộ unit tests cũ + mới pass, giữ 12/12 ca chuẩn cũ.
+- [x] **M2 (Core Evaluator & Unit Tests):** Nâng cấp `project/src/riscv_recovery/finite_set.py` (tách `k_phi=8` và `k_table=256`, đọc `.rodata` `1/2/4` byte, mô hình 3 chặng BPA-table + Finite-Set code-offset, Boundary Oracle 3 tầng, hỗ trợ `raw_graph` fallback, gỡ `_discover_elf_memory` phụ thuộc `benchmark/`). Toàn bộ unit tests cũ + mới pass, giữ 12/12 ca chuẩn cũ (`T01`..`T05`: `36/36` Python, `57/57` JUnit 5, `73/73` benchmark).
 - [ ] **M3 (Ghidra Plugin Integration):** Đồng bộ sang `RV32IBPARecoveryPlugin.java` (kiểm tra `hf.getJumpTables()` trước khi giải, `DisassembleCommand` bù cho vùng mồ côi, trích `raw_graph` khi thiếu `HighFunction`, ghi `JumpTable.writeOverride` + disassemble đích mới + `fixupFunctionBody` + re-decompile lượt 2).
 - [ ] **M4 (Corpus Re-evaluation):** Đo kiểm lại trên `pilot-b1` -> `full-v1`, nâng kết quả Lớp `0+1` từ `0/204` lên số lượng phục hồi thực dương rõ rệt với **0 cạnh giả nhảy xuyên hàm** (đối chiếu DWARF), giữ từ chối an toàn trên `6b`.
 - [ ] **M5 (Thesis & Scorecards Sync):** Cập nhật `DoAn_Report/` (Chương 3, 4, 5, 6) và `BANG_DIEM_*` theo kiến trúc 3 chặng + kết quả Before/After, biên dịch `DoAn.pdf` sạch lỗi.
@@ -38,17 +38,17 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã hoàn thành **Ticket `#2` (`[T01]`)**, **Ticket `#8` (`[T06]`)**, **Ticket `#9` (`[T07]`)**, **Ticket `#4` (`[T02]`)**, **Ticket `#5` (`[T03]`)** và **Ticket `#6` (`[T04]`)**: bản mẫu Python (`finite_set.py`) và lõi Java (`riscv.recovery`) đã hỗ trợ **Stage-3 Projection** một biến cho bảng nhảy độ lệch tương đối Lớp `0` (`1/2/4` byte, kể cả mẫu dùng chính `pab_base` làm `Stage-3 Anchor` + offset âm `INT_SEXT`), gộp đa bảng `MULTIEQUAL`, kiểm định đích chiếu ngay trong vòng quét, và từ chối ngay `STAGE3_MULTI_DYNAMIC` (0 lần đọc bảng) khi có từ 2 nhánh con động trở lên ở Chặng 3. Chưa triển khai `T05`, `T08..T09`, chưa sửa `DoAn_Report/`.
+Đã hoàn thành trọn vẹn **M1** và **M2** (7/9 ticket: `#2` `T01`, `#4` `T02`, `#5` `T03`, `#6` `T04`, `#7` `T05`, `#8` `T06`, `#9` `T07`): cả bản mẫu Python (`finite_set.py`) lẫn lõi Java (`riscv.recovery`) đã tích hợp đầy đủ Hybrid 3-Stage Evaluator v2, gồm đọc `.rodata` 1/2/4 byte & `-fPIC`, Exact-First Block-Fallback, Stage-3 Projection một biến, bộ dò biên bảng 3 tầng không guard (chống tràn lùi `disp_offset < 0`, dừng cọc `.rodata` + padding `0x00`, `SKIP` cho `next_func_entry` vs `STOP`, `EMPTY_OR_DEGENERATE_TABLE`) và cổng kiểm định tràn hàm (`audit_jump_table_targets` / `JumpTableAuditor`). Chưa triển khai `T08`, `T09`, chưa sửa `DoAn_Report/`.
 
 ## Current working point
 
-Sau khi đóng `#6` (`[T04]`), biên không bị chặn duy nhất sẵn sàng cho bước tiếp theo là:
-- **`[T05]` (`#7`):** Bộ dò biên bảng không guard (**Table Boundary Oracle** 3 tầng: chống tràn lùi `disp_offset < 0` khi mất guard, dừng tại cọc `.rodata` + padding `0x00`, phân biệt **Unreachable Hole** `SKIP` tại `next_func_entry` với tràn hàm `STOP`, `EMPTY_OR_DEGENERATE_TABLE`) và cổng kiểm định **Cross-Function False Edge** (`--audit-clean-tables`).
+Sau khi đóng `#7` (`[T05]`) và hoàn tất **M2**, biên không bị chặn duy nhất sẵn sàng cho bước tiếp theo là:
+- **`[T08]` (`#10`):** Ghép hoàn chỉnh Hybrid 3-Stage Evaluator (v2) vào [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java) (ghi đè `JumpTable.writeOverride` + disassemble đích mới + `fixupFunctionBody` + re-decompile lượt 2 + cờ `--audit-clean-tables`), khép lại **M3**.
 
 ## Exact next actions
 
-1. Triển khai **`#7` (`[T05]`)** theo chu trình Red-Green TDD tại cả mặt cắt Python (`finite_set.py`) lẫn mặt cắt Java (`FiniteSetEvaluator` / `TableBoundaryOracle`), qua đó hoàn tất trọn vẹn **M2**.
-2. Ghép hoàn chỉnh trên Ghidra Extension ở **`#10` (`[T08]`)** và đo kiểm corpus ở **`#11` (`[T09]`, M4)**.
+1. Triển khai **`#10` (`[T08]`)** theo chu trình Red-Green TDD và kiểm chứng Ghidra 12.1.4 Headless trên cả 12 fixture lẫn Stripped ELF thực tế (`picojpeg`, `lua_switch` `propagatemark`), hoàn tất **M3**.
+2. Chạy đo kiểm lại corpus ở **`#11` (`[T09]`, M4)** rồi đồng bộ `DoAn_Report/` (**M5**).
 
 ## Files currently involved
 
@@ -61,7 +61,7 @@ Sau khi đóng `#6` (`[T04]`), biên không bị chặn duy nhất sẵn sàng c
 
 ## Open questions / Blockers
 
-- Không còn blocker nào; `#7` (`T05`) đã thông đường chạy ngay.
+- Không còn blocker nào; `#10` (`T08`) đã thông đường chạy ngay.
 
 ## Do not redo
 
