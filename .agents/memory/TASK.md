@@ -3,7 +3,7 @@
 Status: IN_PROGRESS
 Owner scope: /
 Started: 2026-11-28
-Last updated: 2026-12-01
+Last updated: 2026-12-05
 
 ## Goal
 
@@ -47,7 +47,9 @@ Toàn bộ phần hiện thực thuật toán và đánh giá thực nghiệm (`
 
 ## Exact next actions
 
-1. Thực hiện **M5** trên `research/reports/DoAn_Report/` và `research/evidence/evaluations/BANG_DIEM_*` khi người dùng sẵn sàng chuyển sang đồng bộ luận văn.
+1. Kiểm tra danh sách các mục cần cập nhật trong `research/reports/DoAn_Report/Chuong/{0_3,0_4,3,4,5,6}_*.tex` và `research/evidence/evaluations/BANG_DIEM_*.md`, trình bày checklist gọn để người dùng duyệt trước khi sửa.
+2. Thực hiện **M5** theo quy trình phối hợp 3 lớp đã thống nhất với người dùng: agent dựng toàn bộ bảng số liệu LaTeX, sơ đồ, mã giả, trích dẫn và build `latexmk`; với phần văn xuôi mới (~8–12 trang), xin người dùng 1–2 đoạn văn mẫu + 3–5 gạch đầu dòng ý chính cho từng mục, mở rộng bằng skill `viet-nhu-nguoi` và để người dùng chỉnh tay ~15–20% lượt cuối.
+3. Biên dịch lại `research/reports/DoAn_Report/DoAn.pdf` sạch 0 lỗi `latexmk`, rà `check_research_layout.py` + `check_context_md.py`, rồi đóng `T-20261128-01` (`DONE`).
 
 ## Files currently involved
 
@@ -66,15 +68,16 @@ Toàn bộ phần hiện thực thuật toán và đánh giá thực nghiệm (`
 
 ## Do not redo
 
-- Không chạy lại từ đầu bước build/scan gốc của `pilot-b1` và `full-v1` (`324` ELF và `sites.jsonl` nền đã có sẵn để test offline ở M2).
+- Không chạy lại từ đầu bước build/scan gốc của `pilot-b1` và `full-v1` (`324` ELF và `sites.jsonl` nền đã có sẵn).
+- Không chạy lại phép đo bóc tách 2 tầng `pilot-b1-v3` hay `full-v2` (đã xác minh và xuất chuẩn tại [direction-a-ablation-full-v1/](../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md)).
 - Không tối ưu xoay quanh mẫu `2a` (`T3_nested` = `0/9,896` trên mã C thật) hoặc chỉ sửa trên `HighFunction` bỏ quên `168/204` ca thiếu `HighFunction`.
-- Không ghi đè hồ sơ gốc `research/evidence/evaluations/corpus-survey/{pilot-b1,full-v1}/` (kết quả hậu kiểm Hướng A phải xuất sang run/thư mục đối chứng mới).
+- Không ghi đè hồ sơ gốc `research/evidence/evaluations/corpus-survey/{pilot-b1,full-v1}/`.
 
 ## Related contexts & tasks
 
-- Related contexts: [CONTEXT.md](CONTEXT.md), [DEAD_ENDS.md](DEAD_ENDS.md), [domains/project/CONTEXT.md](domains/project/CONTEXT.md), [domains/benchmark/CONTEXT.md](domains/benchmark/CONTEXT.md), [domains/research/CONTEXT.md](domains/research/CONTEXT.md)
+- Related contexts: [CONTEXT.md](CONTEXT.md), [DEAD_ENDS.md](DEAD_ENDS.md), [domains/project/CONTEXT.md](domains/project/CONTEXT.md), [domains/benchmark/CONTEXT.md](domains/benchmark/CONTEXT.md), [domains/research/CONTEXT.md](domains/research/CONTEXT.md), [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md)
 - Tiền nhiệm (`DONE`): `T-20261124-01` (khảo sát corpus `full-v1` & chốt Hướng A tại Trạm dừng S4; xem [WORKLOG.md](WORKLOG.md)).
 
 ## Handoff note
 
-Người dùng đã chốt chọn **Hướng A (Mức A2 — giải Lớp `0+1` bằng mô hình 3 chặng BPA + Finite-Set kèm Raw P-code / Disassemble bù)** trong quỹ thời gian ~1 tháng. Khi mở phiên tiếp theo, đọc `CONTEXT.md`, `DEAD_ENDS.md`, `TASK.md` và Phần 3 của `project-synthesis.md`, sau đó bắt đầu ngay từ `Exact next actions` mục 1–2 (thiết kế đặc tả M1 cho Table Boundary Oracle và Raw P-code fallback).
+Toàn bộ Spec `#1` (`M1`–`M4`, `T01`..`T09`) đã hoàn tất và đóng trên GitHub (`c611f10`). Khi mở phiên mới để làm **M5**, đọc `CONTEXT.md`, `DEAD_ENDS.md`, `domains/research/CONTEXT.md`, `domains/research/reports/CONTEXT.md`, `TASK.md` và [ABLATION_REPORT.md](../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md), rồi bắt đầu từ `Exact next actions` mục 1 (liệt kê checklist mục cần sửa trong `DoAn_Report/` & `BANG_DIEM_*` và dùng quy trình viết 3 lớp + `viet-nhu-nguoi`).
