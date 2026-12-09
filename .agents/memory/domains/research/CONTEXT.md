@@ -1,6 +1,6 @@
 # Context — research/
 
-Last updated: 2026-12-01
+Last updated: 2026-12-09
 Parent context: [../../CONTEXT.md](../../CONTEXT.md)
 
 ## Scope responsibility
@@ -16,8 +16,8 @@ Sở hữu hồ sơ nghiên cứu dành cho con người: dự án báo cáo lu�
 ## Current durable state
 
 - Đã tái cấu trúc toàn diện thư mục `research/` sang kiến trúc 5 nhánh thích ứng (`reports/`, `evidence/`, `notes/`, `references/`, `archive/`).
-- `reports/` cô lập hoàn toàn hai project LaTeX: `reports/DoAn_Report/` là luận văn tốt nghiệp chính thức (**106 trang** `DoAn.pdf`, 0 lỗi `latexmk`, hoàn thiện cả 6 chương); `reports/template/` giữ nguyên bản mẫu chuẩn SOICT. Ngữ cảnh riêng cho scope báo cáo nằm tại [reports/CONTEXT.md](reports/CONTEXT.md).
-- `evidence/` lưu trữ bằng chứng sống: `evidence/source-audits/` (audit Ghidra 12.0.4/12.1.4, legacy, prior-art, inputs.json, input_1..4); `evidence/evaluations/` (baseline results, microbench oracle, wsl-toolchain, bảng điểm, và bằng chứng khảo sát corpus `corpus-survey/pilot-b1/` + `corpus-survey/full-v1/`). **Lưu ý dọn dẹp tồn đọng:** 2 bảng điểm `BANG_DIEM_*` vẫn giữ số liệu thô kèm cảnh báo trạng thái đồng bộ văn phong sau khi chốt quyết định Hướng A/B từ khảo sát corpus RV32I (`DE-09`, `DE-10`).
+- `reports/` cô lập hoàn toàn hai project LaTeX: `reports/DoAn_Report/` là luận văn tốt nghiệp chính thức (**108 trang** `DoAn.pdf`, 0 lỗi `latexmk`, hoàn thiện và đồng bộ M5 cả 6 chương theo kiến trúc kết hợp 3 chặng, số liệu 324 ELF & bóc tách 2 tầng, và quy chuẩn thuật ngữ `R01`–`R22` tại [docs/GLOSSARY.md](../../../../docs/GLOSSARY.md)); `reports/template/` giữ nguyên bản mẫu chuẩn SOICT. Ngữ cảnh riêng cho scope báo cáo nằm tại [reports/CONTEXT.md](reports/CONTEXT.md).
+- `evidence/` lưu trữ bằng chứng sống: `evidence/source-audits/` (audit Ghidra 12.0.4/12.1.4, legacy, prior-art, inputs.json, input_1..4); `evidence/evaluations/` (baseline results, microbench oracle, wsl-toolchain, 2 bảng điểm lịch sử `BANG_DIEM_*` đã gắn banner đối chiếu M4/M5, bằng chứng khảo sát corpus `corpus-survey/pilot-b1/` + `corpus-survey/full-v1/`, và kết quả bóc tách 2 tầng `direction-a-ablation-full-v1/`).
 - `notes/` tổ chức ghi chú đơn chủ đề sạch: [notes/architecture/project-synthesis.md](../../../../research/notes/architecture/project-synthesis.md) (tổng hợp mắt xích Ghidra, lý thuyết, giải phẫu code, ma trận 8 tổ hợp, kết quả khảo sát corpus RV32I, lộ trình Hướng A và bảng thuật ngữ), [notes/architecture/direction-a-four-walls-solutions.md](../../../../research/notes/architecture/direction-a-four-walls-solutions.md) (tập hợp lời giải kỹ thuật đã chốt trọn vẹn cả 4 bức tường Hướng A), [notes/architecture/direction-a-ablation-study-design.md](../../../../research/notes/architecture/direction-a-ablation-study-design.md) (thiết kế đo bóc tách 2 tầng và 3 chỉ số FP lan truyền); [notes/theory/finite-set-backward-analysis.md](../../../../research/notes/theory/finite-set-backward-analysis.md); [notes/theory/block-memory-and-bpa.md](../../../../research/notes/theory/block-memory-and-bpa.md) (kèm diễn giải trực quan 3 bước phân block BPA và Q&A đối chiếu `BRANCHIND`); [notes/theory/jump-table-and-sja-notes.md](../../../../research/notes/theory/jump-table-and-sja-notes.md); và [notes/defense/](../../../../research/notes/defense/) (2 báo cáo phản biện Viva Voce Theme 1 & Theme 2 ngày `2026-11-15`).
 - `references/` lưu trữ tài liệu gốc: `references/papers/` (gồm `BPA_NDSS21.pdf` được trích dẫn trực tiếp và 2 bài báo tham khảo nền); `references/surveys-and-specs/` (4 tệp DOCX khảo sát đầu vào); `references/writing-guides/` (2 tệp DOCX hướng dẫn viết luận SoICT).
 - `archive/` lưu trữ lịch sử có Git theo dõi: `archive/from-old-project/` (tài liệu mang sang từ repo cũ); `archive/superseded-notes/` (bản nháp cũ `mô.txt`, `Jump Table...`, handoff cũ và dự thảo luận văn 2026-10); `archive/validation-snapshots/` (các snapshot nghiệm thu 18/10 và 21/10).
@@ -66,15 +66,15 @@ Khi viết báo cáo, phân biệt `Source fact`, `Experiment fact`, `Inference`
 
 ## Active work
 
-- Task ID: T-20261128-01
-- Status: IN_PROGRESS
-- Authoritative task context: [../../TASK.md](../../TASK.md) (**M4 hoàn tất**; đã xuất báo cáo bóc tách 2 tầng `full-v1` tại `direction-a-ablation-full-v1/`, chuyển sang cập nhật `DoAn_Report/` và `BANG_DIEM_*` tại **M5**)
+- Task ID: none
+- Status: none
+- Authoritative task context: none
 
 ## Child scopes
 
 | Path | Responsibility | Context file | State |
 |---|---|---|---|
-| `reports/` | Thesis LaTeX projects & documentation | [reports/CONTEXT.md](reports/CONTEXT.md) | Hoàn thiện 6 chương (`DoAn.pdf` 106 trang), 2 project cô lập hoàn toàn. |
+| `reports/` | Thesis LaTeX projects & documentation | [reports/CONTEXT.md](reports/CONTEXT.md) | Hoàn thiện 6 chương (`DoAn.pdf` **108 trang**, đã đồng bộ M5), 2 project cô lập hoàn toàn. |
 
 ## Related scopes
 

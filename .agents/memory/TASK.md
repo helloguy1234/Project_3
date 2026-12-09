@@ -1,9 +1,9 @@
 # Active Task — T-20261128-01 — Hiện thực Hướng A: Bộ giải ghép 3 chặng (BPA + Finite-Set) & Raw P-code Fallback cho Lớp 0+1
 
-Status: IN_PROGRESS
+Status: DONE
 Owner scope: /
 Started: 2026-11-28
-Last updated: 2026-12-05
+Last updated: 2026-12-09
 
 ## Goal
 
@@ -25,7 +25,7 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 - [x] **M2 (Core Evaluator & Unit Tests):** Nâng cấp `project/src/riscv_recovery/finite_set.py` (tách `k_phi=8` và `k_table=256`, đọc `.rodata` `1/2/4` byte, mô hình 3 chặng BPA-table + Finite-Set code-offset, Boundary Oracle 3 tầng, hỗ trợ `raw_graph` fallback, gỡ `_discover_elf_memory` phụ thuộc `benchmark/`). Toàn bộ unit tests cũ + mới pass, giữ 12/12 ca chuẩn cũ (`T01`..`T05`: `36/36` Python, `57/57` JUnit 5, `73/73` benchmark).
 - [x] **M3 (Ghidra Plugin Integration):** Đồng bộ sang `RV32IBPARecoveryPlugin.java` (kiểm tra `hf.getJumpTables()` trước khi giải, `DisassembleCommand` bù cho vùng mồ côi, trích `raw_graph` khi thiếu `HighFunction`, ghi `JumpTable.writeOverride` + disassemble đích mới + `fixupFunctionBody` + re-decompile lượt 2 + `--audit-clean-tables`; `T06`..`T08` hoàn tất với `59/59` JUnit 5 và 12/12 fixture + stripped corpus ELF Headless).
 - [x] **M4 (Corpus Re-evaluation):** Đo kiểm lại trên `pilot-b1` (`126/126 OK`, `9/25 -> 14/25`, `0` false edge) -> `full-v1` (`324/324 OK`, nâng Lớp `0+1` non-clean từ `0/204` lên **`160/204` (`78.43%`)** clean / `171` any, tổng Class `0+1` `1342/1386` = `96.83%`, $\Delta = +27$ / `+13.23 pp` so với `infra-only` `133/204`, DWARF false edges `77 -> 0` nhờ cổng Pass-D `CallStakeScanner`, và `0/294` rò rỉ nhóm `6b`; xuất sang `research/evidence/evaluations/direction-a-ablation-full-v1/`).
-- [ ] **M5 (Thesis & Scorecards Sync):** Cập nhật `DoAn_Report/` (Chương 3, 4, 5, 6) và `BANG_DIEM_*` theo kiến trúc 3 chặng + kết quả Before/After, biên dịch `DoAn.pdf` sạch lỗi.
+- [x] **M5 (Thesis & Scorecards Sync):** Cập nhật toàn bộ `DoAn_Report/` (`DoAn.tex`, `.bib`, `0_3`, `0_4`, Chương 1–6) và `BANG_DIEM_*` theo kiến trúc kết hợp 3 chặng + kết quả khảo sát `324` ELF & bóc tách 2 tầng, khóa quy chuẩn thuật ngữ học thuật `R01`–`R22` tại `docs/GLOSSARY.md`, viết văn xuôi Lớp 2 theo giọng tác giả (`viet-nhu-nguoi`), kiểm duyệt `/tech-writing-proofread` và biên dịch `DoAn.pdf` sạch 0 lỗi (`108` trang, `667,245` bytes).
 
 ## Scope
 
@@ -38,18 +38,19 @@ Người dùng còn ~4 tuần trước hạn bảo vệ và đã chính thức c
 
 ## Current state
 
-Đã hoàn thành trọn vẹn toàn bộ **Spec `#1` (9/9 ticket: `#2` `T01`, `#4`..`#11` `T02`..`T09`)** qua các cột mốc **M1**, **M2**, **M3** và **M4**: [RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java) tích hợp đầy đủ Hybrid 3-Stage Evaluator v2 + Pass-D ISA direct-CALL audit gate (`CallStakeScanner`, loại `77` DWARF false edges từ Stage 1 Ghidra trên `mongoose` xuống `0`), và `benchmark/corpus_survey/ablation_eval.py` hoàn tất đo bóc tách 2 tầng trên `pilot-b1` (`126/126 OK`, `14/25 = 56.0%`, `0` FP) và `full-v1` (`324/324 OK`, **`160/204 = 78.43%`** clean, `1342/1386 = 96.83%` overall, $\Delta = +27 / +13.23\text{ pp}$, **`0` DWARF false edges**, **`0/294` `6b` leakage**). Chưa đồng bộ báo cáo luận văn `DoAn_Report/` và bảng điểm (**M5**).
+Đã hoàn thành trọn vẹn toàn bộ **5/5 cột mốc (M1–M5)** và **9/9 ticket Spec `#1` (`T01`..`T09`)**:
+- Thuật toán & Ghidra plugin ([RV32IBPARecoveryPlugin.java](../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java), [finite_set.py](../../project/src/riscv_recovery/finite_set.py)): Hybrid 3-Stage Evaluator v2 + Pass-D `CallStakeScanner` audit gate (`176/176` tests: `62` JUnit 5, `36` project Python, `78` benchmark Python).
+- Thực nghiệm bóc tách 2 tầng (`full-v1`, `324/324` ELF `OK`): `160/204` (`78.43%`) Lớp `0+1` non-clean, tổng Lớp `0+1` `1342/1386` (`96.83%`), $\Delta = +27 / +13.23\text{ pp}$, `0` DWARF false edges, `0/294` `6b` leakage ([ABLATION_REPORT.md](../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md)).
+- Luận văn & hồ sơ ([DoAn.pdf](../../research/reports/DoAn_Report/DoAn.pdf), **108 trang**, `0` lỗi `latexmk`): cập nhật đầy đủ `0_3`, `0_4`, Chương 1–6, đồ thị AST `/graphify`, quy chuẩn học thuật `R01`–`R22` trong [docs/GLOSSARY.md](../../docs/GLOSSARY.md), văn xuôi Lớp 2 theo giọng tác giả (`viet-nhu-nguoi`), `/tech-writing-proofread` và banner lịch sử trên `BANG_DIEM_*.md`.
 
 ## Current working point
 
-Toàn bộ phần hiện thực thuật toán và đánh giá thực nghiệm (`M1`–`M4`, Spec `#1`) đã đóng. Mốc duy nhất còn lại của `T-20261128-01` là **M5**:
-- Cập nhật `research/reports/DoAn_Report/` (Chương 3, 4, 5, 6) và `research/evidence/evaluations/BANG_DIEM_*` phản ánh kiến trúc 3 chặng Hướng A cùng số liệu bóc tách 2 tầng mới, sau đó biên dịch lại `DoAn.pdf`.
+`T-20261128-01` đã hoàn tất (`DONE`). Toàn bộ thay đổi M5 đang ở working tree sạch lỗi (sẵn sàng để người dùng commit hoặc chuẩn bị slide bảo vệ / điền thông tin bìa trước ngày nộp).
 
 ## Exact next actions
 
-1. Kiểm tra danh sách các mục cần cập nhật trong `research/reports/DoAn_Report/Chuong/{0_3,0_4,3,4,5,6}_*.tex` và `research/evidence/evaluations/BANG_DIEM_*.md`, trình bày checklist gọn để người dùng duyệt trước khi sửa.
-2. Thực hiện **M5** theo quy trình phối hợp 3 lớp đã thống nhất với người dùng: agent dựng toàn bộ bảng số liệu LaTeX, sơ đồ, mã giả, trích dẫn và build `latexmk`; với phần văn xuôi mới (~8–12 trang), xin người dùng 1–2 đoạn văn mẫu + 3–5 gạch đầu dòng ý chính cho từng mục, mở rộng bằng skill `viet-nhu-nguoi` và để người dùng chỉnh tay ~15–20% lượt cuối.
-3. Biên dịch lại `research/reports/DoAn_Report/DoAn.pdf` sạch 0 lỗi `latexmk`, rà `check_research_layout.py` + `check_context_md.py`, rồi đóng `T-20261128-01` (`DONE`).
+1. (Tùy chọn) Commit gọn các thay đổi M5 (`docs/GLOSSARY.md`, `research/reports/DoAn_Report/`, `research/evidence/evaluations/BANG_DIEM_*.md`, `.agents/memory/`).
+2. Điền thông tin tác giả/GVHD chính thức vào `DoAn.tex`/`Bia.tex` trước ngày nộp bảo vệ và chuẩn bị slide/kịch bản bảo vệ nếu cần (dùng quy chuẩn thuật ngữ `R01`–`R22` trong `docs/GLOSSARY.md`).
 
 ## Files currently involved
 
@@ -80,4 +81,4 @@ Toàn bộ phần hiện thực thuật toán và đánh giá thực nghiệm (`
 
 ## Handoff note
 
-Toàn bộ Spec `#1` (`M1`–`M4`, `T01`..`T09`) đã hoàn tất và đóng trên GitHub (`c611f10`). Khi mở phiên mới để làm **M5**, đọc `CONTEXT.md`, `DEAD_ENDS.md`, `domains/research/CONTEXT.md`, `domains/research/reports/CONTEXT.md`, `TASK.md` và [ABLATION_REPORT.md](../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md), rồi bắt đầu từ `Exact next actions` mục 1 (liệt kê checklist mục cần sửa trong `DoAn_Report/` & `BANG_DIEM_*` và dùng quy trình viết 3 lớp + `viet-nhu-nguoi`).
+Task `T-20261128-01` đã hoàn tất trọn vẹn cả 5 cột mốc **M1–M5** (`DONE`, `2026-12-09`). Luận văn [DoAn.pdf](../../research/reports/DoAn_Report/DoAn.pdf) (`108` trang, `0` lỗi `latexmk`) đã đồng bộ hoàn toàn với mã nguồn, số liệu `full-v1` và quy chuẩn thuật ngữ học thuật `R01`–`R22` tại [docs/GLOSSARY.md](../../docs/GLOSSARY.md). Phiên sau có thể mở task mới cho slide/kịch bản bảo vệ hoặc commit/chỉnh bìa trước khi nộp.

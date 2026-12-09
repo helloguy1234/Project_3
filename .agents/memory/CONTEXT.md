@@ -1,6 +1,6 @@
 # Project Context — RV32I / Ghidra Thesis Workspace
 
-Last updated: 2026-12-01
+Last updated: 2026-12-09
 
 ## Project objective
 
@@ -12,7 +12,7 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 - Toàn bộ **Spec `#1` (`T01`..`T09`, 9/9 tickets)** và **M4 (Corpus Re-evaluation)** đã hoàn tất: trên `full-v1` (`324/324` ELF `OK`), nhóm Lớp `0+1` non-clean (`204` sites) tăng từ `0/204` (Baseline) -> `133/204` (`65.20%`, Tier 1 `infra-only`, kèm **77 DWARF false edges** trên 6 site `mongoose`) -> **`160/204` (`78.43%`, `171` any, tổng Class `0+1` `1342/1386 = 96.83%`, net $\Delta = +27 / +13.23\text{ pp}$)** ở Tier 2 `full`, với **`0` DWARF cross-function false edges** và **`0/294` `6b` non-table leakage**. Chi tiết lưu tại [ABLATION_REPORT.md](../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md).
 - Thuật toán giữ vững 100% Goal Achievement Rate (12/12 ca kiểm chuẩn) và 100% Target Recall (26/26 đích), vượt qua `62/62` JUnit 5 tests, `36/36` project Python tests và `78/78` benchmark Python tests.
 - Benchmark Manager v1.1 hợp nhất CLI, Streamlit UI, matrix jobs và đường ống `corpus_survey` (`scan` + `ablate`) qua một lõi điều phối sạch sẽ; hỗ trợ cờ ELF RV32C (`EF_RISCV_RVC = 0x0001`).
-- Báo cáo đồ án tốt nghiệp (`research/reports/DoAn_Report/DoAn.pdf`, 106 trang hiện hữu từ trước M2–M4) đang chờ cập nhật đồng bộ tại mốc **M5**.
+- Báo cáo đồ án tốt nghiệp ([DoAn.pdf](../../research/reports/DoAn_Report/DoAn.pdf), **108 trang**, `0` lỗi `latexmk`) và hai bảng điểm lịch sử `BANG_DIEM_*` đã đồng bộ hoàn chỉnh tại mốc **M5** theo kiến trúc kết hợp 3 chặng, số liệu `324` ELF / bóc tách 2 tầng và quy chuẩn thuật ngữ học thuật `R01`–`R22` trong [docs/GLOSSARY.md](../../docs/GLOSSARY.md).
 
 ## Project-wide decisions and invariants
 
@@ -50,7 +50,7 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 | Scope | Task ID | Status | Task context | Short summary |
 |---|---|---|---|---|
-| `/` | T-20261128-01 | IN_PROGRESS | [TASK.md](TASK.md) | Đã hoàn tất toàn bộ **Spec `#1` (M1–M4, `T01`..`T09`)**: `160/204 (78.43%)` Lớp `0+1` non-clean (`1342/1386 = 96.83%` tổng Lớp `0+1`, $\Delta = +27 / +13.23\text{ pp}$), **`0` DWARF false edges**, **`0/294` `6b` leakage**; còn lại **M5** đồng bộ `DoAn_Report/` & bảng điểm. |
+| `/` | T-20261128-01 | DONE | [TASK.md](TASK.md) | Hoàn tất trọn vẹn **M1–M5** và **Spec `#1` (`T01`..`T09`)**: `160/204 (78.43%)` Lớp `0+1` non-clean (`1342/1386 = 96.83%`, $\Delta = +27 / +13.23\text{ pp}$), `0` DWARF false edges, `0/294` `6b` leakage; đồng bộ xong `DoAn_Report/` (`DoAn.pdf` 108 trang, 0 lỗi) & `BANG_DIEM_*`. |
 
 ## Directory context map
 
@@ -58,8 +58,8 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 |---|---|---|---|
 | `project/` | Thesis implementation | [domains/project/CONTEXT.md](domains/project/CONTEXT.md) | **M2–M4 hoàn tất** (`T01`..`T09` + Pass-D `CallStakeScanner` audit gate `286dfcd`): Python (`finite_set.py`, 36/36 tests) + Ghidra Extension (`riscv.recovery` **62/62** JUnit 5 tests; `--mode=infra-only|full`, `--audit-clean-tables`, `0` DWARF false edges trên 324 ELF). |
 | `benchmark/` | Evaluation infrastructure | [domains/benchmark/CONTEXT.md](domains/benchmark/CONTEXT.md) | Manager v1.1 + `corpus_survey` (`scan` + `ablate` + DWARF `.symtab` oracle; `78/78` benchmark tests), 12 valid manifests, hoàn tất `pilot-b1` & `full-v1` survey + 2-tier ablation. |
-| `research/` | Evidence, thesis and validation | [domains/research/CONTEXT.md](domains/research/CONTEXT.md) | Đồ án 6 chương (`DoAn.pdf`, chờ sync M5), bằng chứng khảo sát `corpus-survey/{pilot-b1,full-v1}` và bóc tách 2 tầng `direction-a-ablation-full-v1/`. |
-| `research/reports/` | Thesis LaTeX projects | [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md) | Hoàn thiện 6 chương (`DoAn.pdf` 106 trang), 2 project cô lập hoàn toàn. |
+| `research/` | Evidence, thesis and validation | [domains/research/CONTEXT.md](domains/research/CONTEXT.md) | Đồ án 6 chương (`DoAn.pdf` **108 trang**, đã đồng bộ M5), bằng chứng khảo sát `corpus-survey/{pilot-b1,full-v1}`, bóc tách 2 tầng `direction-a-ablation-full-v1/` và `BANG_DIEM_*` đã gắn banner lịch sử. |
+| `research/reports/` | Thesis LaTeX projects | [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md) | Hoàn thiện 6 chương (`DoAn.pdf` **108 trang**, `0` lỗi `latexmk`, đồng bộ M5 & `R01`–`R22`), 2 project cô lập hoàn toàn. |
 | `.agents/` | AI harness & memory | [CONTEXT.md](CONTEXT.md) | Toàn bộ skills (`../skills/`), plugins (`../plugins/`) và memory tập trung tại `.agents/memory/`. |
 | `scripts/` | Active maintenance scripts | — | `package_benchmark.py`, `check_research_layout.py`, `verify_workspace.py` (snapshot 2026-10-18, xem `DE-05`). |
 | `archive/` | Historical archive | [archive/README.md](../../archive/README.md) | Lưu trữ `legacy-runs/`, `legacy-output/`, `legacy-workspace/`, `migration-records/`. |
@@ -75,7 +75,7 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 - [benchmark/README.md](../../benchmark/README.md): CLI, GUI, testcase schema, run artifacts và lỗi.
 - [project/README.md](../../project/README.md): phạm vi artifact finite-set và Ghidra script.
 - [research/README.md](../../research/README.md): bản đồ bằng chứng và báo cáo.
-- [research/reports/DoAn_Report/DoAn.pdf](../../research/reports/DoAn_Report/DoAn.pdf): bản PDF hoàn chỉnh 106 trang của đồ án tốt nghiệp.
+- [research/reports/DoAn_Report/DoAn.pdf](../../research/reports/DoAn_Report/DoAn.pdf): bản PDF hoàn chỉnh 108 trang của đồ án tốt nghiệp (đã đồng bộ M5).
 - [archive/migration-records/migration-plan.md](../../archive/migration-records/migration-plan.md) & [research/archive/validation-snapshots/benchmark-manager-v1.1/README.md](../../research/archive/validation-snapshots/benchmark-manager-v1.1/README.md): mapping và biên bản migration v1.1.
 
 ## Known project-level blockers / risks
@@ -86,6 +86,6 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 
 ## Navigation / handoff
 
-- Highest-priority active task: `T-20261128-01` (`IN_PROGRESS` — đã hoàn tất trọn vẹn **M1**, **M2**, **M3** & **M4** (`T01`..`T09`, Spec `#1` đóng); chuyển sang **M5** đồng bộ `DoAn_Report/` & bảng điểm).
+- Highest-priority active task: none (`T-20261128-01` đã **`DONE`** cả 5 cột mốc **M1–M5**).
 - Authoritative TASK.md: [TASK.md](TASK.md)
-- Context scopes to read next: [DEAD_ENDS.md](DEAD_ENDS.md), [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md), [research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md](../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md)
+- Context scopes to read next: [DEAD_ENDS.md](DEAD_ENDS.md), [docs/GLOSSARY.md](../../docs/GLOSSARY.md), [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md)

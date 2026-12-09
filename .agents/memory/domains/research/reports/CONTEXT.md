@@ -1,6 +1,6 @@
 # Context — research/reports/
 
-Last updated: 2026-11-25
+Last updated: 2026-12-09
 Parent context: [../CONTEXT.md](../CONTEXT.md)
 
 ## Scope responsibility
@@ -16,10 +16,8 @@ Sở hữu hai project LaTeX của đề tài: `DoAn_Report/` (luận văn chín
 ## Current durable state
 
 - `template/` là bản sao lưu giữ nguyên bản mẫu SOICT chuẩn.
-- Toàn bộ **6 chương** (`DoAn_Report/Chuong/1_Gioi_thieu.tex` .. `DoAn_Report/Chuong/6_Ket_luan.tex`) đã hoàn thiện, xóa sạch toàn bộ ghi chú `% TODO:` và rác template cũ.
-- Đã hoàn tất khắc phục `CRIT-02` (commit `1fd91d5`): loại bỏ placeholder mẫu, cập nhật lời cảm ơn và bản tóm tắt học thuật tiếng Việt/tiếng Anh tại `Chuong/0_3_Tom_tat_noi_dung.tex`, `Chuong/0_4_Tom_tat_noi_dung_English.tex`. *(Lưu ý: các trường tác giả/GVHD trên bìa `DoAn.tex`/`Bia.tex` sẽ được cập nhật chính thức trước ngày nộp bảo vệ).*
-- Đã đồng bộ `INFO-01` (commit `b6b5b25`) trong Chương 4 và Chương 6: mô tả chính xác `RV32IBPARecoveryPlugin` là standalone `GhidraScript` (GUI + `analyzeHeadless -postScript`), còn tích hợp `AutoAnalysisManager` (`AbstractAnalyzer`) là hướng phát triển do tranh chấp khóa `ProgramDB`.
-- Build sạch bằng `latexmk` + `pdflatex` + `biber` thành tệp [DoAn_Report/DoAn.pdf](../../../../../research/reports/DoAn_Report/DoAn.pdf) (**106 trang**, 0 lỗi, cập nhật ở commit `89f1428`).
+- Toàn bộ **6 chương** (`DoAn_Report/Chuong/1_Gioi_thieu.tex` .. `DoAn_Report/Chuong/6_Ket_luan.tex`) và hai bản tóm tắt (`0_3`, `0_4`) đã hoàn thiện và đồng bộ trọn vẹn mốc **M5 (`2026-12-09`)**: cập nhật `\TITLE` (*"...mô hình phân tích kết hợp khối và tập giá trị hữu hạn"*), bổ sung giải nghĩa SSA, bảng ma trận 8 trường hợp, sơ đồ TikZ `3.8.1` theo tầng khái niệm, 2 khối mã giả đóng khung (`algorithm2e[boxed,vlined,linesnumbered]`), Bảng ánh xạ kiến trúc – mã nguồn ở Chương 4, kết quả khảo sát 324 ELF & bóc tách 2 tầng (`160/204 = 78,43%`, `96,83%`, `0` cạnh sai xuyên biên hàm, `0/294`), phân tích 44 ca tồn dư + ranh giới `computed goto` `-fPIC`, văn xuôi Lớp 2 theo giọng tác giả (`viet-nhu-nguoi`), `/tech-writing-proofread` và tuân thủ 100% quy chuẩn thuật ngữ `R01`–`R22` tại [docs/GLOSSARY.md](../../../../../docs/GLOSSARY.md) (`0` mã nội bộ, `0` trích dẫn `internal_verification_2026`). *(Lưu ý: các trường tác giả/GVHD trên bìa `DoAn.tex`/`Bia.tex` sẽ được cập nhật chính thức trước ngày nộp bảo vệ).*
+- Build sạch bằng `biber` + `latexmk -pdf -interaction=nonstopmode DoAn.tex` thành tệp [DoAn_Report/DoAn.pdf](../../../../../research/reports/DoAn_Report/DoAn.pdf) (**108 trang**, `667,245` bytes, `0` lỗi LaTeX, `0` tham chiếu/nhãn thiếu hoặc trùng).
 
 ## Architecture / important concepts
 
@@ -36,8 +34,8 @@ Luận văn được tổ chức theo chuỗi lập luận: vấn đề và ph�
 
 - **Experiment fact:** `T3_nested` baseline phục hồi 2/3 đích trên Ghidra 12.0.4 và 12.1.4; prototype Python và `RV32IBPARecoveryPlugin.java` phục hồi 3/3 dưới mô hình $K \le 8$.
 - **Source fact:** Ghidra có generic VSA và jump-table machinery chuyên biệt; không mô tả đề tài như việc bổ sung VSA đầu tiên cho Ghidra (`DE-02`).
-- **Inference:** kết quả trên bộ 12 vi kiểm chuẩn đủ chứng minh một feasibility gap có kiểm soát.
-- **Hypothesis:** gap có ý nghĩa trên compiler corpus lớn thực tế và tích hợp `AbstractAnalyzer` đa luồng sẽ cải thiện tự động trên diện rộng; được ghi nhận là hướng phát triển ở Chương 6.
+- **Experiment fact:** Trên tập mẫu 324 ELF32 (9 dự án C × 12 cấu hình GCC/Clang), phương pháp kết hợp ba chặng phục hồi đầy đủ `160/204` (`78,43%`) điểm nhảy bảng tĩnh mà Ghidra 12.1.4 mặc định chưa phục hồi đầy đủ (nâng tổng tỷ lệ lên `1.342/1.386 = 96,83%`, $\Delta = +27 / +13,23\text{ pp}$), `0` cạnh sai xuyên biên hàm khi đối chiếu DWARF, `0/294` nhận diện nhầm trên nhóm gọi qua con trỏ hàm, cùng `12/12` ca kiểm thử có kiểm soát (`T3_nested` 3/3).
+- **Hypothesis:** Tích hợp `AbstractAnalyzer` đa luồng vào `AutoAnalysisManager`, mở rộng sang `computed goto` dưới `-fPIC` và phân tích liên thủ tục sẽ tiếp tục tăng độ phủ tự động; được ghi nhận là hướng phát triển ở Chương 6.
 
 ## Important files / evidence / entry points
 

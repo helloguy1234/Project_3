@@ -1,6 +1,6 @@
 # Context — project/
 
-Last updated: 2026-12-01
+Last updated: 2026-12-09
 Parent context: [../../CONTEXT.md](../../CONTEXT.md)
 
 ## Scope responsibility
@@ -51,9 +51,9 @@ API chính là `evaluate(graph, k=8, budget=200, max_depth=100, memory=None, ali
 
 ## Active work
 
-- Task ID: T-20261128-01
-- Status: IN_PROGRESS
-- Authoritative task context: [../../TASK.md](../../TASK.md) (**M2–M4 hoàn tất** `T01`..`T09` & Spec `#1` đóng; chuyển sang **M5** đồng bộ luận văn)
+- Task ID: none
+- Status: none
+- Authoritative task context: none
 
 ## Child scopes
 

@@ -1,6 +1,6 @@
 # Context — benchmark/
 
-Last updated: 2026-12-01
+Last updated: 2026-12-09
 Parent context: [../../CONTEXT.md](../../CONTEXT.md)
 
 ## Scope responsibility
@@ -80,9 +80,9 @@ CLI / Streamlit / matrix / compatibility wrapper
 
 ## Active work
 
-- Task ID: T-20261128-01
-- Status: IN_PROGRESS
-- Authoritative task context: [../../TASK.md](../../TASK.md) (**M4 hoàn tất**; đã xuất báo cáo bóc tách 2 tầng `full-v1` sang `research/evidence/evaluations/direction-a-ablation-full-v1/`)
+- Task ID: none
+- Status: none
+- Authoritative task context: none
 
 ## Child scopes
 

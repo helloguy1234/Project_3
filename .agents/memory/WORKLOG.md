@@ -1348,3 +1348,31 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 Thực hiện cột mốc **M5**: cập nhật luận văn `research/reports/DoAn_Report/` (Chương 3, 4, 5, 6) và `research/evidence/evaluations/BANG_DIEM_*` theo kiến trúc Hướng A cùng kết quả bóc tách 2 tầng `full-v1`, sau đó biên dịch lại `DoAn.pdf`.
+
+## 2026-12-09 — T-20261128-01 — Hoàn tất cột mốc M5: Đồng bộ luận văn DoAn_Report/, chuẩn hóa thuật ngữ học thuật & đóng Task
+
+Status at end: DONE (hoàn tất toàn bộ 5/5 cột mốc M1–M5 và 9/9 ticket Spec `#1`)
+Task context: [TASK.md](TASK.md)
+
+### What was done
+
+- **Trích xuất đồ thị AST codebase (`/graphify`):** Chạy trích xuất AST thuần trên `56` tệp nguồn (`project/src/` và `benchmark/corpus_survey/` -> `935` nút, `2,759` cạnh, `27` cộng đồng) để khóa chính xác tên lớp/hàm thực tế (`HighPcodeGraphBuilder`, `RawPcodeGraphBuilder`, `FiniteSetEvaluator`, `DualStakingIndex`, `CallStakeScanner`, `PabFoldScanner`, `LocalGuardDetector`, `JumpTableAuditor`, `RodataMemory`, `TablePointerExtractor.TablePointerInfo.pabBase`).
+- **Quy chuẩn thuật ngữ học thuật dài hạn ([docs/GLOSSARY.md](../../docs/GLOSSARY.md)):** Bổ sung mục `## Quy chuẩn chuyển đổi sang văn phong học thuật tiếng Việt (Luận văn & Slide bảo vệ)` với 22 quy tắc (`R01`–`R22`): loại bỏ mã quản lý nội bộ (`full-v1`, `v2`, `DE-*`, `Hướng A`, `M4`) khỏi văn bản nộp hội đồng, giữ nguyên tiếng Anh cho `framework`, `micro-operations`, `overhead`, `ground truth`, `wrapper`, tách biệt tầng khái niệm và tầng mã nguồn (`R17`), bỏ tiêu đề ghép `"A và B"` (`R18`) và câu meta kiểu AI (`R19`).
+- **Đồng bộ luận văn `research/reports/DoAn_Report/` qua 2 đợt (Lớp 1 → Lớp 2 theo giọng văn tác giả với `viet-nhu-nguoi` → Quét & sửa đồng loạt `R01`–`R22` + `E01`–`E20`):**
+  - `DoAn.tex` & `Danh_sach_tai_lieu_tham_khao.bib`: cập nhật `\TITLE` (*"Khảo sát và cải thiện phục hồi đích nhảy gián tiếp nội hàm trên RISC-V trong Ghidra bằng mô hình phân tích kết hợp khối và tập giá trị hữu hạn"*), nạp `tikz`, cấu hình `algorithm2e[boxed,vlined,linesnumbered]`, xóa trích dẫn tự-trích nội bộ `internal_verification_2026`.
+  - `0_3_Tom_tat_noi_dung.tex` & `0_4_Tom_tat_noi_dung_English.tex`: đồng bộ tóm tắt Việt/Anh tự khép kín theo kết quả 324 ELF & bóc tách 2 tầng (`160/204 = 78,43%`, `96,83%`, `0` cạnh sai xuyên biên hàm, `0/294`), qua rà soát `/tech-writing-proofread`.
+  - `1_Gioi_thieu.tex` & `2_Khao_sat.tex`: đồng bộ nhẹ phạm vi, sửa lỗi liệt kê và chuẩn hóa thuật ngữ theo `R01`–`R22`.
+  - `3_Cong_nghe.tex`: bổ sung giải nghĩa SSA (3.6.1), bảng ma trận 8 trường hợp (`tab:eight_case_matrix`), chuẩn hóa Bảng 3.3 (`tab:domain_comparison`), vẽ lại sơ đồ TikZ `3.8.1` (`fig:hybrid_v2_arch`) hoàn toàn theo tầng khái niệm, đóng khung 2 khối mã giả (`alg:hybrid_3stage`, `alg:boundary_oracle`), tách dòng mục `3.7.4` và đổi tiêu đề `3.4.3`/`3.7`/`3.8.3`.
+  - `4_Ket_qua_thuc_nghiem.tex`, `5_Giai_phap_dong_gop.tex`, `6_Ket_luan.tex`: viết lại văn xuôi theo vai trò/cơ chế + bổ sung **Bảng ánh xạ kiến trúc – mã nguồn** (`tab:arch_code_mapping`); nén 12 ca kiểm thử có kiểm soát thành bảng tóm tắt + tiểu mục `T3_nested`; bổ sung phần khảo sát `324` ELF, thực nghiệm bóc tách 2 tầng + kiểm toán DWARF (`--audit-clean-tables` `24/2,315`), tiểu mục phân tích `44` ca tồn dư & ranh giới `computed goto` `-fPIC`, cập nhật đóng góp/kết luận và chuyển khảo sát thực tế sang đã hoàn thành.
+- **Bảng điểm lịch sử nội bộ:** Gắn banner trạng thái lịch sử ở đầu `BANG_DIEM_CO_SO_GHIDRA_BASELINE.md` và `BANG_DIEM_PROTOTYPE_PYTHON.md`, giữ nguyên toàn bộ số liệu 12 ca cũ.
+
+### Validation
+
+- Quét tự động toàn bộ `DoAn.tex` + `Chuong/*.tex`: `0` `\lophaibox`, `0` mã nội bộ (`full-v1`, `v2`, `DE-*`, `Hướng A`, `M4`, `internal_verification_2026`, link `.md`), `0` cụm dịch cứng bị cấm.
+- `Set-Location d:\BT\Project_3\research\reports\DoAn_Report; latexmk -pdf -interaction=nonstopmode DoAn.tex`: Exit Code `0`, xuất trực tiếp `DoAn.pdf` (**108 trang**, `667,245` bytes), `0` lỗi LaTeX, `0` tham chiếu/nhãn thiếu hoặc trùng, `0` `Overfull \hbox` (>15pt) trên sơ đồ TikZ, Bảng 3.3, mã giả và các bảng mới.
+- `python scripts/check_research_layout.py`: `OK`.
+- `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py`: `OK`.
+
+### Exact next step
+
+`T-20261128-01` đã hoàn tất (`DONE`). Chuẩn bị commit gọn các thay đổi M5, điền thông tin bìa trước ngày nộp và (nếu cần) tạo task mới cho slide/kịch bản bảo vệ.
