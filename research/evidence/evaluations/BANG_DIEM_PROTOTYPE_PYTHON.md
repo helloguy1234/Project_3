@@ -1,5 +1,13 @@
 # Báo cáo Thực nghiệm: Bảng điểm Đối soát Prototype Python (BPA / Block Model)
 
+> [!NOTE]
+> **Trạng thái tài liệu (Historical Micro-benchmark Snapshot — `DE-09`, `DE-10`):**
+> Bảng điểm này ghi nhận kết quả lịch sử (`2026-11-08`, giai đoạn 3B) của prototype Python ban đầu trên **12 ca vi kiểm chuẩn có kiểm soát** (đóng vai trò *counter-example witnesses*, chưa phản ánh kiến trúc **Hybrid 3-Stage Evaluator v2** và kết quả trên corpus thật).
+> Số liệu thực nghiệm đầy đủ trên mã C biên dịch thực tế (`324` ELF, `9,896` site corpus, `204` ca Lớp `0+1` non-clean, và kết quả bóc tách 2 tầng Hướng A `160/204 = 78.43%`, `0` DWARF cross-function false edges) được lưu tại:
+> - [SURVEY_REPORT.md](corpus-survey/full-v1/SURVEY_REPORT.md)
+> - [ABLATION_REPORT.md](direction-a-ablation-full-v1/ABLATION_REPORT.md)
+> - [ablation_summary.json](direction-a-ablation-full-v1/ablation_summary.json)
+
 **Ngày ghi nhận:** 08-11-2026  
 **Mã giai đoạn:** Giai đoạn 3B (`T-20261024-01`)  
 **Môi trường thử nghiệm:** Python 3.14.3, Ghidra 12.1.4 PUBLIC, Windows x86_64.  

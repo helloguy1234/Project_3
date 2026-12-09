@@ -1,5 +1,13 @@
 # Báo cáo Thực nghiệm: Bảng điểm Đối soát Cơ sở (Ghidra 12.1.4 Baseline Scorecard)
 
+> [!NOTE]
+> **Trạng thái tài liệu (Historical Micro-benchmark Snapshot — `DE-10`):**
+> Bảng điểm này ghi nhận kết quả lịch sử (`2026-11-08`) của **Ghidra 12.1.4 Baseline** trên **12 ca vi kiểm chuẩn có kiểm soát** (đóng vai trò *counter-example witnesses* chứng minh khoảng trống của `JumpBasic2` / `CircleRange`, không dùng để suy diễn tần suất thực tế).
+> Số liệu thực nghiệm quy mô lớn trên mã C biên dịch thực tế (`324` ELF, `9,896` site corpus, `204` ca Lớp `0+1` non-clean, và kết quả bóc tách 2 tầng Hướng A `160/204 = 78.43%`, `0` DWARF cross-function false edges) được lưu tại:
+> - [SURVEY_REPORT.md](corpus-survey/full-v1/SURVEY_REPORT.md)
+> - [ABLATION_REPORT.md](direction-a-ablation-full-v1/ABLATION_REPORT.md)
+> - [ablation_summary.json](direction-a-ablation-full-v1/ablation_summary.json)
+
 **Ngày ghi nhận:** 08-11-2026  
 **Môi trường thử nghiệm:** Ghidra 12.1.4 PUBLIC, Java 21 LTS, Windows x86_64, Processor `RISCV:LE:32:default`, Compiler Spec `gcc`.  
 **Script trích xuất:** `benchmark/ghidra_scripts/DumpRecovery.java`  

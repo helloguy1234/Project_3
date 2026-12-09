@@ -21,7 +21,9 @@
 \usepackage{chngcntr} % Dùng để thiết lập lại cách đánh số caption,..
 \usepackage{pdflscape} % Đưa các bảng có kích thước đặt theo chiều ngang giấy
 \usepackage{afterpage}
-\usepackage[ruled,vlined]{algorithm2e}  % Hỗ trợ viết các giải thuật
+\usepackage[boxed,vlined,linesnumbered]{algorithm2e}  % Hỗ trợ viết các giải thuật
+\SetAlgoSkip{medskip}
+\SetAlFnt{\small}
 \usepackage{capt-of} % Cho phép sử dụng caption lớn đối với landscape page
 \usepackage{multirow} % Merge cells
 \usepackage{fancyhdr} % Cho phép tùy biến header và footer
@@ -62,6 +64,9 @@
 
 \input{lstlisting} % Phần này cho phép chèn code và formatting code như C, C++, Python
 
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+
 \input{Tu_viet_tat}
 
 % ===================================================
@@ -75,7 +80,7 @@
 
 \setlength{\headheight}{18pt}
 
-\def \TITLE{Khảo sát và cải thiện phục hồi đích nhảy gián tiếp cục bộ trên RISC-V bằng phân tích tập giá trị hữu hạn}
+\def \TITLE{Khảo sát và cải thiện phục hồi đích nhảy gián tiếp nội hàm trên RISC-V trong Ghidra bằng mô hình phân tích kết hợp khối và tập giá trị hữu hạn}
 \def \AUTHOR{NGUYỄN VĂN A}
 
 % ===================================================
