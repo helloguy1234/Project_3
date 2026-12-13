@@ -21,7 +21,7 @@ python .agents/skills/project-context-analysis/scripts/check_context_md.py
 
 Quá trình đóng gói sinh tệp `project/dist/*.zip` gồm `lib/*.jar` (23 lớp biên dịch từ `project/src/main/java/riscv/recovery/`) và `ghidra_scripts/RV32IBPARecoveryPlugin.java` (0 tệp `.py`).
 
-## 2. Sơ đồ kiến trúc hai chiều
+## 2. Kiến trúc hai chiều
 
 ### Góc nhìn kiến trúc phân tầng
 
@@ -29,7 +29,7 @@ Trục dọc tách tầng lõi `domain/` khỏi tầng kết nối `adapter/` th
 
 ```mermaid
 flowchart TD
-    Entry["Bộ điều phối 5 lượt trong Ghidra\n(RV32IBPARecoveryPlugin.java — default package)"]
+    Entry["Bộ điều phối 5 lượt trong Ghidra\n(RV32IBPARecoveryPlugin.java, default package)"]
     AdGhidra["Bộ chuyển đổi API Ghidra\n(adapter.ghidra)"]
     AdMem["Bộ nhớ .rodata giả lập cho test\n(adapter.memory)"]
     AdIO["Bộ đọc cờ CLI & xuất JSON\n(adapter.io)"]
@@ -70,7 +70,7 @@ Tra bảng sau để định vị nhanh gói hoặc tệp cần đọc trong `pr
 |---|---|---|
 | `src/riscv_recovery/RV32IBPARecoveryPlugin.java` | Điểm vào `GhidraScript` (default package), điều phối Pass A → E, quản lý giao dịch `ProgramDB` và nội lớp `GhidraRodataMemory`. | Không chứa thuật toán suy luận tập giá trị hay quét mốc biên thuần Java. |
 | `riscv.recovery.domain.model` (7 tệp) | Các kiểu dữ liệu bất biến truyền giữa các chặng: `UnifiedGraph`, `OracleContext`, `LocalGuard`, `EvaluationResult`, `EvaluationStatus`, `RefuseException`, `JumpTableAuditResult`. | Không chứa logic quét lệnh, đọc Ghidra hay thuật toán giải. |
-| `riscv.recovery.domain.port` (1 tệp) | Giao diện cổng đọc vùng chỉ đọc `RodataMemory` (`readEntry`, `isRodataAddr`, `readWord`). | Không chứa hiện thực đọc `Program.getMemory()` hay parser ELF. |
+| `riscv.recovery.domain.port` (1 tệp) | Giao diện cổng đọc vùng chỉ đọc `RodataMemory` (`readEntry`, `isRodataAddr`, `readWord`, `empty`). | Không chứa hiện thực đọc `Program.getMemory()` hay parser ELF. |
 | `riscv.recovery.domain.pipeline.disasm` (1 tệp) | Bộ lọc tiền giải mã `RiscvInstructionFilter` chặn byte đệm `0x0000`/`0xFFFF` và mã hóa >32 bit trước khi gọi `DisassembleCommand`. | Không gọi trực tiếp Ghidra disassembly; không dựng khung hàm. |
 | `riscv.recovery.domain.pipeline.staking` (3 tệp) | Quét lệnh gọi trực tiếp (`CallStakeScanner`), gập địa chỉ `.rodata` (`PabFoldScanner`), và lập chỉ mục mốc biên kép (`DualStakingIndex`). | Không xử lý P-code fallback, không kiểm duyệt bảng nhảy và không gọi Ghidra API. |
 | `riscv.recovery.domain.pipeline.audit` (2 tệp) | Quyết định giữ bảng sạch mặc định (`JumpTableDeferral`) và kiểm duyệt đích nhảy vượt biên hàm (`JumpTableAuditor`). | Không sửa `ProgramDB`; không trực tiếp thu thập mốc biên. |
@@ -81,13 +81,15 @@ Tra bảng sau để định vị nhanh gói hoặc tệp cần đọc trong `pr
 
 ## 4. Tài liệu chuyên sâu
 
-### Chuyên đề theo mô-đun
+### Chuyên đề theo thành phần
 
-Ba tài liệu trong `docs/architecture/` đi sâu vào từng cụm nghiệp vụ:
+Năm tài liệu trong `docs/architecture/` tương ứng với từng nhóm thành phần trong mã nguồn:
 
-1. [Điều phối phân tích trên P-code](architecture/workflow-and-pcode.md): Pass A → E trong `RV32IBPARecoveryPlugin.java`, cơ chế chuyển dự phòng từ High P-code sang Raw P-code và chuẩn hóa thành `UnifiedGraph`.
-2. [Khoanh biên hàm bằng mốc biên kép](architecture/staking-and-audit.md): Thu thập mốc biên `.text`/`.rodata` độc lập với `func.getBody()` và cửa kiểm duyệt chặn cạnh điều khiển sai lệch xuyên biên hàm.
-3. [Bộ giải kết hợp ba chặng](architecture/three-stage-solver.md): Chiến lược tính chính xác trước rồi quét khối `.rodata`, cổng `RodataMemory`, trích xuất con trỏ bảng và quy tắc phát ngoại lệ `RefuseException`.
+1. [Bộ điều phối năm lượt](architecture/orchestrator.md): Quy trình Pass A đến Pass E trong `RV32IBPARecoveryPlugin.java`, quyết định chuyển dự phòng sang Raw P-code, `unwrapJalrLsbMask()` và ghi đè `ProgramDB`.
+2. [Bộ dựng đồ thị P-code](architecture/pcode-builders.md): Các adapter trong `adapter.ghidra` (`HighPcodeGraphBuilder`, `RawPcodeGraphBuilder`, `LocalGuardDetector`) chuẩn hóa đầu vào thành `UnifiedGraph` và `LocalGuard`.
+3. [Mốc biên kép](architecture/staking.md): Thu thập và lập chỉ mục mốc biên `.text`/`.rodata` qua `CallStakeScanner`, `PabFoldScanner`, `DualStakingIndex`, `GhidraDualStakingCollector` và `OracleContext`.
+4. [Kiểm duyệt bảng nhảy](architecture/audit.md): Sàng lọc bảng sạch với `JumpTableDeferral` và kiểm duyệt cạnh vượt biên hàm qua `JumpTableAuditor`.
+5. [Bộ giải kết hợp ba chặng](architecture/solver.md): Chiến lược tính chính xác trước rồi quét khối `.rodata` trong `FiniteSetEvaluator`, `TablePointerExtractor`, cổng `RodataMemory` và `RefuseException`.
 
 ### Tài liệu tham chiếu
 

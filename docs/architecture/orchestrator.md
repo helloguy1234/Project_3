@@ -1,12 +1,12 @@
-# Điều phối phân tích trên P-code
+# Bộ điều phối năm lượt
 
-Bộ điều phối chính nằm tại `project/src/riscv_recovery/RV32IBPARecoveryPlugin.java` (default package), còn hai bộ dựng `HighPcodeGraphBuilder` và `RawPcodeGraphBuilder` thuộc `riscv.recovery.adapter.ghidra` chuẩn hóa đầu vào về cùng kiểu `riscv.recovery.domain.model.UnifiedGraph`.
+Bộ điều phối chính nằm tại `project/src/riscv_recovery/RV32IBPARecoveryPlugin.java` (default package). Tệp này chạy ở dạng `GhidraScript` độc lập, kết nối tầng `adapter/` với chuỗi bốn bộ lọc thuần Java trong `domain/pipeline/`.
 
-## 1. Quy trình điều phối 5 lượt
+## 1. Quy trình năm lượt
 
-Kịch bản `RV32IBPARecoveryPlugin.run()` chạy ở dạng `GhidraScript` độc lập, phân tích cờ đầu vào qua `RecoveryOptions.parse(getScriptArgs())` (`riscv.recovery.adapter.io`) và kết thúc bằng xuất báo cáo qua `RecoveryReport`.
+Kịch bản `RV32IBPARecoveryPlugin.run()` đọc cờ đầu vào qua `RecoveryOptions.parse(getScriptArgs())` (`riscv.recovery.adapter.io`), điều phối năm lượt phân tích kế tiếp từ Pass A đến Pass E rồi xuất báo cáo bằng `RecoveryReport`.
 
-| Lượt | Mục tiêu kỹ thuật | Hàm / Mô-đun chính |
+| Lượt | Mục tiêu kỹ thuật | Hàm và mô-đun chính |
 |---|---|---|
 | **Pass A** | Ghi nhận tập lệnh hiện có, lọc điểm nhảy `BRANCHIND` (bỏ cặp nhảy trực tiếp `auipc` + `jalr zero` qua `isDirectAuipcJr`), dịch ngược để đánh dấu giữ nguyên các bảng sạch (`SKIPPED_BASELINE_CLEAN`). | `decompileFunctionView()`, `scopeDecompilerOutputForSite()`, `JumpTableDeferral.shouldDeferCleanSite()` |
 | **Pass B** | Quét các khoảng byte chưa định nghĩa trong phân đoạn thực thi `.text`, lọc bỏ byte đệm và mã lệnh không hợp lệ rồi gọi `DisassembleCommand` để lộ ra các điểm nhảy mồ côi (`orphan_disassembled`). | `runCompensatoryDisassembly()`, `sweepUndefinedRange()`, `RiscvInstructionFilter.isValidCandidate()` (`domain.pipeline.disasm`) |
@@ -15,24 +15,24 @@ Kịch bản `RV32IBPARecoveryPlugin.run()` chạy ở dạng `GhidraScript` đ�
 | **Pass D** | Xóa bộ đệm dịch ngược (`decomp.flushCache()`), dịch ngược lại các hàm có điểm nhảy tồn đọng. Ở `--mode=full`, mọi bảng mới sạch phải vượt qua kiểm duyệt biên hàm bằng `callFStakes`; nếu vi phạm sẽ bị bác bỏ và chuyển sang Pass E. | `JumpTableDeferral.shouldAcceptInfraCleanSite()`, `DualStakingIndex.buildCallStakedContextForSite()` |
 | **Pass E** | Giải từng điểm nhảy tồn đọng (kể cả điểm nhảy mồ côi không thuộc hàm nào trong `residualNoFuncSites`), ghi đè bảng nhảy trong giao dịch `ProgramDB`, rồi dịch ngược lần 2 để xác nhận hết cảnh báo. | `evaluateAndRecoverSite()`, `applyJumpTableOverride()`, `verifyPass2Decompile()` |
 
-> **Căn chỉnh lệnh (`requiredAlignment`):** Sau Pass A và Pass B, plugin cập nhật căn chỉnh yêu cầu qua `LocalGuardDetector.resolveInstructionAlignment(minAlignment, hasTwoByteInsn)`. Hàm trả về `2` nếu ngôn ngữ hỗ trợ hoặc có bất kỳ lệnh 2-byte RV32C nào, ngược lại trả về `4` cho RV32I thuần.
+Sau Pass A và Pass B, plugin cập nhật căn chỉnh lệnh yêu cầu (`requiredAlignment`) qua `LocalGuardDetector.resolveInstructionAlignment(minAlignment, hasTwoByteInsn)`. Hàm trả về `2` khi ngôn ngữ hỗ trợ hoặc nhị phân có lệnh 2-byte RV32C, còn RV32I thuần trả về `4`.
 
-## 2. Cơ chế chọn đồ thị P-code
+## 2. Cơ chế chuyển dự phòng
 
-Tại mỗi điểm nhảy cần giải, `evaluateAndRecoverSite()` dựng ngữ cảnh biên hàm (`OracleContext`), dò lệnh chặn cục bộ (`LocalGuardDetector.detectFromGhidra(site.instr, oracleCtx.prevFuncEntry())`), rồi quyết định dùng High P-code SSA hay chuyển dự phòng sang Raw P-code:
+Tại mỗi điểm nhảy cần giải ở Pass E, `evaluateAndRecoverSite()` dựng ngữ cảnh biên hàm (`OracleContext`), gọi `LocalGuardDetector.detectFromGhidra(site.instr, oracleCtx.prevFuncEntry())` để dò lệnh chặn cục bộ, rồi chọn dùng High P-code SSA hay chuyển dự phòng sang Raw P-code:
 
 ```mermaid
 flowchart TD
     Start["evaluateAndRecoverSite()\nNhận site, HighFunction, OracleContext, LocalGuard"]
-    HasHigh{"Có HighFunction &\nPcodeOp BRANCHIND?"}
+    HasHigh{"Có HighFunction và\nPcodeOp BRANCHIND?"}
     BuildHigh["Dựng đồ thị High P-code SSA\n(HighPcodeGraphBuilder.build)"]
     EvalHigh["Chạy bộ giải\n(FiniteSetEvaluator.evaluate)"]
     HighOk{"Trạng thái\nFINITE_UNDER_MODEL?"}
-    RetryCheck{"shouldRetryWithRawPcode(reason)\n(khác SET_LIMIT & UNSAFE_MEMORY_LOAD)?"}
+    RetryCheck{"shouldRetryWithRawPcode(reason)\n(khác SET_LIMIT và UNSAFE_MEMORY_LOAD)?"}
     BuildRaw["Cắt lát ngược Raw P-code\n(RawPcodeGraphBuilder.build)"]
     Unwrap["Gỡ mặt nạ bit thấp JALR\n(unwrapJalrLsbMask)"]
     EvalRaw["Chạy bộ giải trên đồ thị Raw\n(FiniteSetEvaluator.evaluate)"]
-    Apply["applyJumpTableOverride()\nGhi COMPUTED_JUMP & JumpTable"]
+    Apply["applyJumpTableOverride()\nGhi COMPUTED_JUMP và JumpTable"]
     Refuse["Ghi nhận REFUSED_BY_SOLVER\nhoặc NO_FUNCTION / NO_HIGH_PCODE"]
 
     Start --> HasHigh
@@ -52,17 +52,7 @@ Hàm `shouldRetryWithRawPcode()` chặn thử lại khi gặp `SET_LIMIT` hoặc
 
 Trên nhánh Raw P-code, đặc tả SLEIGH của lệnh `jalr` trong RV32I luôn chèn phép toán `INT_AND` với mặt nạ `0xFFFFFFFE` (hoặc `INT_NEGATE(1)`) để xóa bit thấp nhất của địa chỉ đích. Hàm `unwrapJalrLsbMask()` bóc lớp nút `INT_AND` gốc này trước khi đưa vào `FiniteSetEvaluator`, giúp hàm chiếu Chặng 3 nhìn thẳng vào biểu thức cộng độ lệch của bảng nhảy.
 
-## 3. Hai bộ dựng đồ thị chuẩn hóa
-
-Cả `HighPcodeGraphBuilder` và `RawPcodeGraphBuilder` đều thuộc `riscv.recovery.adapter.ghidra` và xuất ra cùng cấu trúc `UnifiedGraph` (gồm `alignment`, `root`, danh sách `UnifiedGraph.Node`, `localGuard`, `oracleContext`). Kích thước đồ thị bị chặn ở `MAX_GRAPH_NODES = 500`; nếu vượt quá sẽ gắn nút đánh dấu `TRUNCATED`.
-
-| Khía cạnh | `HighPcodeGraphBuilder` | `RawPcodeGraphBuilder` |
-|---|---|---|
-| **Đầu vào** | `Varnode` gốc từ `highOp.getInput(0)` (hoặc giao diện thuần Java `SsaVarnode` cho unit test). | Lệnh máy `Instruction` chứa `BRANCHIND` (hoặc `buildFromRaw()` thuần Java cho unit test). |
-| **Cách duyệt** | Duyệt rộng (BFS) theo chuỗi định nghĩa `vn.getDef()`, chống chu trình và khử trùng lặp DAG bằng `IdentityHashMap`. | Lùi ngược trong khối cơ bản tối đa `MAX_BLOCK_INSNS = 256` lệnh, khớp thanh ghi/biến tạm `unique`, rồi truy ngược các khối tiền nhiệm CFG (`MAX_CFG_BLOCKS_FUNC = 128` nếu có hàm, `MAX_CFG_BLOCKS_ORPHAN = 16` nếu mồ côi). |
-| **Xử lý lời gọi hàm & nhánh gộp** | Tận dụng trực tiếp nút `MULTIEQUAL` và quy tắc SSA đã có sẵn từ bộ dịch ngược Ghidra. | Xóa thanh ghi *caller-saved* qua lời gọi hàm (`isCalleeSavedName`), gấp biểu thức hằng thuần bằng `evalConstSubDag()`, và tự tổng hợp nút `MULTIEQUAL` khi nhiều đường CFG hội tụ với các hằng khác nhau. |
-
-## 4. Cập nhật kết quả vào Ghidra
+## 3. Ghi đè bảng nhảy
 
 Khi `evaluateAndRecoverSite()` nhận `FINITE_UNDER_MODEL`, `applyJumpTableOverride()` gói gọn 4 bước trong một giao dịch `ProgramDB` duy nhất:
 
@@ -75,4 +65,4 @@ Sau khi xử lý xong mọi điểm nhảy trong cùng một hàm, `verifyPass2D
 
 ---
 
-Xem tiếp: [Khoanh biên hàm bằng mốc biên kép](staking-and-audit.md) · [Quay lại Tài liệu phát triển](../README.md)
+Xem tiếp: [Bộ dựng đồ thị P-code](pcode-builders.md) · [Quay lại Tài liệu phát triển](../README.md)
