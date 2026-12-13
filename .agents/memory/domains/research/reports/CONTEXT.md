@@ -1,6 +1,6 @@
 # Context — research/reports/
 
-Last updated: 2026-12-09
+Last updated: 2026-12-13
 Parent context: [../CONTEXT.md](../CONTEXT.md)
 
 ## Scope responsibility
@@ -16,8 +16,8 @@ Sở hữu hai project LaTeX của đề tài: `DoAn_Report/` (luận văn chín
 ## Current durable state
 
 - `template/` là bản sao lưu giữ nguyên bản mẫu SOICT chuẩn.
-- Toàn bộ **6 chương** (`DoAn_Report/Chuong/1_Gioi_thieu.tex` .. `DoAn_Report/Chuong/6_Ket_luan.tex`) và hai bản tóm tắt (`0_3`, `0_4`) đã hoàn thiện và đồng bộ trọn vẹn mốc **M5 (`2026-12-09`)**: cập nhật `\TITLE` (*"...mô hình phân tích kết hợp khối và tập giá trị hữu hạn"*), bổ sung giải nghĩa SSA, bảng ma trận 8 trường hợp, sơ đồ TikZ `3.8.1` theo tầng khái niệm, 2 khối mã giả đóng khung (`algorithm2e[boxed,vlined,linesnumbered]`), Bảng ánh xạ kiến trúc – mã nguồn ở Chương 4, kết quả khảo sát 324 ELF & bóc tách 2 tầng (`160/204 = 78,43%`, `96,83%`, `0` cạnh sai xuyên biên hàm, `0/294`), phân tích 44 ca tồn dư + ranh giới `computed goto` `-fPIC`, văn xuôi Lớp 2 theo giọng tác giả (`viet-nhu-nguoi`), `/tech-writing-proofread` và tuân thủ 100% quy chuẩn thuật ngữ `R01`–`R22` tại [docs/GLOSSARY.md](../../../../../docs/GLOSSARY.md) (`0` mã nội bộ, `0` trích dẫn `internal_verification_2026`). *(Lưu ý: các trường tác giả/GVHD trên bìa `DoAn.tex`/`Bia.tex` sẽ được cập nhật chính thức trước ngày nộp bảo vệ).*
-- Build sạch bằng `biber` + `latexmk -pdf -interaction=nonstopmode DoAn.tex` thành tệp [DoAn_Report/DoAn.pdf](../../../../../research/reports/DoAn_Report/DoAn.pdf) (**108 trang**, `667,245` bytes, `0` lỗi LaTeX, `0` tham chiếu/nhãn thiếu hoặc trùng).
+- Toàn bộ **6 chương** (`DoAn_Report/Chuong/1_Gioi_thieu.tex` .. `DoAn_Report/Chuong/6_Ket_luan.tex`), hai bản tóm tắt (`0_3`, `0_4`), danh mục viết tắt (`Tu_viet_tat.tex`), bìa (`Bia.tex`/`Bia_lot.tex`, đồng bộ `\TITLE`; trường tác giả/GVHD giữ chỗ để cập nhật trước ngày nộp) và tài liệu tham khảo (`Danh_sach_tai_lieu_tham_khao.bib`, bổ sung đầy đủ `neat_sas_2026` LNCS 16977) đã vượt qua kiểm định độ rõ ràng & đồng bộ mã nguồn (`2026-12-13`, xử lý **29/29** phát hiện trong [docs/plans/2026-12-13-thesis-clarity-audit.md](../../../../../docs/plans/2026-12-13-thesis-clarity-audit.md)): bổ sung 2 sơ đồ TikZ mới ở Chương 4 (luồng 5 lượt Pass A--E và kiến trúc Hexagonal 9 gói khớp commit `a5a9096`), cập nhật Bảng ánh xạ kiến trúc--mã nguồn 9 gói (`Table 4.2`), thêm vết thực thi C thực tế (`mongoose / rv32i_gcc_O2 @ 0x80010ca0`), sửa toàn bộ lỗi số học/IR/thuật ngữ (`T3_nested`, `T1_phi2` ProgramDB vs Decompiler, `PTRSUB`, `INDIRECT`, `alg:hybrid_3stage` 3 chặng xuôi vs 2 pha ngược, `fStakes` vs `callFStakes`, `no_graph = 4`, thống nhất dấu `.`/`,` chuẩn tiếng Việt và `R01`--`R22`).
+- Build sạch qua `biber` + `latexmk -pdf -interaction=nonstopmode DoAn.tex` (đã xác minh QA 2 vòng: **115 trang**, `700,241` bytes, `0` lỗi LaTeX, `0` tham chiếu/trích dẫn thiếu, `0` nhãn trùng, `0` cảnh báo `Float too large` hay `Overfull \hbox` ở hình TikZ/bảng biểu). *(Lưu ý: tệp [DoAn_Report/DoAn.pdf](../../../../../research/reports/DoAn_Report/DoAn.pdf) tại chỗ chưa ghi đè được khi đang mở bằng trình đọc PDF; chạy lại `latexmk` sau khi đóng trình đọc để cập nhật tại chỗ).*
 
 ## Architecture / important concepts
 

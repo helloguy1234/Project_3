@@ -1401,3 +1401,20 @@ Plan: [docs/plans/2026-12-13-project-package-refactor.md](../../docs/plans/2026-
 - `python -m unittest discover -s project/tests -v`: **36/36** PASS; `python -m unittest discover -s benchmark/tests -v`: **78/78** PASS.
 - `graphify update .`: **0** package-level & class-level import cycles.
 - `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py`: `0` broken links.
+
+
+## 2026-12-13 — Thẩm định độ rõ ràng & đồng bộ mã nguồn Luận văn (`DoAn_Report/`, 29/29 phát hiện)
+
+Status at end: DONE
+Plan: [docs/plans/2026-12-13-thesis-clarity-audit.md](../../docs/plans/2026-12-13-thesis-clarity-audit.md)
+
+### What was done
+
+- Hoàn thiện kiểm định độc lập toàn bộ luận văn (`DoAn_Report/`) đối chiếu trực tiếp mã nguồn Java 9 gói (`a5a9096`), `finite_set.py` và bằng chứng thực nghiệm Ghidra 12.1.4; xử lý trọn vẹn **29/29** phát hiện (`C-01`–`C-10`, `M-01`–`M-10`, `m-01`–`m-09`) qua 2 vòng QA:
+  - **Sửa lỗi kỹ thuật & đối chiếu mã nguồn (`C-01`–`C-10`):** sửa lỗi cộng hex `+ 4` nhân đôi trên `T3_nested`, tách cột ProgramDB (`24/26 = 92,3%`) vs Decompiler (`5/26 = 19,2%`, `T1_phi2` giáng cấp `CALLIND`) đồng bộ giữa Bảng 2.3/4.3/6.1, sửa điều kiện lọc `jalr` (`hasRawBranchInd && !isDirectAuipcJr`), sửa `PTRSUB` (`a + b`), sửa giải thích `INDIRECT` (SSA side-effect/aliasing), bổ sung `INT_EQUAL`/`INT_NOTEQUAL` và xóa `UNSUPPORTED_SUBPIECE` khỏi bộ giải 3 chặng, tách 3 chặng dữ liệu xuôi vs 2 pha thực thi ngược (`CanActivateFallback(G)`) tại `alg:hybrid_3stage`, đồng bộ 5 lượt Pass A--E (đưa `--audit-clean-tables` về sau Pass C) & Bảng 4.2 theo 9 gói Hexagonal `a5a9096`, phân biệt `fStakes` ($\mathcal{F}$) vs `callFStakes` ($\mathcal{F}_{\text{call}}$) và `t == next` (`SKIP`), chuẩn hóa miền `E_int` / `CircleRange` có bước nhảy / độ phức tạp Chương 3, sửa nhãn `no_graph = 4` thành `SKIPPED_BASELINE_CLEAN`.
+  - **Bổ sung trực quan & đồng nhất trình bày (`M-01`–`M-10`, `m-01`–`m-09`):** thêm 2 sơ đồ TikZ mới ở Chương 4 (`fig:pipeline_5pass`, `fig:hexagonal_arch`), thêm vết thực thi C thực tế (`mongoose / rv32i_gcc_O2 @ 0x80010ca0`), đồng bộ `\TITLE` trên `Bia.tex`/`Bia_lot.tex` (giữ nguyên giữ chỗ sinh viên/GVHD), bổ sung 20 từ viết tắt vào `Tu_viet_tat.tex`, hoàn thiện `neat_sas_2026` (LNCS 16977, DOI `10.1007/978-3-032-40374-2_20`), thống nhất chuẩn số tiếng Việt `.`/`,` (giữ `,`/`.` trong Abstract tiếng Anh) và tuân thủ 100% `R01`–`R22`.
+
+### Validation
+
+- Biên dịch sạch `biber` + `latexmk -pdf -interaction=nonstopmode DoAn.tex` (2 vòng QA + kiểm tra ảnh PNG render): **115 trang**, `700,241` bytes, `0` lỗi LaTeX, `0` tham chiếu/trích dẫn thiếu, `0` nhãn trùng, `0` `Float too large`, `0` `Overfull \hbox` trên TikZ và bảng biểu. *(Lưu ý: `DoAn.pdf` tại chỗ chưa ghi đè do trình đọc PDF đang khóa tệp; chạy lại `latexmk` sau khi đóng trình đọc để cập nhật tại chỗ.)*
+- `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py`: `0` broken links.
