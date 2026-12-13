@@ -1,8 +1,8 @@
-# Tài liệu phát triển & Bản đồ kiến trúc (`docs/`)
+# Tài liệu phát triển
 
-Cổng định tuyến dành cho lập trình viên biên dịch, kiểm thử và bảo trì mã nguồn trong `project/`. Phần triển khai Java tách bạch hai trục kiến trúc: **Hexagonal Architecture (Ports & Adapters)** ở trục dọc và **chuỗi 4 bộ lọc có điều phối (Orchestrated Pipes-and-Filters)** ở trục ngang.
+Hướng dẫn biên dịch, kiểm thử và tra cứu cấu trúc mã nguồn trong `project/`. Phần triển khai Java tổ chức theo hai trục: phân tầng Hexagonal (Ports & Adapters) ở trục dọc và chuỗi 4 bộ lọc có điều phối (Orchestrated Pipes-and-Filters) ở trục ngang.
 
-## 1. Developer Quickstart
+## 1. Biên dịch nhanh
 
 Yêu cầu **JDK 21+** (tương thích Ghidra 12.1.4), **Python 3.11+**, và thư mục cài đặt Ghidra tại `.local/tools/ghidra_12.1.4_PUBLIC` (hoặc đặt biến môi trường `GHIDRA_INSTALL_DIR`).
 
@@ -19,13 +19,13 @@ python -m unittest discover -s project/tests -v
 python .agents/skills/project-context-analysis/scripts/check_context_md.py
 ```
 
-Kết quả đóng gói tạo ra tệp `project/dist/*.zip` chứa `lib/*.jar` (23 lớp biên dịch từ `project/src/main/java/riscv/recovery/`) và `ghidra_scripts/RV32IBPARecoveryPlugin.java` (0 tệp `.py`).
+Quá trình đóng gói sinh tệp `project/dist/*.zip` gồm `lib/*.jar` (23 lớp biên dịch từ `project/src/main/java/riscv/recovery/`) và `ghidra_scripts/RV32IBPARecoveryPlugin.java` (0 tệp `.py`).
 
 ## 2. Sơ đồ kiến trúc hai chiều
 
-### Trục dọc: Phân tầng Hexagonal (`domain/` tách biệt tuyệt đối khỏi `adapter/`)
+### Góc nhìn kiến trúc phân tầng
 
-Bất biến phụ thuộc bắt buộc: toàn bộ gói `riscv.recovery.domain.*` có **0 dòng `import ghidra.*`** và **0 dòng `import riscv.recovery.adapter.*`**, đảm bảo mọi thuật toán lõi đều chạy và kiểm thử đơn vị được bằng Java thuần không cần khởi động Ghidra.
+Trục dọc tách tầng lõi `domain/` khỏi tầng kết nối `adapter/` theo mô hình Hexagonal. Toàn bộ gói `riscv.recovery.domain.*` có **0 dòng `import ghidra.*`** và **0 dòng `import riscv.recovery.adapter.*`**, nên mọi thuật toán lõi đều chạy và kiểm thử đơn vị được bằng Java thuần mà không cần khởi động Ghidra.
 
 ```mermaid
 flowchart TD
@@ -48,7 +48,9 @@ flowchart TD
     Pipeline --> Model
 ```
 
-### Trục ngang: Chuỗi 4 bộ lọc dưới sự điều phối 5 lượt (Pass A → E)
+### Luồng xử lý theo bộ lọc
+
+Trục ngang tổ chức lõi phân tích thành 4 bộ lọc kế tiếp, chạy dưới sự điều phối 5 lượt (Pass A → E) của `RV32IBPARecoveryPlugin.java`.
 
 ```mermaid
 flowchart LR
@@ -60,9 +62,9 @@ flowchart LR
     F1 --> F2 --> F3 --> F4
 ```
 
-## 3. Bảng định tuyến nhanh theo gói mã nguồn
+## 3. Cấu trúc gói mã nguồn
 
-Tra bảng này để loại trừ ngay các mô-đun không liên quan và đi thẳng tới đúng gói/tệp cần đọc:
+Tra bảng sau để định vị nhanh gói hoặc tệp cần đọc trong `project/src/`:
 
 | Gói / Tệp (`project/src/...`) | Vai trò & phạm vi xử lý | Không nằm ở đây (loại trừ nhanh) |
 |---|---|---|
@@ -77,21 +79,23 @@ Tra bảng này để loại trừ ngay các mô-đun không liên quan và đi 
 | `riscv.recovery.adapter.memory` (1 tệp) | Bộ nhớ `.rodata` trong RAM (`InMemoryRodata`) phục vụ kiểm thử đơn vị và phân tích tệp ELF32 không cần Ghidra. | Không dùng khi chạy thực trong Ghidra (`GhidraRodataMemory` đảm nhiệm). |
 | `riscv.recovery.adapter.io` (2 tệp) | Phân tích cờ dòng lệnh (`RecoveryOptions`) và tuần tự hóa báo cáo JSON không phụ thuộc thư viện ngoài (`RecoveryReport`). | Không chứa logic phân tích nhị phân. |
 
-## 4. Tài liệu chuyên đề kiến trúc & quyết định thiết kế
+## 4. Tài liệu chuyên sâu
 
-### Ba chuyên đề theo cụm nghiệp vụ (`docs/architecture/`)
+### Chuyên đề theo mô-đun
 
-1. [Luồng điều phối 5 lượt & chuyển đổi đồ thị P-code](architecture/workflow-and-pcode.md) — Pass A → E trong `RV32IBPARecoveryPlugin.java`, cơ chế chuyển dự phòng từ High P-code sang Raw P-code và chuẩn hóa thành `UnifiedGraph`.
-2. [Cơ chế mốc biên kép & kiểm duyệt bảng nhảy](architecture/staking-and-audit.md) — Cách thu thập mốc biên `.text`/`.rodata` độc lập với `func.getBody()` và cửa kiểm duyệt chặn cạnh điều khiển sai lệch xuyên biên hàm.
-3. [Bộ giải kết hợp ba chặng & cơ chế từ chối an toàn](architecture/three-stage-solver.md) — Chiến lược tính chính xác trước rồi quét khối `.rodata`, cổng `RodataMemory`, trích xuất con trỏ bảng và quy tắc phát ngoại lệ `RefuseException`.
+Ba tài liệu trong `docs/architecture/` đi sâu vào từng cụm nghiệp vụ:
 
-### Từ điển thuật ngữ & Quyết định kiến trúc (ADR)
+1. [Điều phối phân tích trên P-code](architecture/workflow-and-pcode.md): Pass A → E trong `RV32IBPARecoveryPlugin.java`, cơ chế chuyển dự phòng từ High P-code sang Raw P-code và chuẩn hóa thành `UnifiedGraph`.
+2. [Khoanh biên hàm bằng mốc biên kép](architecture/staking-and-audit.md): Thu thập mốc biên `.text`/`.rodata` độc lập với `func.getBody()` và cửa kiểm duyệt chặn cạnh điều khiển sai lệch xuyên biên hàm.
+3. [Bộ giải kết hợp ba chặng](architecture/three-stage-solver.md): Chiến lược tính chính xác trước rồi quét khối `.rodata`, cổng `RodataMemory`, trích xuất con trỏ bảng và quy tắc phát ngoại lệ `RefuseException`.
 
-- [Từ điển thuật ngữ (GLOSSARY.md)](GLOSSARY.md) — Chuẩn hóa tên khái niệm giữa mã nguồn và báo cáo học thuật.
+### Tài liệu tham chiếu
+
+- [Từ điển thuật ngữ (GLOSSARY.md)](GLOSSARY.md): Chuẩn hóa tên khái niệm giữa mã nguồn và báo cáo học thuật.
 - [ADR 0001: Khóa phạm vi vào bảng nhảy tĩnh trong `.rodata`](architecture-decisions/0001-scope-class-0-1-jump-tables.md)
 - [ADR 0002: Chiến lược Exact-First Block-Fallback và hàm chiếu một biến](architecture-decisions/0002-exact-first-rodata-block-fallback.md)
 - [ADR 0003: Khoanh biên bằng mốc biên kép và định vị Java Extension](architecture-decisions/0003-dual-staking-and-table-boundary-oracle.md)
 
 ---
 
-Xem thêm: [Trang chủ (README)](../README.md) · [Hướng dẫn sử dụng chi tiết](user-guide.md)
+Xem thêm: [Trang chủ](../README.md) · [Hướng dẫn sử dụng](user-guide.md)

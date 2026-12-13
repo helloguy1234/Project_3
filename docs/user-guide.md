@@ -1,10 +1,10 @@
-# Hướng dẫn sử dụng chi tiết
+# Hướng dẫn sử dụng
 
-Tài liệu này giải thích cơ chế vận hành 5 lượt trên tệp nhị phân RV32I/RV32C, cách cấu hình cờ dòng lệnh và cách đọc kết quả từ log hoặc báo cáo JSON của `RV32IBPARecoveryPlugin.java`.
+Plugin `RV32IBPARecoveryPlugin.java` phân tích tệp nhị phân RV32I/RV32C qua 5 lượt xử lý, nhận cấu hình từ cờ dòng lệnh và xuất kết quả ra log hoặc báo cáo JSON.
 
-## 1. Quy trình xử lý 5 lượt (Pass A → E)
+## 1. Quy trình xử lý 5 lượt
 
-Khi chạy trên một tệp ELF32 đã qua bước phân tích mặc định của Ghidra, công cụ thực thi tuần tự 5 lượt xử lý để vừa tận dụng tối đa khả năng có sẵn của Ghidra, vừa cô lập an toàn các điểm nhảy tồn đọng:
+Trên tệp ELF32 đã qua bước Auto-Analysis mặc định của Ghidra, công cụ chạy tuần tự từ Pass A đến Pass E để giữ nguyên phần Ghidra đã giải sạch và xử lý riêng các điểm nhảy tồn đọng:
 
 ```mermaid
 flowchart LR
@@ -14,20 +14,20 @@ flowchart LR
     D --> E["Pass E\nBộ giải 3 chặng &\nkiểm chứng lần 2"]
 ```
 
-- **Pass A (Ghi nhận hiện trạng mặc định):** Quét toàn bộ lệnh đã giải mã để tìm các lệnh nhảy gián tiếp (`BRANCHIND`), tự động loại bỏ cặp lệnh nhảy trực tiếp tương đối theo PC (`auipc` + `jalr zero`). Với các điểm nhảy mà Ghidra mặc định đã phục hồi bảng nhảy đầy đủ và không còn cảnh báo dịch ngược, công cụ đánh dấu giữ nguyên (`SKIPPED_BASELINE_CLEAN`) và không ghi đè.
-- **Pass B (Giải mã bù trên `.text`):** Trên tệp nhị phân đã lược bỏ ký hiệu, các khối lệnh phía sau một điểm nhảy chưa giải thường bị bỏ trống chưa giải mã. Công cụ rà các vùng byte chưa định nghĩa trong phân đoạn thực thi, lọc bỏ đệm 0 (`0x0000`) hoặc mã lệnh không hợp lệ theo căn chỉnh RV32I (4 byte) / RV32C (2 byte), rồi giải mã bù để phát hiện thêm các điểm nhảy mồ côi.
-- **Pass C (Dựng khung hàm & lập mốc biên kép):** Dò ngược từ các điểm nhảy mồ côi chưa thuộc hàm nào để ghép vào thân hàm liền kề hoặc dựng hàm mới. Sau đó, công cụ dựng chỉ mục **mốc biên kép** một lần duy nhất cho toàn chương trình: tập mốc đầu hàm trên `.text` (phân biệt giữa tập hợp ranh giới suy luận và tập mốc chứng minh trực tiếp từ lệnh gọi `JAL`/`C.JAL`/`AUIPC+JALR`) và tập mốc dữ liệu trên `.rodata`.
-- **Pass D (Dịch ngược lại & kiểm duyệt biên hàm):** Xóa bộ đệm dịch ngược và để Ghidra mặc định chạy lại trên các hàm vừa được bổ sung hạ tầng.
-  - Ở chế độ `--mode=infra-only`, công cụ dừng tại đây và ghi nhận các điểm nhảy còn tồn đọng.
-  - Ở chế độ `--mode=full`, mọi bảng nhảy mới do Ghidra dựng ra sau Pass B/C đều phải đi qua cửa kiểm duyệt ranh giới hàm dựa trên tập mốc gọi trực tiếp. Nếu bảng nhảy có đích lọt ra ngoài biên hàm hiện tại (cạnh điều khiển sai lệch xuyên biên hàm), kết quả đó bị bác bỏ và chuyển sang Pass E.
-- **Pass E (Bộ giải kết hợp ba chặng & kiểm chứng lần 2):** Chạy trên các điểm nhảy còn tồn đọng (kể cả điểm nhảy mồ côi chưa có khung hàm):
-  1. Ưu tiên trích xuất đồ thị luồng dữ liệu bậc cao (**High P-code SSA**). Nếu không dựng được hoặc gặp nút bị cắt cụt/chưa hỗ trợ (trừ hai lỗi dừng cứng là `SET_LIMIT` và `UNSAFE_MEMORY_LOAD`), công cụ tự động thử lại bằng đồ thị **Raw P-code**.
-  2. Chạy đánh giá tập hữu hạn chính xác trước; khi nhánh chỉ số gặp biến động nhưng gốc con trỏ nằm chắc chắn trong `.rodata`, chuyển sang quét bảng có kiểm soát biên bằng bộ dò biên ba tầng (lệnh chặn cục bộ `bltu`/`bgeu`, mốc `.rodata`, và ranh giới hàm trên `.text`).
-  3. Khi thu hồi thành công, công cụ giải mã các nhánh đích mới lộ ra, ghi tham chiếu `COMPUTED_JUMP`, ghi đè bảng nhảy, sửa lại thân hàm, rồi dịch ngược lại lần 2 để xác nhận cảnh báo đã biến mất.
+- **Pass A:** Quét toàn bộ lệnh đã giải mã để tìm lệnh nhảy gián tiếp (`BRANCHIND`), loại bỏ cặp lệnh nhảy trực tiếp tương đối theo PC (`auipc` + `jalr zero`). Với điểm nhảy mà Ghidra mặc định đã phục hồi bảng nhảy đầy đủ và hết cảnh báo dịch ngược, công cụ đánh dấu giữ nguyên (`SKIPPED_BASELINE_CLEAN`) và không ghi đè.
+- **Pass B:** Giải mã bù trên `.text`. Trên tệp nhị phân đã lược bỏ ký hiệu, các khối lệnh phía sau một điểm nhảy chưa giải thường bị bỏ trống. Công cụ rà các vùng byte chưa định nghĩa trong phân đoạn thực thi, lọc bỏ byte đệm (`0x0000`) hoặc mã lệnh không hợp lệ theo căn chỉnh RV32I (4 byte) / RV32C (2 byte), rồi giải mã bù để lộ ra thêm các điểm nhảy mồ côi.
+- **Pass C:** Dựng khung hàm và lập mốc biên kép. Công cụ dò ngược từ điểm nhảy mồ côi chưa thuộc hàm nào để ghép vào thân hàm liền kề hoặc dựng hàm mới, rồi dựng chỉ mục **mốc biên kép** một lần duy nhất cho toàn chương trình: tập mốc đầu hàm trên `.text` (tách riêng ranh giới suy luận với tập mốc chứng minh trực tiếp từ lệnh gọi `JAL`/`C.JAL`/`AUIPC+JALR`) và tập mốc dữ liệu trên `.rodata`.
+- **Pass D:** Dịch ngược lại và kiểm duyệt biên hàm. Công cụ xóa bộ đệm dịch ngược để Ghidra mặc định chạy lại trên các hàm vừa được bổ sung hạ tầng.
+  - Ở `--mode=infra-only`, công cụ dừng tại đây và ghi nhận các điểm nhảy còn tồn đọng.
+  - Ở `--mode=full`, mọi bảng nhảy mới do Ghidra dựng sau Pass B/C đều phải qua cửa kiểm duyệt ranh giới hàm dựa trên tập mốc gọi trực tiếp. Nếu bảng nhảy có đích lọt ra ngoài biên hàm hiện tại (cạnh điều khiển sai lệch xuyên biên hàm), kết quả đó bị bác bỏ và chuyển sang Pass E.
+- **Pass E:** Chạy bộ giải kết hợp ba chặng và kiểm chứng lần 2 trên các điểm nhảy còn tồn đọng, kể cả điểm nhảy mồ côi chưa có khung hàm:
+  1. Ưu tiên trích xuất đồ thị luồng dữ liệu bậc cao (**High P-code SSA**). Nếu không dựng được hoặc gặp nút bị cắt cụt hay phép toán chưa hỗ trợ (trừ hai lỗi dừng cứng là `SET_LIMIT` và `UNSAFE_MEMORY_LOAD`), công cụ tự động thử lại bằng đồ thị **Raw P-code**.
+  2. Chạy đánh giá tập hữu hạn chính xác trước. Khi nhánh chỉ số gặp biến động nhưng gốc con trỏ nằm chắc chắn trong `.rodata`, bộ giải chuyển sang quét bảng có kiểm soát biên bằng bộ dò biên ba tầng (lệnh chặn cục bộ `bltu`/`bgeu`, mốc `.rodata`, và ranh giới hàm trên `.text`).
+  3. Khi thu hồi thành công, công cụ giải mã các nhánh đích mới lộ ra, ghi tham chiếu `COMPUTED_JUMP`, ghi đè bảng nhảy, sửa lại thân hàm, rồi dịch ngược lần 2 để xác nhận cảnh báo đã biến mất.
 
-## 2. Cấu hình cờ dòng lệnh
+## 2. Cờ dòng lệnh
 
-Truyền tham số ngay sau tên kịch bản trong `analyzeHeadless -postScript RV32IBPARecoveryPlugin.java ...`. Mọi tham số có giá trị đều dùng cú pháp `key=value`:
+Truyền tham số ngay sau tên kịch bản trong `analyzeHeadless -postScript RV32IBPARecoveryPlugin.java ...`. Mọi tham số có giá trị dùng cú pháp `key=value`:
 
 | Cờ dòng lệnh | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -36,9 +36,11 @@ Truyền tham số ngay sau tên kịch bản trong `analyzeHeadless -postScript
 | `--audit-clean-tables` | Tắt | Bật lượt kiểm duyệt **chỉ đọc** trên các bảng nhảy mà Ghidra mặc định đã đánh dấu sạch ở Pass A, báo cáo các cạnh có dấu hiệu vượt biên hàm mà không chỉnh sửa chương trình. |
 | `--json-out=<path>` | Không xuất | Ghi báo cáo định lượng dạng JSON (tự động tạo thư mục cha nếu chưa tồn tại). |
 
-## 3. Hành động theo từng điểm nhảy và mã từ chối an toàn
+## 3. Trạng thái xử lý từng điểm nhảy
 
-### Trạng thái hành động (`action`) trong báo cáo
+### Các trạng thái hành động
+
+Mỗi điểm nhảy trong báo cáo mang một giá trị `action` cho biết kết quả xử lý cuối cùng:
 
 | Giá trị `action` | Ý nghĩa |
 |---|---|
@@ -51,9 +53,9 @@ Truyền tham số ngay sau tên kịch bản trong `analyzeHeadless -postScript
 | `NO_HIGH_PCODE` | Hàm dịch ngược thất bại hoặc không thấy phép toán nhảy gián tiếp, đồng thời không dựng được đồ thị Raw P-code dự phòng. |
 | `OVERRIDE_FAILED` | Bộ giải tìm được tập đích nhưng gặp lỗi khi ghi giao dịch vào cơ sở dữ liệu Ghidra. |
 
-### Mã lý do (`reason`) khi từ chối hoặc không thể giải
+### Mã lý do từ chối
 
-Khi bộ giải từ chối an toàn (`REFUSED_BY_SOLVER`) hoặc bước điều phối chưa thể dựng đồ thị/khung hàm (`NO_HIGH_PCODE`, `NO_FUNCTION`, `INFRA_ONLY_RESIDUAL`), trường `reason` ghi rõ ràng buộc an toàn hay điều kiện biên đã kích hoạt:
+Khi bộ giải từ chối an toàn (`REFUSED_BY_SOLVER`) hoặc bước điều phối chưa dựng được đồ thị hay khung hàm (`NO_HIGH_PCODE`, `NO_FUNCTION`, `INFRA_ONLY_RESIDUAL`), trường `reason` ghi rõ ràng buộc an toàn hoặc điều kiện biên đã kích hoạt:
 
 | Mã `reason` | Nguyên nhân & ý nghĩa |
 |---|---|
@@ -71,19 +73,21 @@ Khi bộ giải từ chối an toàn (`REFUSED_BY_SOLVER`) hoặc bước điề
 | `EMPTY_NO_REACHABILITY_PROOF` | Nút gộp nhánh rỗng hoặc không có giá trị khả đạt để chứng minh. |
 | `DECOMPILE_FAILED` / `NO_BRANCHIND_OP` / `NO_FUNCTION` | *(Cấp điều phối)* Ghidra không dịch ngược được hàm, không khớp được phép toán `BRANCHIND`, hoặc không dựng được khung hàm lẫn đồ thị Raw P-code dự phòng (gắn cùng `NO_HIGH_PCODE`, `NO_FUNCTION` hoặc `INFRA_ONLY_RESIDUAL`). |
 
-## 4. Cách đọc log và báo cáo JSON (`--json-out`)
+## 4. Đọc kết quả đầu ra
 
-### Đọc nhanh log console (`[RV32I-BPA]`)
+### Log trên terminal
 
-Các thẻ tiền tố giúp lọc nhanh kết quả chạy trên terminal:
+Mọi dòng log của plugin đều gắn tiền tố `[RV32I-BPA]` kèm thẻ phân loại để lọc nhanh:
 
-- `[SKIP]`: Bảng nhảy sạch từ Ghidra mặc định, được giữ nguyên.
+- `[SKIP]`: Bảng nhảy sạch từ Ghidra mặc định, giữ nguyên.
 - `[INFRA-CLEAN]` / `[INFRA-REJECTED]`: Điểm nhảy sạch sau Pass B/C được chấp nhận, hoặc bị bác bỏ do phát hiện cạnh vượt biên hàm và chuyển sang bộ giải.
 - `[RECOVERED]` / `[REFUSED]`: Kết quả cuối cùng của bộ giải kèm nguồn đồ thị (`high_pcode` hoặc `raw_pcode`), số nút đã duyệt và thời gian thực thi.
 - `[VERIFIED]` / `[WARNING]`: Kết quả kiểm chứng dịch ngược lần 2 sau khi ghi đè bảng nhảy.
-- `[AUDIT-WARN]`: Cảnh báo cạnh vượt biên hàm từ cờ `--audit-clean-tables`.
+- `[AUDIT-WARN]`: Cảnh báo cạnh vượt biên hàm khi bật `--audit-clean-tables`.
 
 ### Cấu trúc báo cáo JSON
+
+Khi truyền `--json-out=<path>`, plugin xuất tệp JSON theo mẫu sau:
 
 ```json
 {
@@ -118,10 +122,10 @@ Các thẻ tiền tố giúp lọc nhanh kết quả chạy trên terminal:
 }
 ```
 
-- **Nhóm bộ đếm tổng hợp (cấp gốc):** Tóm tắt số điểm nhảy sạch mặc định, số lệnh/điểm nhảy/hàm mồ côi được phục hồi ở Pass B–C, số điểm nhảy giải được ở Pass D và Pass E, cùng tổng thời gian (`total_elapsed_ms`).
+- **Bộ đếm tổng hợp (cấp gốc):** Số điểm nhảy sạch mặc định, số lệnh/điểm nhảy/hàm mồ côi phục hồi ở Pass B–C, số điểm nhảy giải được ở Pass D và Pass E, cùng tổng thời gian (`total_elapsed_ms`).
 - **Mảng `sites`:** Chi tiết từng điểm nhảy gồm nguồn phát hiện (`baseline`, `orphan_unframed`, `orphan_disassembled`), trạng thái sạch trước/sau (`ghidra_clean_before`, `ghidra_clean_after`), hành động (`action`), danh sách đích nhảy (`targets`), mã từ chối (`reason`), và nguồn đồ thị (`graph_source`).
 - **Mảng `clean_table_audits`:** Chỉ có dữ liệu khi bật `--audit-clean-tables`, ghi rõ biên hàm ước lượng (`prev_func_entry`, `next_func_entry`) và danh sách đích vi phạm (`cross_function_targets`).
 
 ---
 
-Xem thêm: [Trang chủ (README)](../README.md) · [Tài liệu phát triển & Kiến trúc](README.md)
+Xem thêm: [Trang chủ](../README.md) · [Tài liệu phát triển](README.md)
