@@ -1,6 +1,6 @@
 // RV32I Indirect Jump Target Recovery via Finite-Set Backward Value Analysis (v1)
 //@category RISCV_Recovery
-//@importpackage riscv.recovery
+//@importpackage riscv.recovery.domain.model,riscv.recovery.domain.port,riscv.recovery.domain.pipeline.disasm,riscv.recovery.domain.pipeline.staking,riscv.recovery.domain.pipeline.audit,riscv.recovery.domain.pipeline.solver,riscv.recovery.adapter.ghidra,riscv.recovery.adapter.io
 //@keybinding
 //@menupath
 //@toolbar
@@ -32,28 +32,28 @@ import ghidra.program.model.symbol.RefType;
 import ghidra.program.model.symbol.Reference;
 import ghidra.program.model.symbol.SourceType;
 import ghidra.util.exception.CancelledException;
-import riscv.recovery.DualStakingIndex;
-import riscv.recovery.EvaluationResult;
-import riscv.recovery.EvaluationStatus;
-import riscv.recovery.FiniteSetEvaluator;
-import riscv.recovery.GhidraDualStakingCollector;
-import riscv.recovery.HighPcodeGraphBuilder;
-import riscv.recovery.JumpTableAuditResult;
-import riscv.recovery.JumpTableAuditor;
-import riscv.recovery.JumpTableDeferral;
-import riscv.recovery.LocalGuard;
-import riscv.recovery.LocalGuardDetector;
-import riscv.recovery.OracleContext;
-import riscv.recovery.RawPcodeGraphBuilder;
-import riscv.recovery.RecoveryOptions;
-import riscv.recovery.RecoveryOptions.Mode;
-import riscv.recovery.RecoveryReport;
-import riscv.recovery.RecoveryReport.CleanTableAuditTelemetry;
-import riscv.recovery.RecoveryReport.SiteTelemetry;
-import riscv.recovery.RefuseException;
-import riscv.recovery.RiscvInstructionFilter;
-import riscv.recovery.RodataMemory;
-import riscv.recovery.UnifiedGraph;
+import riscv.recovery.adapter.ghidra.GhidraDualStakingCollector;
+import riscv.recovery.adapter.ghidra.HighPcodeGraphBuilder;
+import riscv.recovery.adapter.ghidra.LocalGuardDetector;
+import riscv.recovery.adapter.ghidra.RawPcodeGraphBuilder;
+import riscv.recovery.adapter.io.RecoveryOptions;
+import riscv.recovery.adapter.io.RecoveryOptions.Mode;
+import riscv.recovery.adapter.io.RecoveryReport;
+import riscv.recovery.adapter.io.RecoveryReport.CleanTableAuditTelemetry;
+import riscv.recovery.adapter.io.RecoveryReport.SiteTelemetry;
+import riscv.recovery.domain.model.EvaluationResult;
+import riscv.recovery.domain.model.EvaluationStatus;
+import riscv.recovery.domain.model.JumpTableAuditResult;
+import riscv.recovery.domain.model.LocalGuard;
+import riscv.recovery.domain.model.OracleContext;
+import riscv.recovery.domain.model.RefuseException;
+import riscv.recovery.domain.model.UnifiedGraph;
+import riscv.recovery.domain.pipeline.audit.JumpTableAuditor;
+import riscv.recovery.domain.pipeline.audit.JumpTableDeferral;
+import riscv.recovery.domain.pipeline.disasm.RiscvInstructionFilter;
+import riscv.recovery.domain.pipeline.solver.FiniteSetEvaluator;
+import riscv.recovery.domain.pipeline.staking.DualStakingIndex;
+import riscv.recovery.domain.port.RodataMemory;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -1202,7 +1202,7 @@ public class RV32IBPARecoveryPlugin extends GhidraScript {
                             : null;
                     boolean cleanAfterInfra = (view.hf != null)
                             && JumpTableDeferral.shouldAcceptInfraCleanSite(
-                                    options.mode(), jtOffsets, scopedC, infraAuditCtx);
+                                    options.mode() == Mode.FULL, jtOffsets, scopedC, infraAuditCtx);
                     if (cleanAfterInfra) {
                         sitesCleanedByInfraOnly++;
                         site.ghidraCleanAfter = true;
