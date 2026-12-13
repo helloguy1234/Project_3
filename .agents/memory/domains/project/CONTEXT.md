@@ -1,6 +1,6 @@
 # Context — project/
 
-Last updated: 2026-12-09
+Last updated: 2026-12-13
 Parent context: [../../CONTEXT.md](../../CONTEXT.md)
 
 ## Scope responsibility
@@ -20,7 +20,12 @@ Chứa phần triển khai được xem là đóng góp phần mềm của đồ
 - **Ghidra Java Extension (`src/main/java/riscv/recovery/` + `src/riscv_recovery/RV32IBPARecoveryPlugin.java`, **M3 hoàn tất** `T06`..`T08` + vá Pass-D `CallStakeScanner` ở M4, `2026-12-01`):** Tích hợp đầu cuối Hybrid 3-Stage Evaluator (v2) với ghi đè hai chiều an toàn vào `ProgramDB` (giải mã đích mới, dựng khung hàm mồ côi khi `func == null`, xóa `COMPUTED_JUMP` cũ trước khi ghi đè, `JumpTable.writeOverride`, `fixupFunctionBody`, re-decompile Pass 2 sạch cảnh báo), hỗ trợ `--mode=infra-only|full`, `--json-out` và `--audit-clean-tables`, đồng thời tại Pass D (`--mode=full`) kiểm định các bảng nhảy mới sinh sau Stage 1 bằng `JumpTableDeferral.shouldAcceptInfraCleanSite(...)` và tập cọc `CallStakeScanner` (`JAL rd!=0`, `C.JAL`, `AUIPC+JALR ra`, biên `.text`) để loại các bảng tràn xuyên hàm do `Decompiler Switch Analysis` tự tạo trên `mongoose`; đóng gói cả JAR lẫn `ghidra_scripts/RV32IBPARecoveryPlugin.java` (0 `.py` lọt vào `.zip`), pass **62/62 JUnit 5 tests** không cần Ghidra Headless và đạt **0 DWARF cross-function false edges** trên toàn bộ `324` ELF của `full-v1`.
 - Khung build Ghidra Extension (`2026-11-30`): cấu hình Gradle `8.13` chuẩn Ghidra 12.1.4 bên trong `project/` (`settings.gradle`, `build.gradle`, `extension.properties`, `Module.manifest`, `gradlew.bat`, JUnit 5) kèm `includeBuild('project')` ở gốc workspace.
 - Việc chuyển đổi từ standalone `GhidraScript` sang `AbstractAnalyzer` chạy ngầm trong `AutoAnalysisManager` được xếp vào hướng phát triển tiếp theo do bài toán đồng bộ đa luồng và khóa giao tác trên `ProgramDB` (`b6b5b25`).
-- **36/36 Python unit tests** trong `tests/test_finite_set.py` và **62/62 JUnit 5 tests** trong `src/test/java/riscv/recovery/` pass hoàn toàn không cần Ghidra hay benchmark harness.
+- **Cấu trúc gói Java Hexagonal + Pipeline (`2026-12-13`):** 23 tệp Java trong `src/main/java/riscv/recovery/` đã được tổ chức thành 9 sub-package không đổi tên lớp và không đổi hành vi runtime:
+  - Tầng lõi thuần Java (`0` `import ghidra.*`, `0` `import riscv.recovery.adapter.*`): `domain.model` (7 tệp), `domain.port` (`RodataMemory` kèm `RodataMemory.empty()`), `domain.pipeline.disasm` (`RiscvInstructionFilter`), `domain.pipeline.staking` (`CallStakeScanner`, `PabFoldScanner`, `DualStakingIndex`), `domain.pipeline.audit` (`JumpTableAuditor`, `JumpTableDeferral` với `shouldAcceptInfraCleanSite(boolean auditFunctionBounds, ...)`), `domain.pipeline.solver` (`TablePointerExtractor`, `FiniteSetEvaluator`).
+  - Tầng adapter: `adapter.ghidra` (4 tệp — duy nhất nhóm này `import ghidra.*`), `adapter.memory` (`InMemoryRodata`), `adapter.io` (`RecoveryOptions`, `RecoveryReport`).
+  - Điểm vào `src/riscv_recovery/RV32IBPARecoveryPlugin.java` giữ nguyên ở default package với `//@importpackage` liệt kê đủ 8 sub-package; 17 tệp JUnit 5 được chuyển theo sub-package tương ứng (`BuildHarnessSmokeTest.java` giữ ở root test package).
+  - Gói Ghidra Extension mới nhất: `project/dist/ghidra_12.1.4_PUBLIC_20261213_rv32i_hybrid_recovery.zip` (chứa `lib/rv32i_hybrid_recovery.jar`, `ghidra_scripts/RV32IBPARecoveryPlugin.java`, `0` tệp `.py`).
+- **36/36 Python unit tests** trong `tests/test_finite_set.py` và **62/62 JUnit 5 tests** trong `src/test/java/riscv/recovery/` pass hoàn toàn không cần Ghidra hay benchmark harness; Ghidra 12.1.4 Headless E2E smoke test trên `T3_nested.elf` phục hồi đủ `3/3` đích `{0x10060, 0x10080, 0x100a0}` tại `0x1002c`.
 
 ## Architecture / important concepts
 
@@ -42,7 +47,7 @@ API chính là `evaluate(graph, k=8, budget=200, max_depth=100, memory=None, ali
 
 ## Important files / evidence / entry points
 
-- [README.md](../../../../project/README.md)
+- [README.md](../../../../project/README.md) (stub trỏ sang [docs/README.md](../../../../docs/README.md))
 - [src/riscv_recovery/RV32IBPARecoveryPlugin.java](../../../../project/src/riscv_recovery/RV32IBPARecoveryPlugin.java)
 - [src/riscv_recovery/finite_set.py](../../../../project/src/riscv_recovery/finite_set.py)
 - [tests/test_finite_set.py](../../../../project/tests/test_finite_set.py)

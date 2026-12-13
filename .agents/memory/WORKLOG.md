@@ -1376,3 +1376,28 @@ Task context: [TASK.md](TASK.md)
 ### Exact next step
 
 `T-20261128-01` đã hoàn tất (`DONE`). Chuẩn bị commit gọn các thay đổi M5, điền thông tin bìa trước ngày nộp và (nếu cần) tạo task mới cho slide/kịch bản bảo vệ.
+
+
+## 2026-12-13 — Refactor cấu trúc package Java (`project/`) & tài liệu 2 con đường (`docs/`)
+
+Status at end: DONE
+Plan: [docs/plans/2026-12-13-project-package-refactor.md](../../docs/plans/2026-12-13-project-package-refactor.md)
+
+### What was done
+
+- **Refactor cấu trúc package Java (Giai đoạn 1–3, zero behavior change, zero class renames):**
+  - Tổ chức 23 tệp Java từ cấu trúc phẳng trong `project/src/main/java/riscv/recovery/` sang 9 sub-package theo kiến trúc Hexagonal + Pipes-and-Filters: `domain.model`, `domain.port`, `domain.pipeline.{disasm,staking,audit,solver}`, `adapter.{ghidra,memory,io}`.
+  - Khóa chặt bất biến biên `domain/`: `0` dòng `import ghidra.` và `0` dòng `import riscv.recovery.adapter.` (thêm `RodataMemory.empty()`, đổi tham số đầu `JumpTableDeferral.shouldAcceptInfraCleanSite` sang `boolean auditFunctionBounds`, mở `public` cho `PabFoldScanner.regIndex`).
+  - Giữ `project/src/riscv_recovery/RV32IBPARecoveryPlugin.java` ở default package, cập nhật `import` và chỉ thị OSGi `//@importpackage`; di chuyển 17 tệp JUnit 5 sang sub-package tương ứng (`BuildHarnessSmokeTest.java` giữ ở root test package).
+  - Đóng gói mới `project/dist/ghidra_12.1.4_PUBLIC_20261213_rv32i_hybrid_recovery.zip`.
+- **Tái cấu trúc tài liệu 2 con đường Progressive Disclosure (Giai đoạn 4):**
+  - Con đường Người dùng: rút gọn [README.md](../../README.md) (~2 phút đọc) và tạo [docs/user-guide.md](../../docs/user-guide.md) (giải thích khái niệm Pass A → E, cờ CLI, trạng thái/mã lý do và cách đọc báo cáo JSON).
+  - Con đường Developer: tạo [docs/README.md](../../docs/README.md) (Quickstart Gradle/Python, sơ đồ 2 chiều tách sạch, bảng định tuyến theo gói), 3 chuyên đề [docs/architecture/workflow-and-pcode.md](../../docs/architecture/workflow-and-pcode.md), [docs/architecture/staking-and-audit.md](../../docs/architecture/staking-and-audit.md), [docs/architecture/three-stage-solver.md](../../docs/architecture/three-stage-solver.md), và rút gọn [project/README.md](../../project/README.md) thành stub trỏ sang `../docs/README.md`.
+
+### Validation
+
+- `Set-Location project; .\gradlew.bat clean test buildExtension`: **62/62** JUnit 5 tests PASS (`BUILD SUCCESSFUL`); `.zip` có `lib/rv32i_hybrid_recovery.jar`, `ghidra_scripts/RV32IBPARecoveryPlugin.java`, `0` tệp `.py`.
+- Ghidra 12.1.4 Headless E2E smoke test trên `T3_nested.elf` với `.zip` mới: `0` `ClassNotFoundException`/OSGi error, phục hồi đủ **3/3** đích `["0x10060", "0x10080", "0x100a0"]` tại `0x1002c` (`ghidra_clean_after=true`).
+- `python -m unittest discover -s project/tests -v`: **36/36** PASS; `python -m unittest discover -s benchmark/tests -v`: **78/78** PASS.
+- `graphify update .`: **0** package-level & class-level import cycles.
+- `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py`: `0` broken links.
