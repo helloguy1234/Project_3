@@ -1,60 +1,18 @@
 %\makeglossaries
 \makenoidxglossaries
 
-% Danh mục thuật ngữ và từ viết tắt
-\newglossaryentry{cfg}{
-    type=\acronymtype,
-    name={CFG},
-    description={Đồ thị dòng điều khiển (Control Flow Graph)},
-    first={Đồ thị dòng điều khiển (Control Flow Graph -- CFG)}
-}
-\newglossaryentry{isa}{
-    type=\acronymtype,
-    name={ISA},
-    description={Kiến trúc tập lệnh (Instruction Set Architecture)},
-    first={Kiến trúc tập lệnh (Instruction Set Architecture -- ISA)}
-}
-\newglossaryentry{elf}{
-    type=\acronymtype,
-    name={ELF},
-    description={Định dạng tệp thực thi và liên kết (Executable and Linkable Format)},
-    first={Định dạng tệp thực thi và liên kết (Executable and Linkable Format -- ELF)}
-}
-\newglossaryentry{ssa}{
-    type=\acronymtype,
-    name={SSA},
-    description={Dạng gán tĩnh đơn (Static Single Assignment)},
-    first={Dạng gán tĩnh đơn (Static Single Assignment -- SSA)}
-}
-\newglossaryentry{ir}{
-    type=\acronymtype,
-    name={IR},
-    description={Biểu diễn trung gian (Intermediate Representation)},
-    first={Biểu diễn trung gian (Intermediate Representation -- IR)}
-}
-\newglossaryentry{vsa}{
-    type=\acronymtype,
-    name={VSA},
-    description={Phân tích tập giá trị (Value-Set Analysis)},
-    first={Phân tích tập giá trị (Value-Set Analysis -- VSA)}
-}
-\newglossaryentry{rv32i}{
-    type=\acronymtype,
-    name={RV32I},
-    description={Tập lệnh số nguyên 32-bit cơ bản của kiến trúc RISC-V},
-    first={Tập lệnh số nguyên 32-bit cơ bản của kiến trúc RISC-V (RV32I)}
-}
-\newglossaryentry{pcode}{
-    type=\acronymtype,
-    name={P-code},
-    description={Ngôn ngữ biểu diễn trung gian trong framework dịch ngược Ghidra},
-    first={Ngôn ngữ biểu diễn trung gian Ghidra P-code}
-}
+% Danh mục thuật ngữ và từ viết tắt (sắp xếp theo thứ tự bảng chữ cái)
 \newglossaryentry{abi}{
     type=\acronymtype,
     name={ABI},
     description={Giao diện nhị phân ứng dụng (Application Binary Interface)},
     first={Giao diện nhị phân ứng dụng (Application Binary Interface -- ABI)}
+}
+\newglossaryentry{api}{
+    type=\acronymtype,
+    name={API},
+    description={Giao diện lập trình ứng dụng (Application Programming Interface)},
+    first={Giao diện lập trình ứng dụng (Application Programming Interface -- API)}
 }
 \newglossaryentry{bpa}{
     type=\acronymtype,
@@ -62,23 +20,35 @@
     description={Phân tích điểm trỏ dựa trên khối (Block-based Points-to Analysis)},
     first={Phân tích điểm trỏ dựa trên khối (Block-based Points-to Analysis -- BPA)}
 }
+\newglossaryentry{cfg}{
+    type=\acronymtype,
+    name={CFG},
+    description={Đồ thị dòng điều khiển (Control Flow Graph)},
+    first={Đồ thị dòng điều khiển (Control Flow Graph -- CFG)}
+}
 \newglossaryentry{cfi}{
     type=\acronymtype,
     name={CFI},
     description={Toàn vẹn dòng điều khiển (Control-Flow Integrity)},
     first={Toàn vẹn dòng điều khiển (Control-Flow Integrity -- CFI)}
 }
+\newglossaryentry{ci}{
+    type=\acronymtype,
+    name={CI},
+    description={Khoảng tin cậy thống kê (Confidence Interval)},
+    first={Khoảng tin cậy (Confidence Interval -- CI)}
+}
+\newglossaryentry{cli}{
+    type=\acronymtype,
+    name={CLI},
+    description={Giao diện dòng lệnh (Command-Line Interface)},
+    first={Giao diện dòng lệnh (Command-Line Interface -- CLI)}
+}
 \newglossaryentry{crt}{
     type=\acronymtype,
     name={CRT},
     description={Mã khởi tạo thời điểm chạy của ngôn ngữ C (C Runtime)},
     first={Mã khởi tạo thời điểm chạy của ngôn ngữ C (C Runtime -- CRT)}
-}
-\newglossaryentry{dag}{
-    type=\acronymtype,
-    name={DAG},
-    description={Đồ thị có hướng phi chu trình (Directed Acyclic Graph)},
-    first={Đồ thị có hướng phi chu trình (Directed Acyclic Graph -- DAG)}
 }
 \newglossaryentry{df}{
     type=\acronymtype,
@@ -92,11 +62,23 @@
     description={Định dạng thông tin gỡ lỗi chuẩn trong tệp thực thi ELF},
     first={Định dạng thông tin gỡ lỗi DWARF}
 }
-\newglossaryentry{fsm}{
+\newglossaryentry{elf}{
     type=\acronymtype,
-    name={FSM},
-    description={Máy trạng thái hữu hạn (Finite State Machine)},
-    first={Máy trạng thái hữu hạn (Finite State Machine -- FSM)}
+    name={ELF},
+    description={Định dạng tệp thực thi và liên kết (Executable and Linkable Format)},
+    first={Định dạng tệp thực thi và liên kết (Executable and Linkable Format -- ELF)}
+}
+\newglossaryentry{elf32}{
+    type=\acronymtype,
+    name={ELF32},
+    description={Định dạng tệp thực thi và liên kết 32-bit (32-bit Executable and Linkable Format)},
+    first={Định dạng tệp thực thi và liên kết 32-bit (ELF32)}
+}
+\newglossaryentry{ir}{
+    type=\acronymtype,
+    name={IR},
+    description={Biểu diễn trung gian (Intermediate Representation)},
+    first={Biểu diễn trung gian (Intermediate Representation -- IR)}
 }
 \newglossaryentry{jop}{
     type=\acronymtype,
@@ -104,23 +86,29 @@
     description={Kỹ thuật tấn công lập trình hướng nhảy (Jump-Oriented Programming)},
     first={Lập trình hướng nhảy (Jump-Oriented Programming -- JOP)}
 }
+\newglossaryentry{json}{
+    type=\acronymtype,
+    name={JSON},
+    description={Định dạng trao đổi dữ liệu văn bản có cấu trúc (JavaScript Object Notation)},
+    first={Định dạng trao đổi dữ liệu JSON}
+}
 \newglossaryentry{le}{
     type=\acronymtype,
     name={LE},
     description={Thứ tự lưu trữ byte thấp trước (Little-Endian)},
     first={Thứ tự byte thấp trước (Little-Endian -- LE)}
 }
-\newglossaryentry{lsb}{
+\newglossaryentry{loc}{
     type=\acronymtype,
-    name={LSB},
-    description={Bit có trọng số thấp nhất (Least Significant Bit)},
-    first={Bit có trọng số thấp nhất (Least Significant Bit -- LSB)}
+    name={LOC},
+    description={Số dòng mã nguồn (Lines of Code)},
+    first={Số dòng mã nguồn (Lines of Code -- LOC)}
 }
-\newglossaryentry{pab}{
+\newglossaryentry{pcode}{
     type=\acronymtype,
-    name={PAB},
-    description={Địa chỉ gốc phân đoạn chỉ đọc nạp vào thanh ghi (Pointer Anchor Base)},
-    first={Địa chỉ gốc phân đoạn chỉ đọc (Pointer Anchor Base -- PAB)}
+    name={P-code},
+    description={Ngôn ngữ biểu diễn trung gian trong framework dịch ngược Ghidra},
+    first={Ngôn ngữ biểu diễn trung gian Ghidra P-code}
 }
 \newglossaryentry{pc}{
     type=\acronymtype,
@@ -140,17 +128,17 @@
     description={Tệp thực thi độc lập vị trí nạp (Position-Independent Executable)},
     first={Tệp thực thi độc lập vị trí (Position-Independent Executable -- PIE)}
 }
-\newglossaryentry{rpo}{
-    type=\acronymtype,
-    name={RPO},
-    description={Thứ tự duyệt hậu tố đảo ngược trên đồ thị (Reverse Post-Order)},
-    first={Thứ tự duyệt hậu tố đảo ngược (Reverse Post-Order -- RPO)}
-}
 \newglossaryentry{rv32c}{
     type=\acronymtype,
     name={RV32C / RV32IC},
     description={Mở rộng tập lệnh nén 16-bit trên kiến trúc RISC-V 32-bit},
     first={Mở rộng tập lệnh nén 16-bit (RV32C / RV32IC)}
+}
+\newglossaryentry{rv32i}{
+    type=\acronymtype,
+    name={RV32I},
+    description={Tập lệnh số nguyên 32-bit cơ bản của kiến trúc RISC-V},
+    first={Tập lệnh số nguyên 32-bit cơ bản của kiến trúc RISC-V (RV32I)}
 }
 \newglossaryentry{sese}{
     type=\acronymtype,
@@ -158,15 +146,27 @@
     description={Khối đơn lối vào, đơn lối ra (Single-Entry Single-Exit)},
     first={Đơn lối vào, đơn lối ra (Single-Entry Single-Exit -- SESE)}
 }
-\newglossaryentry{smt}{
+\newglossaryentry{sja}{
     type=\acronymtype,
-    name={SMT},
-    description={Bài toán thỏa mãn lý thuyết mô-đun (Satisfiability Modulo Theories)},
-    first={Thỏa mãn lý thuyết mô-đun (Satisfiability Modulo Theories -- SMT)}
+    name={SJA},
+    description={Phân tích bảng nhảy có khả năng mở rộng và an toàn (Scalable, Sound, and Accurate Jump Table Analysis)},
+    first={Phân tích bảng nhảy SJA}
+}
+\newglossaryentry{ssa}{
+    type=\acronymtype,
+    name={SSA},
+    description={Dạng gán tĩnh đơn (Static Single Assignment)},
+    first={Dạng gán tĩnh đơn (Static Single Assignment -- SSA)}
 }
 \newglossaryentry{vma}{
     type=\acronymtype,
     name={VMA},
     description={Địa chỉ bộ nhớ ảo (Virtual Memory Address)},
     first={Địa chỉ bộ nhớ ảo (Virtual Memory Address -- VMA)}
+}
+\newglossaryentry{vsa}{
+    type=\acronymtype,
+    name={VSA},
+    description={Phân tích tập giá trị (Value-Set Analysis)},
+    first={Phân tích tập giá trị (Value-Set Analysis -- VSA)}
 }

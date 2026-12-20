@@ -1,6 +1,6 @@
 # Context — research/reports/
 
-Last updated: 2026-12-13
+Last updated: 2026-12-20
 Parent context: [../CONTEXT.md](../CONTEXT.md)
 
 ## Scope responsibility
@@ -16,8 +16,8 @@ Sở hữu hai project LaTeX của đề tài: `DoAn_Report/` (luận văn chín
 ## Current durable state
 
 - `template/` là bản sao lưu giữ nguyên bản mẫu SOICT chuẩn.
-- Toàn bộ **6 chương** (`DoAn_Report/Chuong/1_Gioi_thieu.tex` .. `DoAn_Report/Chuong/6_Ket_luan.tex`), hai bản tóm tắt (`0_3`, `0_4`), danh mục viết tắt (`Tu_viet_tat.tex`), bìa (`Bia.tex`/`Bia_lot.tex`, đồng bộ `\TITLE`; trường tác giả/GVHD giữ chỗ để cập nhật trước ngày nộp) và tài liệu tham khảo (`Danh_sach_tai_lieu_tham_khao.bib`, bổ sung đầy đủ `neat_sas_2026` LNCS 16977) đã vượt qua kiểm định độ rõ ràng & đồng bộ mã nguồn (`2026-12-13`, xử lý **29/29** phát hiện trong [docs/plans/2026-12-13-thesis-clarity-audit.md](../../../../../docs/plans/2026-12-13-thesis-clarity-audit.md)): bổ sung 2 sơ đồ TikZ mới ở Chương 4 (luồng 5 lượt Pass A--E và kiến trúc Hexagonal 9 gói khớp commit `a5a9096`), cập nhật Bảng ánh xạ kiến trúc--mã nguồn 9 gói (`Table 4.2`), thêm vết thực thi C thực tế (`mongoose / rv32i_gcc_O2 @ 0x80010ca0`), sửa toàn bộ lỗi số học/IR/thuật ngữ (`T3_nested`, `T1_phi2` ProgramDB vs Decompiler, `PTRSUB`, `INDIRECT`, `alg:hybrid_3stage` 3 chặng xuôi vs 2 pha ngược, `fStakes` vs `callFStakes`, `no_graph = 4`, thống nhất dấu `.`/`,` chuẩn tiếng Việt và `R01`--`R22`).
-- Build sạch qua `biber` + `latexmk -pdf -interaction=nonstopmode DoAn.tex` (đã xác minh QA 2 vòng: **115 trang**, `700,241` bytes, `0` lỗi LaTeX, `0` tham chiếu/trích dẫn thiếu, `0` nhãn trùng, `0` cảnh báo `Float too large` hay `Overfull \hbox` ở hình TikZ/bảng biểu). *(Lưu ý: tệp [DoAn_Report/DoAn.pdf](../../../../../research/reports/DoAn_Report/DoAn.pdf) tại chỗ chưa ghi đè được khi đang mở bằng trình đọc PDF; chạy lại `latexmk` sau khi đóng trình đọc để cập nhật tại chỗ).*
+- Toàn bộ **6 chương** (`1_Gioi_thieu.tex` .. `6_Ket_luan.tex`), **4 phụ lục** (`Phu_luc_A.tex` .. `Phu_luc_D.tex`), hai bản tóm tắt 1 trang (`0_3`, `0_4`), danh mục viết tắt (`Tu_viet_tat.tex` — đã bỏ 9 mục không dùng), bìa (`Bia.tex`/`Bia_lot.tex` điền đầy đủ **Đồ án III -- IT3943 -- Mã lớp 767776**, **Đinh Đức Mạnh**, **20235371**, **IT2-04 K68**, **TS. Đỗ Công Thuần**, **`Chữ ký GVHD`**, **`12/2026`**) và tài liệu tham khảo (`Danh_sach_tai_lieu_tham_khao.bib`, **27/27** tài liệu IEEE đã kiểm chứng DOI/tiêu đề/trang) đã hoàn thiện toàn diện (`2026-12-20`): 4 biểu đồ 300 DPI (`Hinhve/fig_{ablation_overview,corpus_per_repo,solver_latency_cdf,12cell_heatmap}.png`), đối chứng `radare2 6.0.5` (`aaa`, `0/26` trên 12 ca kiểm soát), kiểm chứng mẫu Target Recall (`48/48` hợp lệ biên/căn chỉnh; `39/48 = 81,25%` không dừng sớm — `15/15` hạ tầng gồm `10` khớp tuyệt đối + `4` kèm `default` + `1` `picojpeg`, `24/33` bộ giải; `9/33` dừng sớm tại mốc $\mathcal{R}$ nội bảng), `Thuật toán 5.1`/`5.2` bản địa hóa tiếng Việt khớp `FiniteSetEvaluator.java`, *Đe dọa tính hợp lệ* 4 trục và tuân thủ `R01`–`R22`.
+- Build sạch tại chỗ qua `biber` + `latexmk -pdf -interaction=nonstopmode DoAn.tex`: [DoAn_Report/DoAn.pdf](../../../../../research/reports/DoAn_Report/DoAn.pdf) (**104 trang**, `1,414,668` bytes, `0` lỗi LaTeX, `0` tham chiếu/nhãn thiếu hay trùng, `0` `Float too large`, `0` `Empty glossary`, `0` `Overfull \hbox >= 15pt`, `0` trang trắng/mồ côi, `PHỤ LỤC` & `DANH MỤC THUẬT NGỮ` khớp số trang TOC, đã duyệt trực quan PNG tất cả trang đã sửa).
 
 ## Architecture / important concepts
 
@@ -34,7 +34,7 @@ Luận văn được tổ chức theo chuỗi lập luận: vấn đề và ph�
 
 - **Experiment fact:** `T3_nested` baseline phục hồi 2/3 đích trên Ghidra 12.0.4 và 12.1.4; prototype Python và `RV32IBPARecoveryPlugin.java` phục hồi 3/3 dưới mô hình $K \le 8$.
 - **Source fact:** Ghidra có generic VSA và jump-table machinery chuyên biệt; không mô tả đề tài như việc bổ sung VSA đầu tiên cho Ghidra (`DE-02`).
-- **Experiment fact:** Trên tập mẫu 324 ELF32 (9 dự án C × 12 cấu hình GCC/Clang), phương pháp kết hợp ba chặng phục hồi đầy đủ `160/204` (`78,43%`) điểm nhảy bảng tĩnh mà Ghidra 12.1.4 mặc định chưa phục hồi đầy đủ (nâng tổng tỷ lệ lên `1.342/1.386 = 96,83%`, $\Delta = +27 / +13,23\text{ pp}$), `0` cạnh sai xuyên biên hàm khi đối chiếu DWARF, `0/294` nhận diện nhầm trên nhóm gọi qua con trỏ hàm, cùng `12/12` ca kiểm thử có kiểm soát (`T3_nested` 3/3).
+- **Experiment fact:** Trên tập mẫu 324 ELF32 (9 đối tượng biên dịch từ 8 dự án C × 12 cấu hình GCC/Clang), phương pháp kết hợp ba chặng phục hồi đầy đủ `160/204` (`78,43%`) điểm nhảy bảng tĩnh mà Ghidra 12.1.4 mặc định chưa phục hồi đầy đủ (nâng tổng tỷ lệ lên `1.342/1.386 = 96,83%`, $\Delta = +27 / +13,23\text{ pp}$), `0` cạnh sai xuyên biên hàm **mới phát sinh trên các điểm Tầng 2 phục hồi/giải lại** (ngoài `24/2.315` bảng tràn sẵn ở Ghidra mặc định), `0/294` nhận diện nhầm trên nhóm gọi qua con trỏ hàm, `12/12` ca kiểm thử có kiểm soát (`T3_nested` 3/3; `radare2 6.0.5` đạt `0/26`). Kiểm chứng mẫu Target Recall (`48` điểm): `48/48` hợp lệ biên/căn chỉnh, **`39/48` (`81,25%`) khớp đủ `.rodata`** (`15/15` hạ tầng, `24/33` bộ giải; `9/33` cắt sớm tại mốc $\mathcal{R}$ nội bảng).
 - **Hypothesis:** Tích hợp `AbstractAnalyzer` đa luồng vào `AutoAnalysisManager`, mở rộng sang `computed goto` dưới `-fPIC` và phân tích liên thủ tục sẽ tiếp tục tăng độ phủ tự động; được ghi nhận là hướng phát triển ở Chương 6.
 
 ## Important files / evidence / entry points

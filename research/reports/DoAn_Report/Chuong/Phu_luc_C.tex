@@ -1,0 +1,103 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+\section{Ma trận 12 cấu hình biên dịch kèm lệnh tái lập}
+\label{sec:app_c_matrix}
+
+\subsection{Kết quả chi tiết theo 12 cấu hình biên dịch}
+\label{subsec:app_c_matrix}
+
+Bảng~\ref{tab:app_c_12cells} trình bày số liệu bóc tách đầy đủ trên $204$ điểm bảng nhảy tĩnh (Nhóm 0--1) chưa được Ghidra mặc định phục hồi đầy đủ và tổng độ phủ nhóm bảng nhảy tĩnh ($1.386$ điểm) theo từng ô trong ma trận $12$ cấu hình biên dịch $\text{Arch} \in \{\texttt{rv32i}, \texttt{rv32imac}\} \allowbreak \times \text{Compiler} \in \{\texttt{gcc}, \texttt{clang}\} \allowbreak \times \{\texttt{-O2}, \texttt{-Os}, \texttt{-O2 -fPIC}\}$. Lưu ý rằng cột \textbf{Tầng~1} ($133$) bao gồm $6$ điểm thuộc dự án \texttt{mongoose} có cạnh đọc tràn biên hàm bị Pha~D bác bỏ khi chuyển sang cấu hình Tầng~2; do đó ở Tầng~2, tổng số điểm phục hồi đầy đủ ($160$) bằng tổng của số điểm được hạ tầng vượt kiểm duyệt $\mathcal{F}_{\text{call}}$ ($127$) và số điểm do bộ đánh giá kết hợp ba chặng giải trực tiếp ($33$).
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả bóc tách hai tầng chi tiết theo 12 cấu hình biên dịch (Nhóm bảng nhảy tĩnh)}
+\label{tab:app_c_12cells}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|r|r|r|r|r|r|r|r|}
+\hline
+\textbf{Cấu hình (\texttt{cell\_id})} & \textbf{Chưa giải} & \textbf{Tầng 1 (\%)} & \textbf{Tầng 2 (\%)} & \textbf{T2 (\textit{any})} & \textbf{Hạ tầng (T2)} & \textbf{Bộ giải (T2)} & \textbf{$\Delta$ (pp)} & \textbf{Độ phủ chung} \\
+\hline
+\texttt{rv32i\_gcc\_O2} & 14 & 13 (92,86\%) & 14 (100,00\%) & 14 & 12 & 2 & +1 (+7,14) & 111 / 111 \\
+\hline
+\texttt{rv32i\_gcc\_Os} & 15 & 14 (93,33\%) & 14 (93,33\%) & 15 & 12 & 2 & 0 (0,00) & 96 / 97 \\
+\hline
+\texttt{rv32i\_gcc\_O2\_pic} & 18 & 17 (94,44\%) & 18 (100,00\%) & 18 & 16 & 2 & +1 (+5,56) & 114 / 114 \\
+\hline
+\texttt{rv32i\_clang\_O2} & 30 & 18 (60,00\%) & 19 (63,33\%) & 21 & 18 & 1 & +1 (+3,33) & 130 / 141 \\
+\hline
+\texttt{rv32i\_clang\_Os} & 14 & 10 (71,43\%) & 12 (85,71\%) & 12 & 10 & 2 & +2 (+14,28) & 90 / 92 \\
+\hline
+\texttt{rv32i\_clang\_O2\_pic} & 28 & 16 (57,14\%) & 17 (60,71\%) & 19 & 16 & 1 & +1 (+3,57) & 109 / 120 \\
+\hline
+\texttt{rv32imac\_gcc\_O2} & 8 & 7 (87,50\%) & 8 (100,00\%) & 8 & 7 & 1 & +1 (+12,50) & 114 / 114 \\
+\hline
+\texttt{rv32imac\_gcc\_Os} & 9 & 8 (88,89\%) & 8 (88,89\%) & 9 & 6 & 2 & 0 (0,00) & 100 / 101 \\
+\hline
+\texttt{rv32imac\_gcc\_O2\_pic} & 9 & 8 (88,89\%) & 9 (100,00\%) & 9 & 8 & 1 & +1 (+11,11) & 117 / 117 \\
+\hline
+\texttt{rv32imac\_clang\_O2} & 25 & 10 (40,00\%) & 16 (64,00\%) & 18 & 10 & 6 & +6 (+24,00) & 136 / 145 \\
+\hline
+\texttt{rv32imac\_clang\_Os} & 12 & 4 (33,33\%) & 9 (75,00\%) & 9 & 4 & 5 & +5 (+41,67) & 93 / 96 \\
+\hline
+\texttt{rv32imac\_clang\_O2\_pic} & 22 & 8 (36,36\%) & 16 (72,73\%) & 19 & 8 & 8 & +8 (+36,37) & 132 / 138 \\
+\hline
+\textbf{Tổng cộng} & \textbf{204} & \textbf{133 (65,20\%)} & \textbf{160 (78,43\%)} & \textbf{171} & \textbf{127} & \textbf{33} & \textbf{+27 (+13,23)} & \textbf{1.342 / 1.386} \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Các câu lệnh tái lập kiểm thử và khảo sát thực nghiệm}
+\label{subsec:app_c_cli}
+
+Các câu lệnh chuẩn bên dưới được dùng để xây dựng phần mở rộng Ghidra, chạy toàn bộ bộ kiểm thử tự động, thực thi phần mở rộng trên tệp ELF32 đơn lẻ và tái lập quy trình khảo sát cùng đánh giá bóc tách:
+
+\begin{lstlisting}[language=bash, caption={Lệnh biên dịch, kiểm thử tự động và chạy thực nghiệm tái lập}]
+# 1. Bien dich phan mo rong Ghidra va chay 62 kiem thu JUnit 5
+cd project
+.\gradlew.bat test buildExtension
+
+# 2. Chay 36 kiem thu Python loi va 78 kiem thu ha tang danh gia
+cd ..
+python -m unittest discover -s project/tests -t .
+python -m unittest discover -s benchmark/tests -t .
+
+# 3. Kiem tra moi truong cong cu va chay bo 12 ca kiem thu co kiem soat
+python -m benchmark.cli doctor
+python -m benchmark.cli run-all
+
+# 4. Chay phan mo rong Ghidra o che do dong lenh khong giao dien (Tang 1 / Tang 2)
+java -Xmx2G -Djava.system.class.loader=ghidra.GhidraClassLoader ^
+  -Dapplication.settingsdir=<work>\settings -Dapplication.cachedir=<work>\cache ^
+  -Dapplication.tempdir=<work>\temp ^
+  -cp "<GHIDRA_HOME>\Ghidra\Framework\Utility\lib\Utility.jar" ^
+  ghidra.Ghidra ghidra.app.util.headless.AnalyzeHeadless <work>\project Eval ^
+  -import <target.stripped.elf> -processor RISCV:LE:32:default -cspec gcc ^
+  -scriptPath <script_dir> -postScript RV32IBPARecoveryPlugin.java ^
+  --mode=full --audit-clean-tables --json-out=<report.json> -deleteProject
+
+# 5. Khao sat tap mau chuong trinh C bien dich va danh gia boc tach hai tang
+python -m benchmark.corpus_survey run-batch --batch all --include-fallbacks
+python -m benchmark.corpus_survey ablate --baseline-run <run_id> --out-dir <out_dir>
+
+# 6. Doi chung tren radare2 6.0.5 tren bo 12 ca kiem thu co kiem soat (chua mo rong 324 ELF C)
+r2 -q -e anal.jmp.tbl=true -e anal.jmp.indir=false -c "aaa; ax; afl" <elf>
+r2 -q -e anal.jmp.tbl=true -e anal.jmp.indir=true  -c "aaa; ax; afl" <elf>
+\end{lstlisting}
+
+\subsection{Lược đồ báo cáo JSON đầu ra}
+\label{subsec:app_c_json}
+
+Tệp JSON xuất ra qua tùy chọn \texttt{-{}-json-out} lưu trữ đầy đủ thông số vận hành và kết quả từng điểm nhảy để đối chiếu độc lập với DWARF \texttt{.symtab}:
+\begin{sloppypar}
+\begin{itemize}
+    \item \textbf{Trường cấp chương trình:} \texttt{program}, \texttt{mode} (\texttt{full} hoặc \texttt{infra-only}), \texttt{alignment} ($2$ hoặc $4$), \texttt{baseline\_\allowbreak clean\_\allowbreak sites\_\allowbreak skipped}, \texttt{orphan\_\allowbreak instructions\_\allowbreak disassembled}, \texttt{orphan\_\allowbreak sites\_\allowbreak disassembled}, \texttt{orphan\_\allowbreak functions\_\allowbreak created}, \texttt{sites\_\allowbreak cleaned\_\allowbreak by\_\allowbreak infra\_\allowbreak only}, \texttt{residual\_\allowbreak non\_\allowbreak clean\_\allowbreak sites}, \texttt{sites\_\allowbreak recovered\_\allowbreak by\_\allowbreak solver}, \texttt{total\_\allowbreak elapsed\_\allowbreak ms}, \texttt{audit\_\allowbreak clean\_\allowbreak tables}, \texttt{clean\_\allowbreak tables\_\allowbreak audited}, \texttt{clean\_\allowbreak tables\_\allowbreak with\_\allowbreak cross\_\allowbreak function\_\allowbreak edges}.
+    \item \textbf{Mảng \texttt{sites[]}:} Mỗi phần tử gồm \texttt{address}, \texttt{source}, \texttt{ghidra\_\allowbreak clean\_\allowbreak before}, \texttt{ghidra\_\allowbreak clean\_\allowbreak after}, \texttt{action}, danh sách \texttt{targets}, mã \texttt{reason}, \texttt{graph\_\allowbreak source} (\texttt{high\_\allowbreak pcode} hoặc \texttt{raw\_\allowbreak pcode}) và thời gian \texttt{elapsed\_\allowbreak ms}.
+    \item \textbf{Mảng \texttt{clean\_\allowbreak table\_\allowbreak audits[]}:} Khi bật \texttt{-{}-audit-\allowbreak clean-\allowbreak tables}, mỗi phần tử ghi \texttt{address}, \texttt{prev\_\allowbreak func\_\allowbreak entry}, \texttt{next\_\allowbreak func\_\allowbreak entry}, cờ \texttt{clean}, danh sách \texttt{targets} và \texttt{cross\_\allowbreak function\_\allowbreak targets}.
+\end{itemize}
+\end{sloppypar}
+
+\end{document}

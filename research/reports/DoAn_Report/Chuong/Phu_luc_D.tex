@@ -1,0 +1,106 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+\section{Cấu trúc mã nguồn kèm tổng hợp kiểm thử tự động}
+\label{app:verification_tree}
+
+\subsection{Tổ chức thư mục mã nguồn và gói cài đặt Ghidra}
+\label{subsec:app_d_tree}
+
+Toàn bộ mã nguồn cài đặt phần mở rộng được tách biệt trong thư mục \texttt{project/}, độc lập với hạ tầng thực nghiệm trong \texttt{benchmark/}. Phần mở rộng Ghidra hoàn chỉnh được đóng gói bằng Gradle (\texttt{build\allowbreak Extension}) thành tệp lưu trữ \texttt{project/\allowbreak dist/\allowbreak ghidra\_\allowbreak 12.1.4\_\allowbreak PUBLIC\_\allowbreak 20261213\_\allowbreak rv32i\_\allowbreak hybrid\_\allowbreak recovery.\allowbreak zip} (kích thước \textbf{174.576} byte), chứa tệp khai báo \texttt{extension.\allowbreak properties}, \texttt{Module.\allowbreak manifest}, thư viện biên dịch \texttt{rv32i\_\allowbreak hybrid\_\allowbreak recovery.\allowbreak jar} và kịch bản đầu vào \texttt{ghidra\_\allowbreak scripts/\allowbreak RV32I\allowbreak BPA\allowbreak Recovery\allowbreak Plugin.\allowbreak java}. Cấu trúc chi tiết cùng số liệu thống kê dòng mã (LOC) được tổ chức như sau:
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize, caption={Cây thư mục mã nguồn triển khai và hạ tầng đánh giá thực nghiệm}]
+project/                             # Phan mo rong & nguyen mau loi
+|-- build.gradle, extension.properties, Module.manifest, gradlew.bat
+|-- dist/ghidra_12.1.4_PUBLIC_20261213_rv32i_hybrid_recovery.zip
+|                                    # Goi cai dat (174.576 B)
+|-- src/riscv_recovery/
+|   |-- RV32IBPARecoveryPlugin.java  # 1 tep: 1.359 dong (1.257 code)
+|   |-- finite_set.py, __init__.py   # 2 tep Python: 935 dong (841)
+|-- src/main/java/riscv/recovery/    # 23 tep Java: 4.712 dong (4.298)
+|   |-- domain/port/                 # 1 tep (69): RodataMemory
+|   |-- domain/model/                # 7 tep (205): UnifiedGraph, ...
+|   |-- domain/pipeline/disasm/      # 1 tep (49):
+|   |                                #   RiscvInstructionFilter
+|   |-- domain/pipeline/staking/     # 3 tep (646): CallStakeScanner,
+|   |                                #   DualStakingIndex,
+|   |                                #   PabFoldScanner
+|   |-- domain/pipeline/audit/       # 2 tep (125): JumpTableAuditor,
+|   |                                #   JumpTableDeferral
+|   |-- domain/pipeline/solver/      # 2 tep (1.168):
+|   |                                #   FiniteSetEvaluator (837),
+|   |                                #   TablePointerExtractor (331)
+|   |-- adapter/ghidra/              # 4 tep (1.812): DualStaking,
+|   |                                #   High/RawPcode,
+|   |                                #   LocalGuardDetector
+|   |-- adapter/memory/              # 1 tep (248): InMemoryRodata
+|   |-- adapter/io/                  # 2 tep (390):
+|   |                                #   RecoveryOptions, RecoveryReport
+|-- src/test/java/riscv/recovery/    # 18 tep JUnit 5: 4.045 dong
+|-- tests/                           # 2 tep Python: 1.843 dong
+
+benchmark/                           # Ha tang do dac & boc tach
+|-- cli.py, __init__.py              # Diem vao dong lenh thuc nghiem
+|-- core/                            # 13 tep Python (runner, ...)
+|-- corpus_survey/                   # 12 tep Python: builder,
+|                                    #   dwarf_mapper, ablation_eval
+|-- generators/, harness/, ui/       # 9 tep Python (sinh ca, UI)
+|-- ghidra_scripts/                  # 2 tep Java (1.434 dong):
+|                                    #   CorpusSurveyScan, DumpRecovery
+|-- testcases/                       # 12 thu muc ca kiem thu
+|-- tests/                           # 7 tep Python (6 test + __init__)
+|-- Tong Python trong benchmark/:    # 43 tep: 13.214 dong (11.939)
+\end{lstlisting}
+
+\subsection{Bảng kê chi tiết 176 bài kiểm thử tự động}
+\label{subsec:app_d_tests}
+
+Bảng~\ref{tab:app_d_176tests} liệt kê đầy đủ từng tệp kiểm thử và số lượng ca đạt chuẩn trong tổng số \textbf{176/176} bài kiểm thử tự động trên cả hai ngôn ngữ Java và Python.
+
+\begin{table}[htbp]
+\centering
+\caption{Thống kê chi tiết toàn bộ 176/176 bài kiểm thử tự động theo từng tệp nguồn}
+\label{tab:app_d_176tests}
+\footnotesize
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}p{6.1cm}|r|>{\raggedright\arraybackslash}p{4.2cm}|}
+\hline
+\textbf{Nhóm kiểm thử} & \textbf{Đường dẫn tệp kiểm thử} & \textbf{Số ca} & \textbf{Nội dung kiểm chứng chính} \\
+\hline
+\multirow{18}{2.1cm}{\raggedright JUnit 5 (\texttt{\scriptsize project/}, $62$ ca)}
+ & \texttt{\scriptsize adapter/\allowbreak ghidra/\allowbreak HighPcodeGraphBuilderTest.java} & 2 & Dựng đồ thị SSA bậc cao \\
+ & \texttt{\scriptsize adapter/\allowbreak ghidra/\allowbreak LocalGuardDetectorTest.java} & 3 & Nhận diện cận \texttt{BLTU}/\texttt{BGEU} \\
+ & \texttt{\scriptsize adapter/\allowbreak ghidra/\allowbreak RawPcodeGraphBuilderTest.java} & 3 & Dựng đồ thị P-code thô đa khối \\
+ & \texttt{\scriptsize adapter/\allowbreak io/\allowbreak RecoveryOptionsTest.java} & 3 & Phân tích cờ dòng lệnh \\
+ & \texttt{\scriptsize adapter/\allowbreak io/\allowbreak RecoveryReportTest.java} & 2 & Xuất báo cáo JSON cấu trúc \\
+ & \texttt{\scriptsize adapter/\allowbreak memory/\allowbreak InMemoryRodataTest.java} & 4 & Đọc bảng \texttt{.rodata} ELF32 \\
+ & \texttt{\scriptsize BuildHarnessSmokeTest.java} & 1 & Kiểm tra cấu hình biên dịch Gradle \\
+ & \texttt{\scriptsize domain/\allowbreak pipeline/\allowbreak audit/\allowbreak JumpTableAuditorTest.java} & 3 & Kiểm toán bảng tràn biên hàm \\
+ & \texttt{\scriptsize domain/\allowbreak pipeline/\allowbreak audit/\allowbreak JumpTableDeferralTest.java} & 3 & Chế độ trì hoãn và duyệt Pha~D \\
+ & \texttt{\scriptsize domain/\allowbreak pipeline/\allowbreak disasm/\allowbreak RiscvInstructionFilterTest.java} & 2 & Lọc lệnh giải mã bù RV32I/C \\
+ & \texttt{\scriptsize domain/\allowbreak pipeline/\allowbreak solver/\allowbreak FiniteSetEvaluatorTest.java} & 5 & Lõi đánh giá tập hữu hạn \\
+ & \texttt{\scriptsize domain/\allowbreak pipeline/\allowbreak solver/\allowbreak FiniteSetT02ParityTest.java} & 5 & Đối xứng hành vi trên $12$ ca \\
+ & \texttt{\scriptsize domain/\allowbreak pipeline/\allowbreak solver/\allowbreak FiniteSetT03FallbackTest.java} & 8 & Dự phòng cắt khối tại \texttt{LOAD} \\
+ & \texttt{\scriptsize domain/\allowbreak pipeline/\allowbreak solver/\allowbreak FiniteSetT04Stage3Test.java} & 6 & Dồn phép chiếu độ lệch Chặng~3 \\
+ & \texttt{\scriptsize domain/\allowbreak pipeline/\allowbreak solver/\allowbreak FiniteSetT05OracleTest.java} & 6 & Bộ dò biên ba tầng và \texttt{SKIP}/\texttt{STOP} \\
+ & \texttt{\scriptsize domain/\allowbreak pipeline/\allowbreak solver/\allowbreak T3NestedParityTest.java} & 1 & Đối chứng mẫu \texttt{T3\_nested} \\
+ & \texttt{\scriptsize domain/\allowbreak pipeline/\allowbreak staking/\allowbreak CallStakeScannerTest.java} & 1 & Quét mốc lệnh gọi thuần mã máy \\
+ & \texttt{\scriptsize domain/\allowbreak pipeline/\allowbreak staking/\allowbreak DualStakingIndexTest.java} & 4 & Chỉ mục mốc biên kép $\mathcal{F}, \mathcal{F}_{\text{call}}, \mathcal{R}$ \\
+\hline
+Python lõi (\texttt{\scriptsize project/\allowbreak tests/}) & \texttt{\scriptsize project/\allowbreak tests/\allowbreak test\_\allowbreak finite\_\allowbreak set.py} & 36 & Mô hình đối chứng Python ($k_\phi=8, k_{\text{table}}=256$), ô $1/2/4$B, $12$ ca \\
+\hline
+\multirow{6}{2.1cm}{\raggedright Python hạ tầng (\texttt{\scriptsize benchmark/\allowbreak tests/}, $78$ ca)}
+ & \texttt{\scriptsize benchmark/\allowbreak tests/\allowbreak test\_\allowbreak ablation\_\allowbreak eval.py} & 5 & Quy trình bóc tách hai tầng \\
+ & \texttt{\scriptsize benchmark/\allowbreak tests/\allowbreak test\_\allowbreak benchmark\_\allowbreak contract.py} & 10 & Hợp đồng giao diện bộ chạy \\
+ & \texttt{\scriptsize benchmark/\allowbreak tests/\allowbreak test\_\allowbreak corpus\_\allowbreak survey.py} & 38 & Biên dịch, quét, DWARF, phân loại \\
+ & \texttt{\scriptsize benchmark/\allowbreak tests/\allowbreak test\_\allowbreak manager.py} & 17 & Quản lý tiến trình và lưu trữ \\
+ & \texttt{\scriptsize benchmark/\allowbreak tests/\allowbreak test\_\allowbreak toolchain.py} & 6 & Dò tìm chuỗi công cụ GCC/Clang \\
+ & \texttt{\scriptsize benchmark/\allowbreak tests/\allowbreak test\_\allowbreak ui.py} & 2 & Thành phần giao diện trực quan \\
+\hline
+\multicolumn{2}{|r|}{\textbf{Tổng cộng toàn bộ hệ thống kiểm thử tự động}} & \textbf{176 / 176} & \textbf{100\% đạt chuẩn} \\
+\hline
+\end{tabular}
+\end{table}
+
+\end{document}

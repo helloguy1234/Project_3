@@ -1,0 +1,219 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Các bảng tham chiếu về quy ước thanh ghi RV32I, cấu trúc tệp nhị phân ELF32, đặc tả hình thức hai mươi hàm chuyển trạng thái P-code cùng bốn bước dựng dạng gán tĩnh đơn SSA đóng vai trò chuẩn đối chiếu cho mô hình phân tích ở Chương~3.
+
+\section{Bảng phân bổ thanh ghi số nguyên RV32I theo chuẩn ABI}
+\label{app:sec_rv32i_abi}
+
+Kiến trúc RV32I định nghĩa $32$ thanh ghi số nguyên $32$-bit từ $x_0$ đến $x_{31}$ \cite{riscv_spec_2024}. Trong phân tích lệnh nhảy gián tiếp \texttt{jalr rd, offset(rs1)}, hai thanh ghi giữ vai trò phân loại bản chất rẽ nhánh là $x_0$ (\texttt{zero}, triệt tiêu địa chỉ liên kết để phân biệt nhảy nội hàm với lời gọi hàm) và $x_1$ (\texttt{ra}, phân biệt nhảy bảng với lệnh trở về hàm). Bảng~\ref{tab:rv32i_abi_registers} liệt kê đầy đủ $32$ thanh ghi theo chuẩn ABI ILP32.
+
+\begin{table}[htbp]
+\centering
+\caption{Quy ước phân bổ đầy đủ $32$ thanh ghi số nguyên RV32I theo chuẩn ABI}
+\label{tab:rv32i_abi_registers}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|c|l|l|p{7.6cm}|}
+\hline
+\textbf{Thanh ghi} & \textbf{Tên ABI} & \textbf{Quy ước bảo toàn} & \textbf{Vai trò chức năng trong thực thi và dịch ngược} \\
+\hline
+$x_0$ & \texttt{zero} & Hằng số phần cứng & Luôn bằng $0$; dùng làm $rd$ trong \texttt{jalr} nội hàm và \texttt{ret} \\
+\hline
+$x_1$ & \texttt{ra} & Caller-saved & Địa chỉ trở về hàm; nhận diện lệnh \texttt{RETURN} khi $rs_1 = x_1, rd = x_0$ \\
+\hline
+$x_2$ & \texttt{sp} & Callee-saved & Con trỏ đỉnh ngăn xếp (căn chỉnh $16$ byte) \\
+\hline
+$x_3$ & \texttt{gp} & Toàn cục & Con trỏ vùng dữ liệu toàn cục (\textit{global pointer}) \\
+\hline
+$x_4$ & \texttt{tp} & Toàn cục & Con trỏ ngữ cảnh luồng (\textit{thread pointer}) \\
+\hline
+$x_5$ & \texttt{t0} & Caller-saved & Thanh ghi tạm; cũng dùng làm liên kết thay thế trong \texttt{CALLIND} \\
+\hline
+$x_6$--$x_7$ & \texttt{t1}--\texttt{t2} & Caller-saved & Thanh ghi tạm thời tính toán chỉ số và địa chỉ đích \\
+\hline
+$x_8$ & \texttt{s0}/\texttt{fp} & Callee-saved & Thanh ghi lưu trữ $0$ hoặc con trỏ khung ngăn xếp \\
+\hline
+$x_9$ & \texttt{s1} & Callee-saved & Thanh ghi lưu trữ $1$ bảo toàn qua lời gọi hàm \\
+\hline
+$x_{10}$--$x_{11}$ & \texttt{a0}--\texttt{a1} & Caller-saved & Đối số truyền vào $0$--$1$ (thường là biến điều khiển \texttt{switch}) và giá trị trả về \\
+\hline
+$x_{12}$--$x_{17}$ & \texttt{a2}--\texttt{a7} & Caller-saved & Đối số truyền vào $2$--$7$ (cùng \texttt{a0}--\texttt{a1} làm đối số số nguyên và biến điều khiển \texttt{switch}) \\
+\hline
+$x_{18}$--$x_{27}$ & \texttt{s2}--\texttt{s11} & Callee-saved & Mười thanh ghi lưu trữ được hàm được gọi bảo toàn \\
+\hline
+$x_{28}$--$x_{31}$ & \texttt{t3}--\texttt{t6} & Caller-saved & Bốn thanh ghi tạm thời (không bảo toàn qua lệnh \texttt{CALL}) \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Bố cục tệp thực thi ELF32 và các phân đoạn logic}
+\label{app:sec_elf32}
+
+Chuẩn ELF32 \cite{tis1995elf} đóng gói tệp thực thi thành phần tiêu đề $52$ byte ở đầu tệp, bảng tiêu đề chương trình (\texttt{Elf32\_Phdr}, mỗi mục $32$ byte) mô tả ánh xạ bộ nhớ khi nạp, và bảng tiêu đề tiết mục (\texttt{Elf32\_Shdr}, mỗi mục $40$ byte) mô tả cấu trúc logic của mã lệnh cùng dữ liệu. Bảng~\ref{tab:app_elf32_ehdr} và Bảng~\ref{tab:app_elf32_phdr_shdr} tổng hợp chi tiết các trường cấu trúc phục vụ quá trình đọc ảnh nhị phân trên RV32I/RV32IC, còn Bảng~\ref{tab:elf32_sections} tóm lược ý nghĩa của các phân đoạn logic chính.
+
+\begin{table}[htbp]
+\centering
+\caption{Cấu trúc chi tiết $52$ byte của tiêu đề ELF32 (\texttt{Elf32\_Ehdr})}
+\label{tab:app_elf32_ehdr}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|c|c|p{7.8cm}|}
+\hline
+\textbf{Trường} & \textbf{Độ dịch} & \textbf{Kích thước} & \textbf{Giá trị chuẩn trên RV32I/RV32IC và vai trò} \\
+\hline
+\texttt{e\_ident[16]} & \texttt{0x00} & $16$ B & Magic \texttt{0x7F,'E','L','F'}, lớp \texttt{ELFCLASS32} ($1$), \texttt{ELFDATA2LSB} ($1$) \\
+\hline
+\texttt{e\_type} & \texttt{0x10} & $2$ B & Kiểu tệp: \texttt{ET\_EXEC} ($2$, nạp cố định) hoặc \texttt{ET\_DYN} ($3$, PIE) \\
+\hline
+\texttt{e\_machine} & \texttt{0x12} & $2$ B & Mã kiến trúc \texttt{EM\_RISCV = 243} (\texttt{0xF3}) \\
+\hline
+\texttt{e\_version} & \texttt{0x14} & $4$ B & Phiên bản định dạng ELF hiện hành (\texttt{EV\_CURRENT = 1}) \\
+\hline
+\texttt{e\_entry} & \texttt{0x18} & $4$ B & Địa chỉ ảo điểm vào thực thi đầu tiên của chương trình \\
+\hline
+\texttt{e\_phoff} & \texttt{0x1C} & $4$ B & Độ dịch tệp trỏ tới bảng tiêu đề chương trình (\texttt{Elf32\_Phdr[]}) \\
+\hline
+\texttt{e\_shoff} & \texttt{0x20} & $4$ B & Độ dịch tệp trỏ tới bảng tiêu đề tiết mục (\texttt{Elf32\_Shdr[]}) \\
+\hline
+\texttt{e\_flags} & \texttt{0x24} & $4$ B & Cờ kiến trúc RISC-V; bit \texttt{EF\_RISCV\_RVC} (\texttt{0x1}) bật căn chỉnh $2$ B \\
+\hline
+\texttt{e\_ehsize} & \texttt{0x28} & $2$ B & Kích thước tiêu đề ELF32 ($52$ byte) \\
+\hline
+\texttt{e\_phentsize} & \texttt{0x2A} & $2$ B & Kích thước một mục \texttt{Elf32\_Phdr} ($32$ byte) \\
+\hline
+\texttt{e\_phnum} & \texttt{0x2C} & $2$ B & Số lượng mục trong bảng tiêu đề chương trình \\
+\hline
+\texttt{e\_shentsize} & \texttt{0x2E} & $2$ B & Kích thước một mục \texttt{Elf32\_Shdr} ($40$ byte) \\
+\hline
+\texttt{e\_shnum} & \texttt{0x30} & $2$ B & Số lượng mục trong bảng tiêu đề tiết mục \\
+\hline
+\texttt{e\_shstrndx} & \texttt{0x32} & $2$ B & Chỉ số tiết mục chứa bảng chuỗi tên của các tiết mục \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Cấu trúc mục nhập \texttt{Elf32\_Phdr} ($32$ byte) và \texttt{Elf32\_Shdr} ($40$ byte)}
+\label{tab:app_elf32_phdr_shdr}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|c|p{4.1cm}|l|c|p{4.1cm}|}
+\hline
+\textbf{\texttt{Elf32\_Phdr}} & \textbf{Cỡ} & \textbf{Ý nghĩa} & \textbf{\texttt{Elf32\_Shdr}} & \textbf{Cỡ} & \textbf{Ý nghĩa} \\
+\hline
+\texttt{p\_type} & $4$ B & Loại phân đoạn (\texttt{PT\_LOAD}) & \texttt{sh\_name} & $4$ B & Chỉ số tên trong \texttt{.shstrtab} \\
+\texttt{p\_offset} & $4$ B & Vị trí đầu trong tệp nhị phân & \texttt{sh\_type} & $4$ B & Kiểu (\texttt{PROGBITS}, \texttt{NOBITS}) \\
+\texttt{p\_vaddr} & $4$ B & Địa chỉ ảo đầu khi nạp & \texttt{sh\_flags} & $4$ B & Cờ \texttt{ALLOC}, \texttt{WRITE}, \texttt{EXECINSTR} \\
+\texttt{p\_paddr} & $4$ B & Địa chỉ vật lý (hệ nhúng) & \texttt{sh\_addr} & $4$ B & Địa chỉ ảo của tiết mục \\
+\texttt{p\_filesz} & $4$ B & Kích thước chiếm trên tệp & \texttt{sh\_offset} & $4$ B & Độ dịch đầu trên tệp \\
+\texttt{p\_memsz} & $4$ B & Kích thước chiếm trong RAM & \texttt{sh\_size} & $4$ B & Kích thước tiết mục (byte) \\
+\texttt{p\_flags} & $4$ B & Quyền \texttt{PF\_R}, \texttt{PF\_W}, \texttt{PF\_X} & \texttt{sh\_link}, \texttt{sh\_info} & $8$ B & Liên kết bảng ký hiệu / phụ trợ \\
+\texttt{p\_align} & $4$ B & Độ căn chỉnh phân đoạn & \texttt{sh\_addralign}, \texttt{sh\_entsize} & $8$ B & Căn chỉnh và cỡ mục bảng \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Đặc tính các phân đoạn logic chủ yếu trong tệp thực thi ELF32}
+\label{tab:elf32_sections}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|l|l|p{5.8cm}|}
+\hline
+\textbf{Phân đoạn} & \textbf{Kiểu (\texttt{sh\_type})} & \textbf{Cờ thuộc tính (\texttt{sh\_flags})} & \textbf{Ý nghĩa trong phân tích nhị phân} \\
+\hline
+\texttt{.text} & \texttt{SHT\_PROGBITS} & \texttt{SHF\_ALLOC | SHF\_EXECINSTR} & Mã máy thực thi, chứa lệnh \texttt{jalr}/\texttt{c.jr} và khối đích \\
+\hline
+\texttt{.rodata} & \texttt{SHT\_PROGBITS} & \texttt{SHF\_ALLOC} (không \texttt{WRITE}) & Dữ liệu chỉ đọc tĩnh bất biến, chứa bảng nhảy \texttt{switch} \\
+\hline
+\texttt{.data} & \texttt{SHT\_PROGBITS} & \texttt{SHF\_ALLOC | SHF\_WRITE} & Biến toàn cục có khởi tạo (bị cấm đọc đích) \\
+\hline
+\texttt{.bss} & \texttt{SHT\_NOBITS} & \texttt{SHF\_ALLOC | SHF\_WRITE} & Biến toàn cục khởi tạo bằng $0$ (bị cấm đọc đích) \\
+\hline
+\texttt{.symtab} & \texttt{SHT\_SYMTAB} & $0$ & Bảng ký hiệu đối chứng ranh giới hàm trong kiểm định \\
+\hline
+\texttt{.strtab} & \texttt{SHT\_STRTAB} & $0$ & Bảng chuỗi ký tự chứa tên các ký hiệu \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+\section{Đặc tả hai mươi hàm chuyển trạng thái P-code}
+\label{app:sec_pcode_transfer}
+
+Trong miền sản phẩm gắn cờ $\mathcal{D}_{\text{tag}}$, mỗi nút có độ rộng bit $w = 8 \cdot \text{size}$, mặt nạ $M_w = 2^w - 1$ và hàm mở rộng dấu từ $b$ bit là $\operatorname{sext}_b(x)$. Khi thực thi trên tập giá trị đầu vào $(S_1, f_1), \dots$, ngưỡng ngân sách hiệu dụng là $K(f_{\text{out}})$ với $K(\text{false}) = k_\phi = 8$ và $K(\text{true}) = k_{\text{table}} = 256$. Với mọi phép toán hai ngôi hoặc ba ngôi (trừ \texttt{MULTIEQUAL}), hệ thống kiểm tra tích Đề-các $|S_1|\cdot|S_2| \le K(f_{\text{out}})$ trong $\mathcal{O}(1)$ trước khi tính và trả về $\top$ (\texttt{SET\_LIMIT}) nếu kích thước tập kết quả vượt $K(f_{\text{out}})$; nếu bất kỳ đầu vào nào là $\top$ hoặc $\bot$, kết quả lan truyền $\top$ hoặc $\bot$ tương ứng. Bảng~\ref{tab:app_pcode_20} đặc tả đầy đủ cả $20$ toán tử P-code được bộ đánh giá hỗ trợ.
+
+\begin{table}[htbp]
+\centering
+\caption{Đặc tả hình thức $20$ hàm chuyển trạng thái P-code của bộ đánh giá}
+\label{tab:app_pcode_20}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{|l|l|p{6.2cm}|l|p{3.0cm}|}
+\hline
+\textbf{Toán tử} & \textbf{Đầu vào} & \textbf{Phép biến đổi trên tập giá trị (áp mặt nạ $\&\, M_w$)} & \textbf{Cờ $f_{\text{out}}$} & \textbf{Ràng buộc / Từ chối} \\
+\hline
+\texttt{COPY} & $v_1$ & $\{ x \,\&\, M_w \mid x \in S_1 \}$ & $f_1$ & $|S_{\text{out}}| \le K(f_{\text{out}})$ \\
+\hline
+\texttt{CAST} & $v_1$ & $\{ x \,\&\, M_w \mid x \in S_1 \}$ & $f_1$ & $|S_{\text{out}}| \le K(f_{\text{out}})$ \\
+\hline
+\texttt{INT\_ZEXT} & $v_1$ & $\{ x \,\&\, M_w \mid x \in S_1 \}$ & $f_1$ & $|S_{\text{out}}| \le K(f_{\text{out}})$ \\
+\hline
+\texttt{INT\_SEXT} & $v_1$ & $\{ \operatorname{sext}_{w_1}(x) \,\&\, M_w \mid x \in S_1 \}$ ($w_1 = 8\cdot\text{size}(v_1)$) & $f_1$ & $|S_{\text{out}}| \le K(f_{\text{out}})$ \\
+\hline
+\texttt{SUBPIECE} & $v_1, v_2$ & $\{ 0 \text{ nếu } b \ge 8,\ \text{ngược lại } \lfloor a / 2^{8b} \rfloor \,\&\, M_w \mid a \in S_1, b \in S_2 \}$ & $f_1 \lor f_2$ & Chặn $|S_1||S_2| \le K(f_{\text{out}})$ \\
+\hline
+\texttt{INT\_ADD} & $v_1, v_2$ & $\{ (a + b) \,\&\, M_w \mid a \in S_1, b \in S_2 \}$ & $f_1 \lor f_2$ & Chặn Đề-các $\le K(f_{\text{out}})$ \\
+\hline
+\texttt{INT\_SUB} & $v_1, v_2$ & $\{ (a - b) \,\&\, M_w \mid a \in S_1, b \in S_2 \}$ & $f_1 \lor f_2$ & Chặn Đề-các $\le K(f_{\text{out}})$ \\
+\hline
+\texttt{INT\_MULT} & $v_1, v_2$ & $\{ (a \cdot b) \,\&\, M_w \mid a \in S_1, b \in S_2 \}$ & $f_1 \lor f_2$ & Chặn Đề-các $\le K(f_{\text{out}})$ \\
+\hline
+\texttt{INT\_AND} & $v_1, v_2$ & $\{ (a \,\&\, b) \,\&\, M_w \mid a \in S_1, b \in S_2 \}$ & $f_1 \lor f_2$ & Chặn Đề-các $\le K(f_{\text{out}})$ \\
+\hline
+\texttt{INT\_OR} & $v_1, v_2$ & $\{ (a \mid b) \,\&\, M_w \mid a \in S_1, b \in S_2 \}$ & $f_1 \lor f_2$ & Chặn Đề-các $\le K(f_{\text{out}})$ \\
+\hline
+\texttt{INT\_XOR} & $v_1, v_2$ & $\{ (a \oplus b) \,\&\, M_w \mid a \in S_1, b \in S_2 \}$ & $f_1 \lor f_2$ & Chặn Đề-các $\le K(f_{\text{out}})$ \\
+\hline
+\texttt{INT\_LEFT} & $v_1, v_2$ & $\{ 0 \text{ nếu } b \ge w,\ \text{ngược lại } (a \ll b) \,\&\, M_w \mid a \in S_1, b \in S_2 \}$ & $f_1 \lor f_2$ & Chặn Đề-các $\le K(f_{\text{out}})$ \\
+\hline
+\texttt{INT\_RIGHT} & $v_1, v_2$ & $\{ 0 \text{ nếu } b \ge w,\ \text{ngược lại } \lfloor a / 2^b \rfloor \,\&\, M_w \mid a \in S_1, b \in S_2 \}$ & $f_1 \lor f_2$ & Dịch logic không dấu \\
+\hline
+\texttt{INT\_SRIGHT} & $v_1, v_2$ & $\{ (\operatorname{sext}_w(a) \ge_s 0 ? 0 : M_w) \text{ nếu } b \ge w,\ \text{ngược lại } (\operatorname{sext}_w(a) \gg_s b) \,\&\, M_w \mid a \in S_1, b \in S_2 \}$ & $f_1 \lor f_2$ & Dịch phải có dấu \\
+\hline
+\texttt{INT\_EQUAL} & $v_1, v_2$ & $\{ \mathbb{I}[a = b] \mid a \in S_1, b \in S_2 \} \subseteq \{0, 1\}$ & $f_1 \lor f_2$ & Chặn Đề-các $\le K(f_{\text{out}})$ \\
+\hline
+\texttt{INT\_NOTEQUAL} & $v_1, v_2$ & $\{ \mathbb{I}[a \ne b] \mid a \in S_1, b \in S_2 \} \subseteq \{0, 1\}$ & $f_1 \lor f_2$ & Chặn Đề-các $\le K(f_{\text{out}})$ \\
+\hline
+\texttt{PTRADD} & $v_1, v_2[, v_3]$ & $\{ (a + b \cdot c) \,\&\, M_w \mid a \in S_1, b \in S_2, c \in S_3 \}$ ($S_3=\{1\}$ nếu khuyết) & $\bigvee f_i$ & Chặn $\prod |S_i| \le K(f_{\text{out}})$ \\
+\hline
+\texttt{PTRSUB} & $v_1, v_2$ & $\{ (a + b) \,\&\, M_w \mid a \in S_1, b \in S_2 \}$ (cộng địa chỉ phần tử con) & $f_1 \lor f_2$ & Chặn Đề-các $\le K(f_{\text{out}})$ \\
+\hline
+\texttt{LOAD} & $\text{spc}, v_{ptr}$ & $\{ \text{readEntry}(p, s) \,\&\, M_w \mid p \in S_{ptr} \}$, $s = \text{size}(v_{out})$ & \texttt{true} & $s \in \{1,2,4\}$, $p \in \mathcal{M}_{rodata}$, $p \equiv 0 \pmod s$ \\
+\hline
+\texttt{MULTIEQUAL} & $v_1, \dots, v_m$ & $\bigcup_{i=1}^m S_i$ (áp mặt nạ $\&\, M_w$) & $\bigvee_{i=1}^m f_i$ & $m \ge 1$, $|\bigcup_{i=1}^m S_i| \le K(f_{\text{out}})$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Các bước dựng cây chi phối, biên chi phối và chuyển đổi SSA}
+\label{app:sec_ssa_construction}
+
+Theo giải thuật chuẩn của Cytron và cộng sự \cite{cytron1991ssa}, chuyển đổi biểu diễn trên đồ thị dòng điều khiển $\mathcal{G} = (V, E, v_0)$ sang dạng gán tĩnh đơn SSA gồm bốn bước chính:
+\begin{enumerate}
+    \item \textbf{Tính quan hệ chi phối và cây chi phối:} Đỉnh $u$ chi phối đỉnh $v$ ($u \operatorname{dom} v$) khi mọi đường đi từ lối vào $v_0$ đến $v$ đều đi qua $u$. Đỉnh chi phối trực tiếp $\operatorname{idom}(v)$ là đỉnh chi phối thực sự gần $v$ nhất trên mọi đường đi, tạo thành cây chi phối gốc $v_0$.
+    \item \textbf{Tính biên chi phối ($DF$):} Biên chi phối của đỉnh $u$ là tập các khối nơi quyền chi phối của $u$ vừa chấm dứt:
+    \begin{equation}
+    DF(u) = \{ w \in V \mid \exists p \in \operatorname{Pred}(w):\ u \operatorname{dom} p \land \neg(u \operatorname{sdom} w) \}
+    \end{equation}
+    \item \textbf{Chèn hàm hợp dòng $\phi$ (\texttt{MULTIEQUAL}):} Với mỗi biến $x$ được gán giá trị tại tập khối $\operatorname{Defs}(x)$, các hàm $\phi$ tối thiểu được đặt tại biên chi phối lặp $DF^+(\operatorname{Defs}(x))$ thông qua thuật toán danh sách công việc (\textit{worklist}).
+    \item \textbf{Đổi tên biến theo duyệt sâu cây chi phối:} Duyệt DFS trên cây chi phối từ $v_0$ cùng một ngăn xếp chỉ số phiên bản cho mỗi biến. Mỗi lần gán mới tạo ra một chỉ số tăng dần đẩy lên đỉnh ngăn xếp, còn mọi lần đọc sau đó dùng trực tiếp phiên bản trên đỉnh ngăn xếp, bảo đảm tính gán một lần duy nhất và thiết lập tường minh chuỗi định nghĩa -- sử dụng (\textit{def-use chain}).
+\end{enumerate}
+
+\end{document}

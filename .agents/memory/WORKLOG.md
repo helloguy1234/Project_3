@@ -1418,3 +1418,34 @@ Plan: [docs/plans/2026-12-13-thesis-clarity-audit.md](../../docs/plans/2026-12-1
 
 - Biên dịch sạch `biber` + `latexmk -pdf -interaction=nonstopmode DoAn.tex` (2 vòng QA + kiểm tra ảnh PNG render): **115 trang**, `700,241` bytes, `0` lỗi LaTeX, `0` tham chiếu/trích dẫn thiếu, `0` nhãn trùng, `0` `Float too large`, `0` `Overfull \hbox` trên TikZ và bảng biểu. *(Lưu ý: `DoAn.pdf` tại chỗ chưa ghi đè do trình đọc PDF đang khóa tệp; chạy lại `latexmk` sau khi đóng trình đọc để cập nhật tại chỗ.)*
 - `python D:\BT\Project_3\.agents\skills\project-context-analysis\scripts\check_context_md.py`: `0` broken links.
+
+
+## 2026-12-20 — Nâng cấp toàn diện `DoAn_Report/` trước nộp Đồ án III (`IT3943 - 767776`)
+
+Status at end: DONE (không sửa `project/src/` hay `benchmark/` production code)
+
+### What was done
+
+- **Thông tin bìa & chuẩn mẫu SOICT (`research/reports/template/`):** Điền đầy đủ `ĐỒ ÁN III` (`IT3943`, mã lớp `767776`), **Đinh Đức Mạnh** (`20235371`, `IT2-04 K68`, `Manh.DD235371@sis.hust.edu.vn`), **TS. Đỗ Công Thuần**, `HÀ NỘI, 12/2026` trong `DoAn.tex`, `Bia.tex`, `Bia_lot.tex`, `0_2_Loi_cam_on.tex`, `0_3_Tom_tat_noi_dung.tex`; căn giữa chữ ký GVHD; thu gọn `0_3` (`347` từ) và `0_4` (`332` từ) vừa khít **1 trang mỗi bản**; nén mục lục bỏ trang trống; thêm `\addcontentsline{toc}` cho các danh mục và tài liệu tham khảo; bổ sung 9 từ viết tắt vào `Tu_viet_tat.tex`.
+- **Trích xuất dữ liệu bổ sung & đối chứng ngoài (`.local/thesis_build_data/`):**
+  - Cài `radare2 6.0.5` trong WSL `kali-linux` (`36.8 MB`) và đo trên 12 ca kiểm thử có kiểm soát (`anal.jmp.tbl=true`, cả `anal.jmp.indir=false` và `true`): `0/26` đích nhảy gián tiếp, không trả mã từ chối ở `T7`–`T9`.
+  - Trích xuất ma trận 12 cấu hình (`Arch × Compiler × Flag`), `68` `MISSING_HIGH` (`62` không `Function` vs `6` có `Function`), `8/33` ca bộ giải có `MULTIEQUAL` trong đồ thị nền, `36` dòng nguồn duy nhất trong `204` điểm, số liệu dòng lệnh/LOC mã nguồn (`91` tệp, `27.542` dòng, `.zip` `174.576` B) và vết thực thi `mongoose 0x80010ca0` (`23` đích gồm `17` tràn → `6` đúng trong `5 ms`).
+  - Kiểm chứng mẫu **Target Recall (`48` điểm = `33` bộ giải + `15` hạ tầng)**: `48/48` hợp lệ biên/căn chỉnh; **`39/48` (`81,25%`) khớp đủ `.rodata`** (`15/15` hạ tầng, `24/33` bộ giải); **`9/33` ca bộ giải bị dừng sớm tại mốc $\mathcal{R}$ nội bảng** dù `LocalGuard` lớn hơn (`4` `zlib` `inflate` `4/7`, `3` `picojpeg` `4/6` & `2/5`, `2` `lua` `getgclist` `2/5`). Công bố trung thực trong Chương 4, Chương 5, Chương 6, `0_3` và `0_4`.
+- **Biểu đồ & Phụ lục:** Xóa 4 ảnh mẫu thừa (`IoT.png`, `Picture1..3.png`); sinh 4 biểu đồ 300 DPI (`fig_ablation_overview.png`, `fig_corpus_per_repo.png`, `fig_solver_latency_cdf.png`, `fig_12cell_heatmap.png`) và duyệt trực quan bằng `read_file`; mở rộng `.bib` từ `11` → **`27/27`** tài liệu IEEE; bổ sung **Phụ lục A–D** (RV32I/ELF32/đúng 20 `SUPPORTED_OPS` từ `FiniteSetEvaluator.java`, 12 ca kiểm thử, ma trận 12 cấu hình + CLI tái lập, cây mã nguồn + `176/176` kiểm thử).
+- **Sửa lỗi học thuật & tái cấu trúc:** Rút gọn Chương 3 (`990 → 253` dòng, `12` trang đúng chuẩn template), chuyển 2 thuật toán đóng khung đã vá lỗi hình thức sang Chương 5 theo khuôn 3 phần (`11` trang), sửa `SJA` (`abstract interpretation`), `T9_set_limit` (`ProgramDB 9/9`), `sub_10060()` → `FUN_00010060`, `c.jal` → `c.jalr`, `tab:arch_code_mapping` (tên Java thật), `UNSAFE_MEMORY_LOAD`, `\texorpdfstring{$\phi$}{phi}`, `--` → `-{}-` trong `\texttt`, thu hẹp tuyên bố `0` cạnh sai xuyên biên hàm về các điểm Tầng 2 phục hồi/giải lại (`160/204`), thêm *Đe dọa tính hợp lệ* 4 trục và sửa `fig:hexagonal_arch`, `Bảng 3.4`, `Bảng D.1`, `URL [27]`.
+
+### Validation
+
+- `biber` + `latexmk -pdf -interaction=nonstopmode DoAn.tex`: Exit Code `0`, **`DoAn.pdf` = 109 trang (`1,406,296` bytes)**, `0` lỗi LaTeX, `0` tham chiếu/trích dẫn thiếu, `0` nhãn trùng lặp, `0` cảnh báo `fancyhdr`, `0` placeholder/mã nội bộ/`R01`–`R22`, `27/27` `.bib` đều có trích dẫn, đã duyệt trực quan PNG các trang render (`p_002`, `p_005`, `p_006`, `p_009`, `p_044`, `p_050`, `p_096`, `p_109`).
+- `python scripts/check_research_layout.py` & `check_context_md.py`: đều `OK`.
+
+## 2026-12-20 — Final Re-Audit Polish & Zero-Defect Build (`DoAn.pdf`, 104 pages)
+
+- **Scope:** Read-only re-audit round 2 (4 parallel subagents) followed by targeted polish across `research/reports/DoAn_Report/` only (strict code freeze on `project/` and `benchmark/`).
+- **What was fixed:**
+  - **Bibliography fact-check (`Danh_sach_tai_lieu_tham_khao.bib`):** Fixed wrong DOIs/pages on `bpa2021ndss` (`10.14722/ndss.2021.24386`) and `leroy2008compcert` (`10.1007/s10817-008-9099-0`, `1--31`); fixed official titles/authors on `riscv_zicfilp_2024`, `ghidra_decompiler_doc`, `sunbench25` (+ Auburn University), `shoshitaishvili2016angr` (`{SoK}`).
+  - **Pagination & visual fixes:** Localized `algorithm2e` (`Thuật toán 5.1`/`5.2`, Vietnamese labels), shrank both algorithms (`\scriptsize`, `\setstretch{0.92}`) fixing `Float too large` (`83.47pt` -> `0pt`), restored `\caption` on `tab:alg_oracle_helpers`, aligned `alg:hybrid_3stage` (`EvalStage3` drops nonexistent `d_3`/budget check) and `alg:boundary_oracle` (`stopTable` + `prevFunc <_u nextFunc`) with `FiniteSetEvaluator.java`, removed 9 unused acronyms from `Tu_viet_tat.tex`, wrapped `Bảng A.3`/`A.4` in `\resizebox{\textwidth}{!}`, tightened `tab:app_d_176tests` (`0.44pt` -> `0pt`), eliminated blank page `ix`, orphan `Bảng D.1` LoT page, orphan Ch 5/Ch 6 trailing 1-line pages, `Bảng 2.5` floating after `2.7 Kết chương`, `PHỤ LỤC` TOC page mismatch, and changed `Chữ kí GVHD` -> `Chữ ký GVHD` (`Bia_lot.tex`).
+  - **Factual & terminology fixes:** Corrected `34` prototype refusals attribution (`168 + 34 + 2 = 204`) in `0_3`, `0_4`, Ch 2; fixed 15-site infra recall split (`10` exact + `4` `+default` + `1` `picojpeg` mismatch) in Ch 4; corrected `Phu_luc_C.tex` `radare2 6.0.5` command typo (`aa` -> `aaa`, matching `run_radare2_12cases.py` + verified `T0_table.elf` `aaa`/`af @ entry0` check); aligned Ch 1/README outlines (`4` contributions in Ch 5), SJA scope in Ch 2, footnotes clarifying warning-free vs `9/33` early stop in Ch 4/6, `4/9` guarded vs `5/9` unguarded future work in Ch 6, `(*sectionless*)` / `câu trúc` / `gỡ rối` / `jalr/c.jr` / `R03` / `R13` / `R17` / `R18` / `R19` / `viet-nhu-nguoi`.
+- **Validation:**
+  - `biber DoAn` + `latexmk -pdf -interaction=nonstopmode DoAn.tex`: Exit Code `0`, **`DoAn.pdf` = 104 pages (`1,414,668` bytes)**, `0` LaTeX errors, `0` undefined refs/cites, `0` `Float too large`, `0` `Empty glossary`, `0` `Overfull \hbox >= 15pt`, `0` blank/orphan pages, exact TOC page alignment (`DANH MỤC THUẬT NGỮ` p. 13/`viii`, `PHỤ LỤC` p. 92/`78`).
+  - Visual PNG QA via `read_file` passed for `p_002`, `p_030`, `p_031`, `p_068`, `p_078`, `p_081`, `p_082`, `p_088`, `p_096`, `p_106`, `final_p_012`, `final_p_013`, `final_p_014`, `final_p_092`.

@@ -1,0 +1,50 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+\section{Đặc tả bộ 12 ca kiểm thử có kiểm soát}
+\label{app:controlled_testcases}
+
+Bộ $12$ ca kiểm thử có kiểm soát trên kiến trúc RV32I được lưu trữ độc lập theo cấu trúc dữ liệu mô tả tại \texttt{benchmark/\allowbreak testcases/\allowbreak <id>/\allowbreak testcase.json}, đóng vai trò tập phản ví dụ có \textit{ground truth} xác lập từ mã máy và bảng ký hiệu (\texttt{objdump}, \texttt{readelf}). Bảng~\ref{tab:app_b_12cases} tổng hợp đầy đủ nguồn tạo, đặc trưng kiểm thử, chuẩn đầu ra và kết quả đối chứng giữa Ghidra 12.1.4 mặc định, radare2 phiên bản 6.0.5 (cả cấu hình mặc định \texttt{anal.jmp.\allowbreak tbl=true, anal.jmp.\allowbreak indir=false} lẫn khi bật \texttt{anal.jmp.\allowbreak indir=true}), và bộ đánh giá kết hợp ba chặng.
+
+Trên toàn bộ $12$ ca kiểm thử có kiểm soát, radare2 6.0.5 khi chạy chế độ phân tích tự động đầy đủ (\texttt{aaa}) bật \texttt{anal.jmp.tbl=true} và \texttt{anal.jmp.indir=true} tuy nhận diện được điểm vào hàm (\texttt{entry0}) nhưng không dựng được hàm nào qua lệnh liệt kê hàm tự động (\texttt{afl = []}) và không mở rộng thêm bất kỳ tham chiếu chéo nào so với cấu hình tắt \texttt{anal.jmp.indir} (\texttt{indir\_xrefs\_diff = []}), chỉ ghi nhận một số tham chiếu rẽ nhánh trực tiếp tĩnh mà không phục hồi được tập đích của lệnh nhảy gián tiếp \texttt{jalr} ($0/26$ đích trên $9$ ca hữu hạn; đối chứng này giới hạn trên $12$ ca kiểm thử và chưa mở rộng đo trên $324$ tệp ELF C thật). Ngược lại, bộ đánh giá kết hợp ba chặng đạt \textbf{12/12} ca mục tiêu ($26/26$ đích chính xác trên $9$ ca hữu hạn và $3/3$ ca từ chối an toàn đúng mã lý do).
+
+\begin{table}[htbp]
+\centering
+\caption{Đặc tả chi tiết và kết quả đối chứng trên bộ 12 ca kiểm thử có kiểm soát}
+\label{tab:app_b_12cases}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|p{2.3cm}|p{3.0cm}|p{2.5cm}|p{2.6cm}|p{2.0cm}|p{2.8cm}|}
+\hline
+\textbf{Mã ca} & \textbf{Nguồn / Điểm nhảy} & \textbf{Đặc trưng kiểm thử} & \textbf{Ground truth} & \textbf{Ghidra 12.1.4} & \textbf{radare2 6.0.5} & \textbf{Bộ đánh giá ba chặng} \\
+\hline
+\texttt{T0\_table} & Fixture ghim \texttt{0x10020} & Bảng nhảy \texttt{.rodata} phẳng $3$ nhánh & \texttt{FINITE} ($3$: \texttt{0x10060}, \texttt{0x10080}, \texttt{0x100a0}) & \texttt{ProgramDB}: $3/3$; \texttt{Decompiler}: \texttt{BRANCHIND} ($3/3$) & \texttt{afl=[]}; $1$ xref tĩnh & \texttt{FINITE}: $3/3$ (PASS) \\
+\hline
+\texttt{T1\_phi2} & Fixture ghim \texttt{0x10018} & Hội tụ $2$ nhánh qua \texttt{MULTIEQUAL} & \texttt{FINITE} ($2$: \texttt{0x10060}, \texttt{0x10080}) & \texttt{ProgramDB}: $2/2$; \texttt{Decompiler}: \texttt{CALLIND} ($0/2$) & \texttt{afl=[]}; $2$ xrefs tĩnh & \texttt{FINITE}: $2/2$ (KHẮC PHỤC) \\
+\hline
+\texttt{T2\_phi3} & Fixture ghim \texttt{0x10028} & Hội tụ $3$ nhánh vào một \texttt{MULTIEQUAL} & \texttt{FINITE} ($3$: \texttt{0x10060}, \texttt{0x10080}, \texttt{0x100a0}) & \texttt{ProgramDB}: $3/3$; \texttt{Decompiler}: \texttt{CALLIND} ($0/3$) & \texttt{afl=[]}; $4$ xrefs tĩnh & \texttt{FINITE}: $3/3$ (KHẮC PHỤC) \\
+\hline
+\texttt{T3\_nested} & Fixture ghim \texttt{0x1002c} & Hội tụ lồng $2$ tầng \texttt{MULTIEQUAL} + cộng hằng \texttt{0x10004} & \texttt{FINITE} ($3$: \texttt{0x10060}, \texttt{0x10080}, \texttt{0x100a0}) & \texttt{ProgramDB}: $2/3$ (thiếu \texttt{0x10060}); \texttt{CALLIND} ($0/3$) & \texttt{afl=[]}; $4$ xrefs tĩnh & \texttt{FINITE}: $3/3$ (KHẮC PHỤC) \\
+\hline
+\texttt{T4\_phi3\_affine} & Fixture ghim \texttt{0x10030} & Hội tụ $3$ nhánh kết hợp biến đổi affine & \texttt{FINITE} ($3$: \texttt{0x10060}, \texttt{0x10080}, \texttt{0x100a0}) & \texttt{ProgramDB}: $3/3$; \texttt{Decompiler}: \texttt{CALLIND} ($0/3$) & \texttt{afl=[]}; $4$ xrefs tĩnh & \texttt{FINITE}: $3/3$ (KHẮC PHỤC) \\
+\hline
+\texttt{T5\_phi\_table} & Fixture mở rộng \texttt{0x10020} & Chỉ số bảng nhảy \texttt{.rodata} qua \texttt{MULTIEQUAL} & \texttt{FINITE} ($2$: \texttt{0x10060}, \texttt{0x10080}) & \texttt{ProgramDB}: $2/2$; \texttt{Decompiler}: \texttt{BRANCHIND} ($2/2$) & \texttt{afl=[]}; $2$ xrefs tĩnh & \texttt{FINITE}: $2/2$ (PASS) \\
+\hline
+\texttt{T6\_dual\_table} & Fixture mở rộng \texttt{0x10038} & Hợp nhất con trỏ từ hai bảng \texttt{.rodata} qua $\phi$ & \texttt{FINITE} ($4$: \texttt{0x10060}..\texttt{0x100c0}) & \texttt{ProgramDB}: $4/4$; \texttt{Decompiler}: \texttt{CALLIND} ($0/4$) & \texttt{afl=[]}; $6$ xrefs tĩnh & \texttt{FINITE}: $4/4$ (KHẮC PHỤC) \\
+\hline
+\texttt{T7\_unknown} & Fixture ghim \texttt{0x10004} & Đích nhảy phụ thuộc thanh ghi đầu vào ngoài hàm & \texttt{UNKNOWN} ($0$ đích, yêu cầu từ chối) & Không tạo cạnh; \texttt{CALLIND} (bị động) & \texttt{afl=[]}; $0$ xrefs & \texttt{REFUSED}: \texttt{UNSUPPORTED\_\allowbreak INPUT} (BẢO VỆ) \\
+\hline
+\texttt{T8\_unsafe\_mem} & Fixture mở rộng \texttt{0x10008} & Nạp địa chỉ đích từ phân đoạn ghi \texttt{.data} (\texttt{PF\_W}) & \texttt{UNKNOWN} ($0$ đích, yêu cầu từ chối) & Không tạo cạnh; \texttt{CALLIND} (bị động) & \texttt{afl=[]}; $0$ xrefs & \texttt{REFUSED}: \texttt{UNSAFE\_\allowbreak MEMORY\_\allowbreak LOAD} (BẢO VỆ) \\
+\hline
+\texttt{T9\_set\_limit} & Fixture mở rộng \texttt{0x100ac} & Hội tụ $9$ nhánh vượt ngưỡng $k_\phi = 8$ & \texttt{UNKNOWN} ($0$ đích, yêu cầu từ chối) & Phục hồi thiếu; \texttt{CALLIND} (vỡ CFG) & \texttt{afl=[]}; $17$ xrefs tĩnh & \texttt{REFUSED}: \texttt{SET\_LIMIT} (BẢO VỆ) \\
+\hline
+\texttt{C1\_nested\_switch} & Nguồn \texttt{source.s} (\texttt{gcc}/\texttt{clang}, \texttt{O0}/\texttt{O2}) & Máy trạng thái rẽ nhánh $2$ tầng có kiểm soát & \texttt{FINITE} ($3$: \texttt{target\_0..2}) & \texttt{ProgramDB}: $3/3$; \texttt{Decompiler}: \texttt{CALLIND} ($0/3$) & \texttt{afl=[]}; $8$ xrefs tĩnh & \texttt{FINITE}: $3/3$ (KHẮC PHỤC) \\
+\hline
+\texttt{S3\_nested\_assembled} & Nguồn \texttt{source.S} (\texttt{gcc}/\texttt{clang}, \texttt{O0}/\texttt{O2}) & Biến thể hợp ngữ của mẫu hội tụ lồng nhau & \texttt{FINITE} ($3$: \texttt{target\_0..2}) & \texttt{ProgramDB}: $2/3$ (thiếu \texttt{target\_0}); \texttt{CALLIND} ($0/3$) & \texttt{afl=[]}; $4$ xrefs tĩnh & \texttt{FINITE}: $3/3$ (KHẮC PHỤC) \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+\end{document}
