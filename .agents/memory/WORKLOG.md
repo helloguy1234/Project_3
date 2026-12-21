@@ -1449,3 +1449,15 @@ Status at end: DONE (không sửa `project/src/` hay `benchmark/` production cod
 - **Validation:**
   - `biber DoAn` + `latexmk -pdf -interaction=nonstopmode DoAn.tex`: Exit Code `0`, **`DoAn.pdf` = 104 pages (`1,414,668` bytes)**, `0` LaTeX errors, `0` undefined refs/cites, `0` `Float too large`, `0` `Empty glossary`, `0` `Overfull \hbox >= 15pt`, `0` blank/orphan pages, exact TOC page alignment (`DANH MỤC THUẬT NGỮ` p. 13/`viii`, `PHỤ LỤC` p. 92/`78`).
   - Visual PNG QA via `read_file` passed for `p_002`, `p_030`, `p_031`, `p_068`, `p_078`, `p_081`, `p_082`, `p_088`, `p_096`, `p_106`, `final_p_012`, `final_p_013`, `final_p_014`, `final_p_092`.
+
+## 2026-12-21 — Abstract Clarity Rewrite & `/swarm` `[S1]`/`[S2]` Guided-Narrative Upgrade (`DoAn.pdf`, 114 pages)
+
+- **Scope:** Rewrote `0_3_Tom_tat_noi_dung.tex` and `0_4_Tom_tat_noi_dung_English.tex` after 5-level reader-comprehension interrogation, then ran `/swarm` (`ch1-2-editor`, `ch3-editor`, `ch4-editor`, `ch5-6-editor`, `reader-reviewer`, `pdf-verifier`) to apply `[S1]` (4-beat guided narrative: problem → intuition/plan → mechanism with conceptual role before symbol → takeaway/bridge) and `[S2]` (3–6 word inline working-memory reminders) across Chapters 1–6. Strict code freeze on `project/` and `benchmark/`.
+- **Key improvements:**
+  - **Abstracts (`0_3`, `0_4`):** Removed cold internal code names, separated `640 = 436 + 204` unresolved intraprocedural sites (`204/1,386` static jump-table scope), renamed `.rodata` tables to `"bảng hằng số chỉ đọc (.rodata)"` (*read-only constant tables*), and framed `9/48` (`9/33`) early-stop truncations explicitly as **false negatives (âm tính giả)** caused by our own algorithm (`4` guarded `zlib` + `5` unguarded `picojpeg`/`lua`). Both fit strictly on 1 page (`p. 4` & `p. 5`).
+  - **Chapters 1–6 (`/swarm`, reviewed by `reader-reviewer`):** Upgraded all 6 chapters (`+304 / -216` lines across 9 files in `DoAn_Report/`); fixed `Nhóm 0`/`Nhóm 1` parenthetical inversion at `4_Ket_qua_thuc_nghiem.tex:868` vs Ch 3 `tab:eight_case_matrix`; removed bare `"sạch"` (`R03`) in `tab:ablation_3col` footnote; kept `Thuật toán 5.1`/`5.2` byte-identical; resolved all 8 `Overfull \hbox >= 15pt` and both 2-line orphan pages (`4.9.3`, `4.11.2`).
+  - **Model quota handling:** Third-party Claude hit 5h 429 during execution; hot-switched `ch1-2-editor` & `ch3-editor` → `Gemini Hydrogen (High)`, `ch4-editor` & `ch5-6-editor` → `Gemini Carbon (High)`, `monitor` → `Gemini Carbon (Low)`.
+- **Validation:**
+  - `biber DoAn` + `latexmk -pdf -interaction=nonstopmode DoAn.tex`: Exit Code `0`, **`DoAn.pdf` = 114 PDF pages (`100` numbered body+appendix pages, `1,452,361` bytes)**, `0` LaTeX errors, `0` undefined refs/cites, `0` multiply-defined labels, `0` `Float too large`, `0` `Empty glossary`, `0` `Overfull \hbox >= 15pt`, `0` blank/orphan pages, exact TOC alignment (`DANH MỤC THUẬT NGỮ` `viii`/p.13, `PHỤ LỤC` `88`/p.102).
+  - Visual PNG QA via `read_file`: **25 PNGs** inspected in `.local/thesis_build_data/pdf_audit_v6/` (all clean).
+  - `python scripts/check_research_layout.py` & `check_context_md.py`: both `OK`.

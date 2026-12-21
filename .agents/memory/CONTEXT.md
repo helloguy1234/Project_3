@@ -1,6 +1,6 @@
 # Project Context — RV32I / Ghidra Thesis Workspace
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 
 ## Project objective
 
@@ -12,7 +12,7 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 - Toàn bộ **Spec `#1` (`T01`..`T09`, 9/9 tickets)** và **M4 (Corpus Re-evaluation)** đã hoàn tất: trên `full-v1` (`324/324` ELF `OK`), nhóm Lớp `0+1` non-clean (`204` sites) tăng từ `0/204` (Baseline) -> `133/204` (`65.20%`, Tier 1 `infra-only`, kèm **77 DWARF false edges** trên 6 site `mongoose`) -> **`160/204` (`78.43%`, `171` any, tổng Class `0+1` `1342/1386 = 96.83%`, net $\Delta = +27 / +13.23\text{ pp}$)** ở Tier 2 `full`, với **`0` DWARF cross-function false edges** và **`0/294` `6b` non-table leakage**. Chi tiết lưu tại [ABLATION_REPORT.md](../../research/evidence/evaluations/direction-a-ablation-full-v1/ABLATION_REPORT.md).
 - Thuật toán giữ vững 100% Goal Achievement Rate (12/12 ca kiểm chuẩn) và 100% Target Recall (26/26 đích), vượt qua `62/62` JUnit 5 tests, `36/36` project Python tests và `78/78` benchmark Python tests.
 - Benchmark Manager v1.1 hợp nhất CLI, Streamlit UI, matrix jobs và đường ống `corpus_survey` (`scan` + `ablate`) qua một lõi điều phối sạch sẽ; hỗ trợ cờ ELF RV32C (`EF_RISCV_RVC = 0x0001`).
-- Báo cáo Đồ án III (`IT3943 - 767776`, [DoAn.pdf](../../research/reports/DoAn_Report/DoAn.pdf), **104 trang**, `1,414,668` bytes, `0` lỗi `latexmk`, `0` `Float too large`, `0` `Overfull \hbox >= 15pt`, `0` trang trắng/mồ côi) đã hoàn tất nâng cấp và rà soát 2 vòng trước khi nộp (`2026-12-20`): đầy đủ bìa/GVHD (`Chữ ký GVHD`), 4 biểu đồ 300 DPI, `27/27` tài liệu IEEE đã kiểm chứng DOI, Phụ lục A–D, `Thuật toán 5.1`/`5.2` bản địa hóa khớp mã Java, đối chứng `radare2 6.0.5` (`aaa`, `0/26`), kiểm chứng mẫu Target Recall (`39/48` không dừng sớm — `15/15` hạ tầng [`10` khớp đúng + `4` `+default` + `1` `picojpeg`], `24/33` bộ giải; `9/33` dừng sớm tại mốc $\mathcal{R}$ nội bảng), *Đe dọa tính hợp lệ* 4 trục và tuân thủ `R01`–`R22` trong [docs/GLOSSARY.md](../../docs/GLOSSARY.md).
+- Báo cáo Đồ án III (`IT3943 - 767776`, [DoAn.pdf](../../research/reports/DoAn_Report/DoAn.pdf), **114 trang**, `1,452,361` bytes, `0` lỗi `latexmk`, `0` `Float too large`, `0` `Overfull \hbox >= 15pt`, `0` trang trắng/mồ côi) đã hoàn tất nâng cấp toàn diện và biên tập lại mạch dẫn 4 nhịp `[S1]`/`[S2]` (`2026-12-21`) trên `0_3`, `0_4` và Chương 1–6: làm rõ phạm vi `640 = 436 + 204`, dùng *"bảng hằng số chỉ đọc (`.rodata`)"*, công bố trung thực `9/48` (`9/33`) thiếu nhánh (âm tính giả) do lỗi dừng sớm tại mốc $\mathcal{R}$ nội bảng, `27/27` tài liệu IEEE đã kiểm chứng DOI, Phụ lục A–D, `Thuật toán 5.1`/`5.2` khớp mã Java, đối chứng `radare2 6.0.5` (`aaa`, `0/26`), *Đe dọa tính hợp lệ* 4 trục và tuân thủ `R01`–`R22` trong [docs/GLOSSARY.md](../../docs/GLOSSARY.md).
 
 ## Project-wide decisions and invariants
 
@@ -58,8 +58,8 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 |---|---|---|---|
 | `project/` | Thesis implementation | [domains/project/CONTEXT.md](domains/project/CONTEXT.md) | **M2–M4 hoàn tất** (`T01`..`T09` + Pass-D `CallStakeScanner` audit gate `286dfcd`): Python (`finite_set.py`, 36/36 tests) + Ghidra Extension (`riscv.recovery` **62/62** JUnit 5 tests; `--mode=infra-only|full`, `--audit-clean-tables`, `0` DWARF false edges trên 324 ELF). |
 | `benchmark/` | Evaluation infrastructure | [domains/benchmark/CONTEXT.md](domains/benchmark/CONTEXT.md) | Manager v1.1 + `corpus_survey` (`scan` + `ablate` + DWARF `.symtab` oracle; `78/78` benchmark tests), 12 valid manifests, hoàn tất `pilot-b1` & `full-v1` survey + 2-tier ablation. |
-| `research/` | Evidence, thesis and validation | [domains/research/CONTEXT.md](domains/research/CONTEXT.md) | Đồ án 6 chương (`DoAn.pdf` **104 trang**, chốt in/nộp `2026-12-20`), bằng chứng khảo sát `corpus-survey/{pilot-b1,full-v1}`, bóc tách 2 tầng `direction-a-ablation-full-v1/` và `BANG_DIEM_*` đã gắn banner lịch sử. |
-| `research/reports/` | Thesis LaTeX projects | [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md) | Hoàn thiện 6 chương + Phụ lục A–D (`DoAn.pdf` **104 trang**, `0` lỗi/`0` `Float too large`/`0` `Overfull >= 15pt`, `27/27` `.bib` kiểm chứng DOI), 2 project cô lập hoàn toàn. |
+| `research/` | Evidence, thesis and validation | [domains/research/CONTEXT.md](domains/research/CONTEXT.md) | Đồ án 6 chương (`DoAn.pdf` **114 trang**, nâng cấp `[S1]`/`[S2]` `2026-12-21`), bằng chứng khảo sát `corpus-survey/{pilot-b1,full-v1}`, bóc tách 2 tầng `direction-a-ablation-full-v1/` và `BANG_DIEM_*` đã gắn banner lịch sử. |
+| `research/reports/` | Thesis LaTeX projects | [domains/research/reports/CONTEXT.md](domains/research/reports/CONTEXT.md) | Hoàn thiện 6 chương + Phụ lục A–D (`DoAn.pdf` **114 trang**, `0` lỗi/`0` `Float too large`/`0` `Overfull >= 15pt`, `0_3`/`0_4`/Ch 1–6 nâng cấp `[S1]`/`[S2]`, `27/27` `.bib`), 2 project cô lập hoàn toàn. |
 | `.agents/` | AI harness & memory | [CONTEXT.md](CONTEXT.md) | Toàn bộ skills (`../skills/`), plugins (`../plugins/`) và memory tập trung tại `.agents/memory/`. |
 | `scripts/` | Active maintenance scripts | — | `package_benchmark.py`, `check_research_layout.py`, `verify_workspace.py` (snapshot 2026-10-18, xem `DE-05`). |
 | `archive/` | Historical archive | [archive/README.md](../../archive/README.md) | Lưu trữ `legacy-runs/`, `legacy-output/`, `legacy-workspace/`, `migration-records/`. |
@@ -75,7 +75,7 @@ Nghiên cứu khả năng phục hồi đích nhảy gián tiếp nội hàm tr�
 - [benchmark/README.md](../../benchmark/README.md): CLI, GUI, testcase schema, run artifacts và lỗi.
 - [project/README.md](../../project/README.md): phạm vi artifact finite-set và Ghidra script.
 - [research/README.md](../../research/README.md): bản đồ bằng chứng và báo cáo.
-- [research/reports/DoAn_Report/DoAn.pdf](../../research/reports/DoAn_Report/DoAn.pdf): bản PDF hoàn chỉnh **104 trang** của Đồ án III (`IT3943 - 767776`, đã kiểm định 2 vòng và duyệt trực quan PNG).
+- [research/reports/DoAn_Report/DoAn.pdf](../../research/reports/DoAn_Report/DoAn.pdf): bản PDF hoàn chỉnh **114 trang** của Đồ án III (`IT3943 - 767776`, nâng cấp mạch dẫn `[S1]`/`[S2]` `2026-12-21`, đã duyệt trực quan PNG).
 - [archive/migration-records/migration-plan.md](../../archive/migration-records/migration-plan.md) & [research/archive/validation-snapshots/benchmark-manager-v1.1/README.md](../../research/archive/validation-snapshots/benchmark-manager-v1.1/README.md): mapping và biên bản migration v1.1.
 
 ## Known project-level blockers / risks

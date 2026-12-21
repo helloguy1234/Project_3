@@ -1,6 +1,6 @@
 # Context — research/reports/
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 Parent context: [../CONTEXT.md](../CONTEXT.md)
 
 ## Scope responsibility
@@ -17,7 +17,7 @@ Sở hữu hai project LaTeX của đề tài: `DoAn_Report/` (luận văn chín
 
 - `template/` là bản sao lưu giữ nguyên bản mẫu SOICT chuẩn.
 - Toàn bộ **6 chương** (`1_Gioi_thieu.tex` .. `6_Ket_luan.tex`), **4 phụ lục** (`Phu_luc_A.tex` .. `Phu_luc_D.tex`), hai bản tóm tắt 1 trang (`0_3`, `0_4`), danh mục viết tắt (`Tu_viet_tat.tex` — đã bỏ 9 mục không dùng), bìa (`Bia.tex`/`Bia_lot.tex` điền đầy đủ **Đồ án III -- IT3943 -- Mã lớp 767776**, **Đinh Đức Mạnh**, **20235371**, **IT2-04 K68**, **TS. Đỗ Công Thuần**, **`Chữ ký GVHD`**, **`12/2026`**) và tài liệu tham khảo (`Danh_sach_tai_lieu_tham_khao.bib`, **27/27** tài liệu IEEE đã kiểm chứng DOI/tiêu đề/trang) đã hoàn thiện toàn diện (`2026-12-20`): 4 biểu đồ 300 DPI (`Hinhve/fig_{ablation_overview,corpus_per_repo,solver_latency_cdf,12cell_heatmap}.png`), đối chứng `radare2 6.0.5` (`aaa`, `0/26` trên 12 ca kiểm soát), kiểm chứng mẫu Target Recall (`48/48` hợp lệ biên/căn chỉnh; `39/48 = 81,25%` không dừng sớm — `15/15` hạ tầng gồm `10` khớp tuyệt đối + `4` kèm `default` + `1` `picojpeg`, `24/33` bộ giải; `9/33` dừng sớm tại mốc $\mathcal{R}$ nội bảng), `Thuật toán 5.1`/`5.2` bản địa hóa tiếng Việt khớp `FiniteSetEvaluator.java`, *Đe dọa tính hợp lệ* 4 trục và tuân thủ `R01`–`R22`.
-- Build sạch tại chỗ qua `biber` + `latexmk -pdf -interaction=nonstopmode DoAn.tex`: [DoAn_Report/DoAn.pdf](../../../../../research/reports/DoAn_Report/DoAn.pdf) (**104 trang**, `1,414,668` bytes, `0` lỗi LaTeX, `0` tham chiếu/nhãn thiếu hay trùng, `0` `Float too large`, `0` `Empty glossary`, `0` `Overfull \hbox >= 15pt`, `0` trang trắng/mồ côi, `PHỤ LỤC` & `DANH MỤC THUẬT NGỮ` khớp số trang TOC, đã duyệt trực quan PNG tất cả trang đã sửa).
+- Build sạch tại chỗ qua `biber` + `latexmk -pdf -interaction=nonstopmode DoAn.tex`: [DoAn_Report/DoAn.pdf](../../../../../research/reports/DoAn_Report/DoAn.pdf) (**114 trang PDF**, `100` trang đánh số chính văn + phụ lục, `1,452,361` bytes, `0` lỗi LaTeX, `0` tham chiếu/nhãn thiếu hay trùng, `0` `Float too large`, `0` `Empty glossary`, `0` `Overfull \hbox >= 15pt`, `0` trang trắng/mồ côi, `PHỤ LỤC` `88`/p.102 & `DANH MỤC THUẬT NGỮ` `viii`/p.13 khớp TOC). Bản `2026-12-21` đã viết lại `0_3`/`0_4` (`640 = 436 + 204`, *"bảng hằng số chỉ đọc (`.rodata`)"*, `9/48` âm tính giả do lỗi dừng sớm tại mốc $\mathcal{R}$) và nâng cấp `[S1]`/`[S2]` (mạch dẫn 4 nhịp + nhắc ngữ cảnh cục bộ) toàn bộ Chương 1–6 qua `/swarm`, duyệt trực quan **25 PNG** (`pdf_audit_v6/`).
 
 ## Architecture / important concepts
 
