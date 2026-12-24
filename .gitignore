@@ -12,8 +12,10 @@ project/dist/
 project/lib/
 .gradle/
 **/.gradle/
+.idea/
 out/
 project_tree.txt
+archive/
 
 # Python caches and bytecode
 __pycache__/
@@ -60,3 +62,8 @@ desktop.ini
 *.swp
 *.swo
 *~
+
+# generated binary and cache
+*.class
+graphify-out/
+demo/
